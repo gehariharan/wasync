@@ -12,7 +12,7 @@ Agent-friendly access to your local WhatsApp archive through Watsagent: reads by
 Run `watsagent-axi` for recent chats and next steps, `watsagent-axi help` for commands.
 
 The Watsagent core must be installed separately. Pairing and starting capture belong
-to the user; watsagent-axi never starts watsagent or connects to WhatsApp.
+to the user; watsagent-axi never starts Watsagent or connects to WhatsApp.
 
 ## Command discovery
 
@@ -59,9 +59,9 @@ or grant yourself access. `watsagent agents grant` is a human operation. Offline
 `transport: query` reads have the OS user's access and are unscoped; read only
 what the user requested. `doctor` explains transport and permission problems.
 
-A connected agent can read, reply and react in every chat synced in watsagent, now
+A connected agent can read, reply and react in every chat synced in Watsagent, now
 and later; editing is off unless the person granted it. To read or reply in a chat
-that is not synced, ask the person to sync it in watsagent; you cannot do that yourself.
+that is not synced, ask the person to sync it in Watsagent; you cannot do that yourself.
 
 ## Following changes
 
