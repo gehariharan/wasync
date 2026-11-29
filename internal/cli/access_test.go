@@ -48,7 +48,7 @@ func TestAgentsGrantSyncedChatsAndList(t *testing.T) {
 	if err := run(app, "grant", "codex", "--scope", "read.chats,read.messages,send,react", "--synced-chats"); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(errs.String(), "every chat you sync in wasync (1 now), now and later") || !strings.HasPrefix(out.String(), "wsa_") {
+	if !strings.Contains(errs.String(), "every chat you sync in Watsagent (1 now), now and later") || !strings.HasPrefix(out.String(), "wsa_") {
 		t.Fatalf("grant output %q %q", out.String(), errs.String())
 	}
 	if c, _ := agentauth.ActiveByName(dir, "codex"); c == nil || !c.SyncedChats || strings.Join(c.Chats, ",") != "one@g.us" {

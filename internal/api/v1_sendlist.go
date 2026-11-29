@@ -57,7 +57,7 @@ func (h *handler) v1SendList(w http.ResponseWriter, r *http.Request, id string) 
 			}
 			v1Fail(w, id, denied.Status, denied.Code, denied.Message, denied.Help)
 		} else {
-			v1Fail(w, id, 500, query.CodeInternal, "agent registry unavailable", "check permissions of agents.json in the wasync data directory")
+			v1Fail(w, id, 500, query.CodeInternal, "agent registry unavailable", "check permissions of agents.json in the Watsagent data directory")
 		}
 		return
 	}
@@ -75,7 +75,7 @@ func (h *handler) v1SendList(w http.ResponseWriter, r *http.Request, id string) 
 		}
 		pace, err := h.listPace(c.Name, now)
 		if err != nil {
-			v1Fail(w, id, 503, query.CodeInternal, "the sent log cannot be read", "check the permissions of the wasync data directory")
+			v1Fail(w, id, 503, query.CodeInternal, "the sent log cannot be read", "check the permissions of the Watsagent data directory")
 			return
 		}
 		view.MessagesLeft = max(0, list.MessagesPerHour()-pace.messages)
@@ -216,7 +216,7 @@ func (h *handler) listSendRoom(w http.ResponseWriter, r *http.Request, id, chat 
 func (h *handler) listSendCheck(ctx context.Context, c *agentauth.Client, chat string) (newNumber bool, no *sendRefusal) {
 	now := time.Now()
 	if err := h.dropStopped(ctx, now, c.ID); err != nil {
-		return false, &sendRefusal{status: 503, code: query.CodeInternal, message: "replies cannot be checked, so the send is refused", help: "check the wasync archive and data directory"}
+		return false, &sendRefusal{status: 503, code: query.CodeInternal, message: "replies cannot be checked, so the send is refused", help: "check the Watsagent archive and data directory"}
 	}
 	list, ok := sendlist.For(h.dataDir, c.ID, now)
 	number := list.Find(chat)
@@ -241,7 +241,7 @@ func (h *handler) listSendCheck(ctx context.Context, c *agentauth.Client, chat s
 	}
 	pace, err := h.listPace(c.Name, now)
 	if err != nil {
-		return false, &sendRefusal{status: 503, code: query.CodeInternal, message: "the sent log cannot be read, so the send is refused", help: "check the permissions of the wasync data directory"}
+		return false, &sendRefusal{status: 503, code: query.CodeInternal, message: "the sent log cannot be read, so the send is refused", help: "check the permissions of the Watsagent data directory"}
 	}
 	if pace.messages >= list.MessagesPerHour() {
 		return false, &sendRefusal{status: 429, code: query.CodeRateLimited, message: fmt.Sprintf("your approved list allows %d messages an hour and they are used up", list.MessagesPerHour()), help: "Wait for the hour to pass.", retryAt: pace.nextMessage}

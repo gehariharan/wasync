@@ -243,7 +243,7 @@ func (r *GrantRequest) normalize() error {
 	}
 	for _, s := range r.Scopes {
 		if RequiresAllowlist(s) && len(r.Chats) == 0 && !r.SyncedChats {
-			return fmt.Errorf("scope %s needs a chat list; add --synced-chats (recommended: the agent uses every chat you sync in wasync, now and later), or --chat NAME for each chat to allow", s)
+			return fmt.Errorf("scope %s needs a chat list; add --synced-chats (recommended: the agent uses every chat you sync in Watsagent, now and later), or --chat NAME for each chat to allow", s)
 		}
 	}
 	if r.RatePerMinute == 0 {

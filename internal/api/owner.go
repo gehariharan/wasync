@@ -43,7 +43,7 @@ func (h *handler) ownerRequestFor(w http.ResponseWriter, r *http.Request) bool {
 		return false
 	}
 	if in.PID != 0 && in.PID != h.info.PID {
-		fail(w, 409, "this address belongs to a different wasync than the one you meant")
+		fail(w, 409, "this address belongs to a different Watsagent than the one you meant")
 		return false
 	}
 	return true
@@ -65,7 +65,7 @@ func (h *handler) getOwner(w http.ResponseWriter, r *http.Request) {
 // stopOwner shuts the running wasync down cleanly, as quitting it would.
 func (h *handler) stopOwner(w http.ResponseWriter, r *http.Request) {
 	if h.stop == nil {
-		fail(w, 503, "this wasync cannot be stopped from here")
+		fail(w, 503, "this Watsagent cannot be stopped from here")
 		return
 	}
 	if !h.ownerRequestFor(w, r) {
@@ -80,7 +80,7 @@ func (h *handler) stopOwner(w http.ResponseWriter, r *http.Request) {
 // stopping frees the data directory for pairing a new one.
 func (h *handler) logoutOwner(w http.ResponseWriter, r *http.Request) {
 	if h.unlink == nil {
-		fail(w, 503, "this wasync has no WhatsApp connection (it was started offline), so there is nothing to unlink")
+		fail(w, 503, "this Watsagent has no WhatsApp connection (it was started offline), so there is nothing to unlink")
 		return
 	}
 	if !h.ownerRequestFor(w, r) {

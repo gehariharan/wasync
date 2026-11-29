@@ -522,7 +522,7 @@ func TestThePackagesWasyncAxiIsRemovedWithTheSystemsOwnPasswordDialog(t *testing
 				return
 			}
 			script := adminArgs[len(adminArgs)-2]
-			for _, want := range []string{"rm -f " + axiCommand, "[ ! -L " + axiCommand + " ]", "pkgutil --forget " + axiReceipt} {
+			for _, want := range []string{"rm -f /usr/local/bin/wasync-axi", "[ ! -L /usr/local/bin/wasync-axi ]", "rm -f /usr/local/bin/watsagent-axi", "[ ! -L /usr/local/bin/watsagent-axi ]", "pkgutil --forget " + axiReceipt} {
 				if !strings.Contains(script, want) {
 					t.Errorf("script lacks %q:\n%s", want, script)
 				}
@@ -547,12 +547,12 @@ func TestEachInstallIsRemovedTheWayItWasInstalled(t *testing.T) {
 		{update.Channel{Kind: update.KindMacApp}, "/Applications/wasync.app/Contents/MacOS/wasync", "darwin", KindManual, "", "Drag wasync from there to the Bin"},
 		{update.Channel{Kind: update.KindMacApp}, "/private/var/folders/x/AppTranslocation/1/d/wasync.app/Contents/MacOS/wasync", "darwin", KindManual, "", "temporary copy"},
 		{update.Channel{Kind: update.KindWindowsSetup, OneClick: true, Target: filepath.Join("C:", "wasync", "wasync.exe")}, filepath.Join("C:", "wasync", "wasync.exe"), "windows", KindWindowsSetup, filepath.Join("C:", "wasync", "unins000.exe"), ""},
-		{update.Channel{Kind: update.KindHomebrew}, "/opt/homebrew/Caskroom/wasync/1/wasync.app/Contents/MacOS/wasync", "darwin", KindManual, "", "brew uninstall --cask gehariharan/tap/wasync"},
-		{update.Channel{Kind: update.KindHomebrew}, "/home/linuxbrew/.linuxbrew/bin/wasync", "linux", KindManual, "", "brew uninstall gehariharan/tap/wasync-axi gehariharan/tap/wasync"},
-		{update.Channel{Kind: update.KindLinux}, "/home/a/.local/bin/wasync", "linux", KindManual, "", "install.sh"},
+		{update.Channel{Kind: update.KindHomebrew}, "/opt/homebrew/Caskroom/wasync/1/wasync.app/Contents/MacOS/wasync", "darwin", KindManual, "", "brew uninstall --cask gehariharan/tap/watsagent"},
+		{update.Channel{Kind: update.KindHomebrew}, "/home/linuxbrew/.linuxbrew/bin/wasync", "linux", KindManual, "", "brew uninstall gehariharan/tap/watsagent-axi; brew uninstall gehariharan/tap/wasync; brew uninstall gehariharan/tap/watsagent"},
+		{update.Channel{Kind: update.KindLinux}, "/home/a/.local/bin/wasync", "linux", KindManual, "", "Delete watsagent, watsagent-axi, wasync and wasync-axi"},
 		{update.Channel{Kind: update.KindStore}, `C:\Program Files\WindowsApps\wasync.exe`, "windows", KindManual, "", "Microsoft Store"},
 		{update.Channel{Kind: update.KindWindowsZIP}, `C:\tools\wasync\wasync.exe`, "windows", KindManual, "", "ZIP"},
-		{update.Channel{Kind: update.KindMacCommand}, "/usr/local/bin/wasync", "darwin", KindManual, "", "macOS package"},
+		{update.Channel{Kind: update.KindMacCommand}, "/usr/local/bin/wasync", "darwin", KindManual, "", "sudo rm -f /usr/local/bin/watsagent /usr/local/bin/watsagent-axi /usr/local/bin/wasync"},
 		{update.Channel{Kind: update.KindDevelopment}, "/src/wasync", "darwin", KindManual, "", "development build"},
 	} {
 		h := handoffFor(tc.ch, tc.exe, tc.goos)

@@ -11,7 +11,7 @@ import (
 
 func (h *handler) requestAction(w http.ResponseWriter, r *http.Request) {
 	if h.approvals == nil {
-		fail(w, 503, "start wasync serve or the TUI for interactive approval")
+		fail(w, 503, "start watsagent serve or the TUI for interactive approval")
 		return
 	}
 	var in approval.Input

@@ -89,7 +89,7 @@ func TestServiceInstallIsAHumanChoice(t *testing.T) {
 	if err := run(app, "install"); err != nil || !item.installed {
 		t.Fatalf("confirmed install: %v", err)
 	}
-	if item.spec.DataDir != dir || !filepath.IsAbs(item.spec.Exe) || !strings.Contains(out.String(), "every time you log in") || !strings.Contains(out.String(), "Started. wasync runs in the background now") {
+	if item.spec.DataDir != dir || !filepath.IsAbs(item.spec.Exe) || !strings.Contains(out.String(), "every time you log in") || !strings.Contains(out.String(), "Started. Watsagent runs in the background now") {
 		t.Fatalf("spec %+v out %q", item.spec, out.String())
 	}
 	if item.starts() != 1 || item.started[0] != item.spec {
@@ -526,7 +526,7 @@ func TestServiceStatusAndInstallDoNotGuessAnUnknownStart(t *testing.T) {
 	if item.starts() != 0 || !strings.Contains(out.String(), "cannot tell whether it is the background copy") || strings.Contains(out.String(), "in the background instead") {
 		t.Fatalf("install: starts=%d\n%s", item.starts(), out.String())
 	}
-	if err := run("status"); err != nil || !strings.Contains(out.String(), "running: yes, but wasync cannot tell whether in the background") || strings.Contains(out.String(), "running in the background: no") {
+	if err := run("status"); err != nil || !strings.Contains(out.String(), "running: yes, but Watsagent cannot tell whether in the background") || strings.Contains(out.String(), "running in the background: no") {
 		t.Fatalf("status: %v\n%s", err, out.String())
 	}
 }

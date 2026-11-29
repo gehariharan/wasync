@@ -68,7 +68,7 @@ func (h *handler) agentsConnect(w http.ResponseWriter, r *http.Request, sess uiS
 }
 
 func (h *handler) connectView(w http.ResponseWriter, r *http.Request, sess uiSession, inSetup bool) {
-	d := &connectData{uiData: uiData{CSRF: sess.csrf, Gate: h.confirmName(r), Title: "Connect an agent · wasync", Remote: remoteLogin(r) != ""}, InSetup: inSetup, Back: "/ui/agents/connect"}
+	d := &connectData{uiData: uiData{CSRF: sess.csrf, Gate: h.confirmName(r), Title: "Connect an agent · Watsagent", Remote: remoteLogin(r) != ""}, InSetup: inSetup, Back: "/ui/agents/connect"}
 	if inSetup {
 		d.Setup, d.Back = h.setupFrameFor(stepAgent, true), "/ui/setup/agent"
 	}
@@ -143,7 +143,7 @@ func (h *handler) otherApp(d *connectData) {
 	}
 	command := h.connectEnv().AxiCommand()
 	if command == "" {
-		command = "wasync-axi"
+		command = "watsagent-axi"
 	}
 	block := map[string]any{"mcpServers": map[string]any{"whatsapp": map[string]any{"command": command, "args": []string{"mcp"}, "env": map[string]string{"WASYNC_API_ADDR": h.authority, "WASYNC_DATA_DIR": h.dataDir}}}}
 	if b, err := json.MarshalIndent(block, "", "  "); err == nil {
@@ -195,7 +195,7 @@ var connectTemplate = template.Must(template.New("connect").Funcs(uiFuncs).Parse
 <p class="center mut">In every chat you sync, now and later. Editing stays off.</p>
 {{with $.Preview}}{{if .Error}}<p class="notice bad">{{.Error}}</p>
 {{else}}<div class="connect-go">{{if $.Gate}}<form method="post" action="/ui/setup/connect"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="agent" value="{{.Kind}}"><input type="hidden" name="digest" value="{{.Digest}}"><input type="hidden" name="back" value="{{$.Back}}"><button class="go">Connect {{.Title}}</button></form><span class="sub">Asks for {{$.Gate}}.</span>
-{{else if $.Remote}}<p class="notice bad">Connect agents on the computer running wasync, or <a href="/ui/settings#devices">set up this device</a> with a passkey first.</p>
+{{else if $.Remote}}<p class="notice bad">Connect agents on the computer running Watsagent, or <a href="/ui/settings#devices">set up this device</a> with a passkey first.</p>
 {{else}}<p class="notice bad">This computer cannot show a system confirmation, so agents cannot be connected here.</p>{{end}}</div>
 <details class="lines"><summary>Show the lines it adds</summary>
 <p>{{if .Exists}}It changes <code>{{.Path}}</code> and keeps a copy of it next to it first.{{else}}It creates <code>{{.Path}}</code>.{{end}} {{.Title}} gets its own credential, <strong>{{.Name}}</strong>, which is never shown.</p>
@@ -207,17 +207,17 @@ var connectTemplate = template.Must(template.New("connect").Funcs(uiFuncs).Parse
 {{end}}{{end}}
 {{if eq .Sel "other"}}<section class="card">
 <h2>{{template "agenticon" "other"}} Any other app</h2>
-<p>For an app that runs a local tool server (MCP). wasync saves a credential where wasync-axi reads it, then you paste this block into the app's settings.</p>
+<p>For an app that runs a local tool server (MCP). Watsagent saves a credential where watsagent-axi reads it, then you paste this block into the app's settings.</p>
 {{if .Agents}}<p class="mut">Agents already connected: {{range $i, $a := .Agents}}{{if $i}}, {{end}}{{$a.Name}}{{end}}.</p>{{end}}
 {{if .Gate}}<form method="post" action="/ui/setup/agent"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="back" value="{{.Back}}"><input type="hidden" name="app" value="other">
 <label>Name <input type="text" name="name" value="wasync-axi" maxlength="32" pattern="[a-z0-9-]{1,32}"></label>
-{{if .HasSavedCred}}<label><input type="checkbox" name="replace" value="yes"> Replace the credential wasync-axi already has saved</label>{{end}}
+{{if .HasSavedCred}}<label><input type="checkbox" name="replace" value="yes"> Replace the credential watsagent-axi already has saved</label>{{end}}
 <div class="btn-row"><button class="go">Connect</button> <span class="sub">Asks for {{.Gate}}. The credential goes to {{.AxiPath}} and is never shown.</span></div></form>
-{{else if .Remote}}<p class="notice bad">Connect agents on the computer running wasync, or <a href="/ui/settings#devices">set up this device</a> with a passkey first.</p>
+{{else if .Remote}}<p class="notice bad">Connect agents on the computer running Watsagent, or <a href="/ui/settings#devices">set up this device</a> with a passkey first.</p>
 {{else}}<p class="notice bad">This computer cannot show a system confirmation, so agents cannot be connected here.</p>{{end}}
 <p>Then add this to the app's tool servers:</p><pre>{{.Block}}</pre>
 </section>{{end}}
-{{if .InSetup}}<form method="post" action="/ui/setup/finish" class="step-foot"><input type="hidden" name="csrf" value="{{.CSRF}}"><a class="btn ghost" href="/ui/setup/running">← Back</a><span class="foot-go">{{if .Connected}}<span class="sub">Click Open wasync to finish.</span><button class="go">Open wasync</button>{{else}}<span class="sub">Connect an app, or skip for now.</span><button class="ghost">Skip for now</button>{{end}}</span></form>
+{{if .InSetup}}<form method="post" action="/ui/setup/finish" class="step-foot"><input type="hidden" name="csrf" value="{{.CSRF}}"><a class="btn ghost" href="/ui/setup/running">← Back</a><span class="foot-go">{{if .Connected}}<span class="sub">Click Open Watsagent to finish.</span><button class="go">Open Watsagent</button>{{else}}<span class="sub">Connect an app, or skip for now.</span><button class="ghost">Skip for now</button>{{end}}</span></form>
 {{else}}<p><a href="/ui/agents">← Agents</a></p>{{end}}
 </div>
 </main></body></html>

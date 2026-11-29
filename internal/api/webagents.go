@@ -77,7 +77,7 @@ type agentsData struct {
 }
 
 func (h *handler) agentsPage(w http.ResponseWriter, r *http.Request, sess uiSession) {
-	d := &agentsData{uiData: uiData{CSRF: sess.csrf, Title: "Agents · wasync", Wide: true, Remote: remoteLogin(r) != ""}}
+	d := &agentsData{uiData: uiData{CSRF: sess.csrf, Title: "Agents · Watsagent", Wide: true, Remote: remoteLogin(r) != ""}}
 	if n, ok := notices[r.URL.Query().Get("n")]; ok {
 		d.Notice, d.NoticeOK = n.text, n.ok
 	}
@@ -262,7 +262,7 @@ func (h *handler) agentsAct(w http.ResponseWriter, r *http.Request, sess uiSessi
 		}
 		where := fmt.Sprintf("the %d chat(s) it can already reach", len(target.AllowedChats()))
 		if target.SyncedChats {
-			where = fmt.Sprintf("every chat you sync in wasync (%d now) and any you sync later", len(target.Chats))
+			where = fmt.Sprintf("every chat you sync in Watsagent (%d now) and any you sync later", len(target.Chats))
 		}
 		if err := h.confirmError(r.Context(), "Approve: let the agent "+agentauth.QuotedName(name)+" send messages in "+where); err != nil {
 			h.uiRefused(w, r, err, back)

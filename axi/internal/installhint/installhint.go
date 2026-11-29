@@ -8,10 +8,15 @@ const tap = "brew tap --custom-remote gehariharan/tap https://github.com/geharih
 // CoreCommand describes a supported installation or upgrade on goos.
 func CoreCommand(goos, operation string) string {
 	switch goos {
-	case "darwin":
-		return tap + "brew " + operation + " --cask gehariharan/tap/watsagent"
-	case "linux":
-		return tap + "brew " + operation + " --formula gehariharan/tap/watsagent"
+	case "darwin", "linux":
+		if operation == "upgrade" {
+			return tap + "brew upgrade"
+		}
+		kind := " --cask "
+		if goos == "linux" {
+			kind = " --formula "
+		}
+		return tap + "brew " + operation + kind + "gehariharan/tap/watsagent"
 	default:
 		return "download the matching Watsagent archive from https://github.com/gehariharan/wasync/releases"
 	}

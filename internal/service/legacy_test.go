@@ -67,3 +67,40 @@ func TestLoginItemsUnderThePreviousNameAreSeenAndRemoved(t *testing.T) {
 		})
 	}
 }
+
+func TestStartMovesALoginItemThatHasOnlyThePreviousName(t *testing.T) {
+	home := t.TempDir()
+	var ran []string
+	l := launchAgent{Home: home, Run: func(name string, args ...string) error {
+		ran = append(ran, name+" "+strings.Join(args, " "))
+		if args[0] == "bootstrap" {
+			if _, err := os.Stat(args[len(args)-1]); err != nil {
+				t.Errorf("bootstrap of a missing file: %v", err)
+			}
+		}
+		return nil
+	}}
+	spec := Spec{Exe: "/opt/homebrew/bin/wasync", DataDir: "/Users/a/Library/Application Support/wasync"}
+	dir := filepath.Join(home, "Library", "LaunchAgents")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	old := filepath.Join(dir, "com.wasync.serve.plist")
+	if err := os.WriteFile(old, []byte(plist(spec)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := Start(l, spec); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(old); !os.IsNotExist(err) {
+		t.Fatalf("the item under the previous name is still there: %v", err)
+	}
+	got, err := readPlist(filepath.Join(dir, "com.watsagent.serve.plist"))
+	if err != nil || got.Exe != spec.Exe || got.DataDir != spec.DataDir {
+		t.Fatalf("the item under the new name starts %+v, %v", got, err)
+	}
+	last := ran[len(ran)-1]
+	if !strings.HasPrefix(last, "launchctl bootstrap gui/") || !strings.HasSuffix(last, "com.watsagent.serve.plist") {
+		t.Fatalf("ran %q", ran)
+	}
+}

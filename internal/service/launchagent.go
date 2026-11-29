@@ -3,6 +3,7 @@ package service
 import (
 	"bytes"
 	"encoding/xml"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -97,6 +98,22 @@ func (l launchAgent) removeLegacy() error {
 	return nil
 }
 
+// adoptLegacy moves an item that exists only under the previous name to the
+// current name, starting the same program for the same data directory.
+func (l launchAgent) adoptLegacy() error {
+	if on, err := exists(l.path()); on || err != nil {
+		return err
+	}
+	s, err := readPlist(l.legacyPath())
+	if errors.Is(err, ErrNotInstalled) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	return l.Install(s)
+}
+
 func (l launchAgent) Uninstall() error {
 	if l.Run != nil {
 		// Stop a copy that is running now. It may not be loaded, so ignore the answer.
@@ -114,6 +131,9 @@ func (l launchAgent) Uninstall() error {
 func (l launchAgent) Start(Spec) error {
 	if l.Run == nil {
 		return ErrUnsupported
+	}
+	if err := l.adoptLegacy(); err != nil {
+		return err
 	}
 	domain := "gui/" + strconv.Itoa(os.Getuid())
 	_ = l.Run("launchctl", "bootout", domain+"/"+Label) // it may not be loaded

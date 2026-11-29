@@ -34,7 +34,7 @@ func TestCommandsThatCannotShareNameTheOwnerAndHowToStopIt(t *testing.T) {
 		if err == nil {
 			t.Fatalf("%s ran while serve owned the directory", command)
 		}
-		for _, want := range []string{"wasync serve", pid, owner.dir, owner.addr, " stop"} {
+		for _, want := range []string{"watsagent serve", pid, owner.dir, owner.addr, " stop"} {
 			if !strings.Contains(err.Error(), want) {
 				t.Errorf("%s refusal does not mention %q: %v", command, want, err)
 			}
@@ -63,7 +63,7 @@ func TestStopEndsAServeOwnerWithoutKillingAnything(t *testing.T) {
 	if err := app.Run(context.Background(), []string{"--data-dir", owner.dir, "stop"}); err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"wasync serve", "PID", owner.dir, "Stopped"} {
+	for _, want := range []string{"watsagent serve", "PID", owner.dir, "Stopped"} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("stop output is missing %q:\n%s", want, out.String())
 		}
@@ -82,7 +82,7 @@ func TestStopEndsAServeOwnerWithoutKillingAnything(t *testing.T) {
 	out.mu.Lock()
 	out.buf.Reset()
 	out.mu.Unlock()
-	if err := app.Run(context.Background(), []string{"--data-dir", owner.dir, "stop"}); err != nil || !strings.Contains(out.String(), "No wasync is running") {
+	if err := app.Run(context.Background(), []string{"--data-dir", owner.dir, "stop"}); err != nil || !strings.Contains(out.String(), "No Watsagent is running") {
 		t.Fatalf("stop with nothing running: %v %q", err, out.String())
 	}
 }
@@ -129,7 +129,7 @@ func TestStaleOwnerRecordIsIgnored(t *testing.T) {
 		t.Fatal(err)
 	}
 	app, out, _ := otherApp(t)
-	if err := app.Run(context.Background(), []string{"--data-dir", dir, "stop"}); err != nil || !strings.Contains(out.String(), "No wasync is running") {
+	if err := app.Run(context.Background(), []string{"--data-dir", dir, "stop"}); err != nil || !strings.Contains(out.String(), "No Watsagent is running") {
 		t.Fatalf("stale record: %v %q", err, out.String())
 	}
 	app.OpenClient = func(context.Context, string, *slog.Logger) (Client, error) { return &fakeClient{}, nil }

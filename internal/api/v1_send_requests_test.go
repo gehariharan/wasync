@@ -112,7 +112,7 @@ func TestAnAgentAsksToSendOnceAndThePersonApprovesThatMessage(t *testing.T) {
 	}
 	// A chat that is not synced, and a number the archive has never seen.
 	asked := f.askToSend(t, codex, map[string]string{"chat": otherChat, "text": "Can we meet?"}, 202)
-	if asked.Data.Status != "pending" || asked.Data.Chat != otherChat || asked.Data.NewNumber || asked.Data.ExpiresAt == nil || asked.Data.ApproveWith != "wasync actions approve "+asked.Data.RequestID {
+	if asked.Data.Status != "pending" || asked.Data.Chat != otherChat || asked.Data.NewNumber || asked.Data.ExpiresAt == nil || asked.Data.ApproveWith != "watsagent actions approve "+asked.Data.RequestID {
 		t.Fatalf("pending: %+v", asked)
 	}
 	fresh := f.askToSend(t, codex, map[string]string{"to": "+1 555 000 1111", "text": "Hello"}, 202)

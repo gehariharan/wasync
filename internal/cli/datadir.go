@@ -51,22 +51,31 @@ func MoveData(ctx context.Context, dir string, report io.Writer) (use string, he
 	if err != nil || loc.Legacy == "" || !loc.Names(dir) {
 		return dir, false
 	}
-	for deadline := time.Now().Add(updateSettle); update.Pending(loc.Legacy) && time.Now().Before(deadline); {
+	pending := func() bool {
+		for _, from := range []string{loc.Legacy, loc.Legacy2} {
+			if from != "" && update.Pending(from) {
+				return true
+			}
+		}
+		return false
+	}
+	for deadline := time.Now().Add(updateSettle); pending() && time.Now().Before(deadline); {
 		select {
 		case <-ctx.Done():
 			return config.Resolve(dir), false
 		case <-time.After(250 * time.Millisecond):
 		}
 	}
-	if update.Pending(loc.Legacy) {
+	if pending() {
 		return config.Resolve(dir), false
 	}
+	from := loc.InUse()
 	moved, err := loc.Move(ctx, time.Now())
 	switch {
 	case errors.Is(err, processlock.ErrBusy):
 		held = true
 	case err != nil:
-		fmt.Fprintf(report, brand.DisplayName+" could not move your data to %s, so it still uses %s: %v\n", loc.Dir, loc.Legacy, err)
+		fmt.Fprintf(report, brand.DisplayName+" could not move your data to %s, so it still uses %s: %v\n", loc.Dir, from, err)
 	case moved != nil && !moved.Copied:
 		fmt.Fprintf(report, "The old folder is now kept as %s; delete it once everything works.\n", moved.Kept)
 	case moved != nil && moved.Kept != "":

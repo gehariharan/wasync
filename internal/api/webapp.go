@@ -150,7 +150,7 @@ func (h *handler) chatsPage(w http.ResponseWriter, r *http.Request, sess uiSessi
 // chatsView renders the chats page; with newMessage the right pane is a new
 // message to a phone number instead of an open chat.
 func (h *handler) chatsView(w http.ResponseWriter, r *http.Request, sess uiSession, newMessage bool) {
-	d := &chatsData{uiData: uiData{CSRF: sess.csrf, Title: "wasync chats", Wide: true, Full: true}, CanSend: h.sender != nil, CanDownload: h.mediaDownload != nil}
+	d := &chatsData{uiData: uiData{CSRF: sess.csrf, Title: "Watsagent chats", Wide: true, Full: true}, CanSend: h.sender != nil, CanDownload: h.mediaDownload != nil}
 	if n, ok := notices[r.URL.Query().Get("n")]; ok {
 		d.Notice, d.NoticeOK = n.text, n.ok
 	}
@@ -238,7 +238,7 @@ func (h *handler) chatsView(w http.ResponseWriter, r *http.Request, sess uiSessi
 				msg.Text = bodyText(m.Text)
 			case msg.Att != nil:
 			case m.Source == storage.SourceSentLog:
-				msg.Text = "(list message sent before wasync kept it in its chat; text not kept)"
+				msg.Text = "(list message sent before Watsagent kept it in its chat; text not kept)"
 			default:
 				msg.Text = "[" + humancheck.Clean(m.Type, 30) + "]"
 			}
@@ -293,7 +293,7 @@ const sentLogLimit = 100
 // back from the archive by its WhatsApp message ID, and is absent when the
 // message never got an ID or is no longer archived.
 func (h *handler) sentPage(w http.ResponseWriter, r *http.Request, sess uiSession) {
-	d := &sentData{uiData: uiData{CSRF: sess.csrf, Title: "wasync sent messages", Wide: true}}
+	d := &sentData{uiData: uiData{CSRF: sess.csrf, Title: "Watsagent sent messages", Wide: true}}
 	if n, ok := notices[r.URL.Query().Get("n")]; ok {
 		d.Notice, d.NoticeOK = n.text, n.ok
 	}
@@ -384,11 +384,11 @@ var chatsTemplate = template.Must(template.New("chats").Funcs(uiFuncs).Funcs(tem
 <label class="to">To <input name="to" placeholder="+15551230000" aria-label="Phone number, with its country code" autocomplete="off" required autofocus></label>
 <div class="thread"><p class="mut">Sent once, as you; it shows in <a href="/ui/sent">Sent</a>.</p></div>
 <div class="compose"><textarea name="text" rows="2" maxlength="16000" required placeholder="Message" aria-label="Message"></textarea><button class="go">Send</button></div></form>
-{{else}}<p class="empty bad">wasync is not connected to WhatsApp, so nothing can be sent. Start it with <code>wasync serve</code> or <code>wasync tui</code> on a linked account.</p>{{end}}
+{{else}}<p class="empty bad">Watsagent is not connected to WhatsApp, so nothing can be sent. Start it with <code>watsagent serve</code> or <code>watsagent tui</code> on a linked account.</p>{{end}}
 {{else if .Cur}}
 <div class="head"><span><a class="back" href="/ui/chats{{if .All}}?all=1{{end}}" aria-label="Back to chats">‹</a> <strong>{{.Cur.Name}}</strong> <span class="sub">{{if .Cur.Syncing}}syncing{{else}}not syncing{{end}}{{if .Cur.Agent}} · 🤖 agents can read this chat{{end}}</span></span>
 {{if not .Cur.Syncing}}<a href="/ui/chats/pick">Choose chats to sync</a>{{else}}<form class="dlmode" method="post" action="/ui/chats/media"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="chat" value="{{.Cur.ID}}"><input type="hidden" name="action" value="policy">
-<label for="dlmode">Downloads</label> <select id="dlmode" name="mode"><option value="manual"{{if eq .MediaMode "manual"}} selected{{end}}>Only when I ask</option><option value="auto"{{if eq .MediaMode "auto"}} selected{{end}}>Always in this chat</option><option value="inherit"{{if eq .MediaMode "inherit"}} selected{{end}}>Same as wasync default</option></select> <button>Save</button></form>{{end}}</div>
+<label for="dlmode">Downloads</label> <select id="dlmode" name="mode"><option value="manual"{{if eq .MediaMode "manual"}} selected{{end}}>Only when I ask</option><option value="auto"{{if eq .MediaMode "auto"}} selected{{end}}>Always in this chat</option><option value="inherit"{{if eq .MediaMode "inherit"}} selected{{end}}>Same as Watsagent default</option></select> <button>Save</button></form>{{end}}</div>
 <div class="thread" aria-label="Messages in {{.Cur.Name}}"><div class="msgs">
 {{if .OlderNotShown}}<p class="sub">Older messages are not shown here.</p>{{end}}
 {{range .Messages}}<div class="b{{if .Me}} me{{end}}"><span class="by">{{.Who}}</span>{{with .Att}}{{template "att" (attctx $ .)}}{{end}}{{.Text}}<span class="tm">{{.Time}}{{if .Edited}} · edited{{end}}</span></div>

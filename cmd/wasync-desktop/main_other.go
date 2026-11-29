@@ -10,6 +10,6 @@ import (
 )
 
 func main() {
-	fmt.Fprintln(os.Stderr, "The wasync app runs on macOS and Windows. Here, run wasync setup in a terminal.")
+	fmt.Fprintln(os.Stderr, "The Watsagent app runs on macOS and Windows. Here, run watsagent setup in a terminal.")
 	os.Exit(1)
 }

@@ -19,7 +19,7 @@ func GrantEffect(name string, scopes, chats []string, synced bool, expires time.
 	where := "ALL chats"
 	switch {
 	case synced:
-		where = fmt.Sprintf("every chat you sync in wasync (%d now) and any you sync later", len(chats))
+		where = fmt.Sprintf("every chat you sync in Watsagent (%d now) and any you sync later", len(chats))
 	case len(chats) > 0:
 		where = fmt.Sprintf("%d named chat(s)", len(chats))
 	}

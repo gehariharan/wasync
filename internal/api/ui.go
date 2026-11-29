@@ -203,7 +203,7 @@ var notices = map[string]struct {
 	text string
 	ok   bool
 }{
-	"approved":   {"Approved. wasync carried out exactly what you confirmed.", true},
+	"approved":   {"Approved. Watsagent carried out exactly what you confirmed.", true},
 	"done":       {"Done.", true},
 	"rejected":   {"Not now. Nothing was sent or changed.", true},
 	"declined":   {"Not confirmed on this computer, so nothing changed.", false},
@@ -221,11 +221,11 @@ var notices = map[string]struct {
 	"deviceoff":  {"That device can no longer approve anything.", true},
 	"devicehere": {"Add devices on the computer running wasync.", false},
 	"toomany":    {"Too many devices are set up. Remove one first.", false},
-	"notailnet":  {"Opening wasync from your tailnet is off. Turn it on with wasync tailnet allow.", false},
+	"notailnet":  {"Opening Watsagent from your tailnet is off. Turn it on with watsagent tailnet allow.", false},
 	"saved":      {"Saved.", true},
 	"sentok":     {"Sent: WhatsApp accepted it. It shows in the chat once WhatsApp passes it back.", true},
 	"sendfail":   {"That was not sent, or WhatsApp did not confirm it. Check WhatsApp before sending it again.", false},
-	"offline":    {"wasync is not connected to WhatsApp, so nothing was sent.", false},
+	"offline":    {"Watsagent is not connected to WhatsApp, so nothing was sent.", false},
 	"notext":     {"Write a message first.", false},
 	"badto":      {"Enter the phone number with its country code, such as +15551230000.", false},
 	"dlqueued":   {"Downloading. Refresh in a moment to see it.", true},
@@ -247,17 +247,17 @@ var notices = map[string]struct {
 	"unpaired":   {"Link WhatsApp first (step 1).", false},
 	"newcode":    {"Asking WhatsApp for a new code…", true},
 	"exists":     {"An agent with that name already exists. Choose another name, or revoke it first.", false},
-	"replace":    {"wasync-axi already has a different saved credential. Tick the box to replace it, or choose another place.", false},
+	"replace":    {"watsagent-axi already has a different saved credential. Tick the box to replace it, or choose another place.", false},
 	"badname":    {"The name must be 1 to 32 characters: a to z, 0 to 9 and dashes.", false},
-	"connected":  {"Connected. wasync-axi has its credential.", true},
-	"loginon":    {"On. wasync starts at every login.", true},
+	"connected":  {"Connected. watsagent-axi has its credential.", true},
+	"loginon":    {"On. Watsagent starts at every login.", true},
 	"loginhere":  {"Start-at-login is about the computer running wasync. Change it there.", false},
-	"loginoff":   {"wasync will no longer start by itself when you log in.", true},
-	"updstart":   {"Updating. wasync downloads and checks the update, installs it and restarts.", true},
+	"loginoff":   {"Watsagent will no longer start by itself when you log in.", true},
+	"updstart":   {"Updating. Watsagent downloads and checks the update, installs it and restarts.", true},
 	"updnone":    {"There is no update to install. Check for updates again.", false},
 	"updbusy":    {"An update is already under way.", false},
-	"updhere":    {"Update wasync on the computer running it.", false},
-	"nofolder":   {"wasync could not open the folder on this computer.", false},
+	"updhere":    {"Update Watsagent on the computer running it.", false},
+	"nofolder":   {"Watsagent could not open the folder on this computer.", false},
 	"folderhere": {"Open the folder on the computer running wasync.", false},
 }
 
@@ -445,7 +445,7 @@ func (h *handler) uiStart(w http.ResponseWriter, r *http.Request, sess uiSession
 // signedOut answers a request with no session: the page says how to sign in
 // again, and on this computer offers to do it with the system confirmation.
 func (h *handler) signedOut(w http.ResponseWriter, r *http.Request, notice string) {
-	d := &uiData{Signedout: true, Title: "wasync", Remote: remoteLogin(r) != "", Next: "/ui/"}
+	d := &uiData{Signedout: true, Title: "Watsagent", Remote: remoteLogin(r) != "", Next: "/ui/"}
 	if !d.Remote && h.human.Enabled() {
 		d.Gate = h.human.Name()
 	}
@@ -478,7 +478,7 @@ func (h *handler) uiSignIn(w http.ResponseWriter, r *http.Request) {
 		h.signedOut(w, r, "nogate")
 		return
 	}
-	if err := h.confirmError(r.Context(), "Approve: sign in to the wasync web app in this browser. It shows your chats and lets you manage agents."); err != nil {
+	if err := h.confirmError(r.Context(), "Approve: sign in to the Watsagent web app in this browser. It shows your chats and lets you manage agents."); err != nil {
 		h.signedOut(w, r, noticeFor(err))
 		return
 	}
@@ -494,7 +494,7 @@ func (h *handler) uiEnter(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	setSessionCookie(w, cookie, sess)
-	to := uiApprovalsPath // wasync approvals asks for no page
+	to := uiApprovalsPath // Watsagent approvals asks for no page
 	switch r.URL.Query().Get("next") {
 	case "setup":
 		to = "/ui/setup"
@@ -627,7 +627,7 @@ type uiData struct {
 	Next         string // where signing in again returns to
 	Remote       bool   // opened from another computer through the tailnet
 	Title        string
-	Script       bool // the page runs wasync's passkey script
+	Script       bool // the page runs Watsagent's passkey script
 	Refresh      int
 	Wide         bool // use the wide two-pane frame
 	Full         bool // with Wide, fill the whole browser window
@@ -679,9 +679,9 @@ func (h *handler) warnBackground(data any) {
 	switch installed, err := h.service.Installed(); {
 	case err != nil:
 	case !installed:
-		d.Warn, d.WarnSetup = "wasync stops when its terminal closes.", true
+		d.Warn, d.WarnSetup = "Watsagent stops when its terminal closes.", true
 	case h.info.StartedBy != "":
-		d.Warn = "Not in the background: wasync stops when its terminal closes. It runs by itself from your next login."
+		d.Warn = "Not in the background: Watsagent stops when its terminal closes. It runs by itself from your next login."
 	}
 }
 
@@ -730,7 +730,7 @@ func (h *handler) frameFor(r *http.Request, data any) {
 }
 
 func (h *handler) uiHome(w http.ResponseWriter, r *http.Request, sess uiSession) {
-	data := &uiData{CSRF: sess.csrf, Gate: h.confirmName(r), Title: "Approvals · wasync", Remote: remoteLogin(r) != ""}
+	data := &uiData{CSRF: sess.csrf, Gate: h.confirmName(r), Title: "Approvals · Watsagent", Remote: remoteLogin(r) != ""}
 	if n, ok := notices[r.URL.Query().Get("n")]; ok {
 		data.Notice, data.NoticeOK = n.text, n.ok
 	}
@@ -769,7 +769,7 @@ const uiHead = `{{define "head"}}<!doctype html>
 {{if .Refresh}}<meta http-equiv="refresh" content="{{.Refresh}}">{{end}}
 <title>{{.Title}}</title>
 <link rel="manifest" href="/ui/manifest.webmanifest"><link rel="icon" href="/ui/favicon.ico" sizes="48x48"><link rel="icon" href="/ui/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/ui/apple-touch-icon.png">
-<meta name="application-name" content="wasync"><meta name="apple-mobile-web-app-title" content="wasync">
+<meta name="application-name" content="Watsagent"><meta name="apple-mobile-web-app-title" content="Watsagent">
 {{if eq .Theme "light"}}<meta name="theme-color" content="#f6f7f5">{{else if eq .Theme "dark"}}<meta name="theme-color" content="#111513">{{else}}<meta name="theme-color" content="#f6f7f5" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#111513" media="(prefers-color-scheme: dark)">{{end}}
 <link rel="preload" href="/ui/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/ui/tokens.css?v={{tokensv}}"><link rel="stylesheet" href="/ui/components.css?v={{componentsv}}">
@@ -778,8 +778,8 @@ const uiHead = `{{define "head"}}<!doctype html>
 {{if .Signedout}}{{else if .Welcome}}{{else if .Setup}}{{template "topbar" .}}{{else}}{{template "rail" .}}{{end}}<main{{if .Full}} class="full"{{else if .Wide}} class="wide{{if .Fit}} fit{{end}}"{{end}}>
 {{with .Setup}}{{template "stepper" .}}{{end}}{{if .Warn}}<p class="notice warn" role="status"><strong>{{.Warn}}</strong>{{if .WarnSetup}} <a href="/ui/settings#login">Start at login</a>{{end}}</p>{{end}}{{if .UpdateNote}}<p class="notice ok" role="status"><strong>{{.UpdateNote}}</strong> <a href="/ui/settings#update">Update</a></p>{{end}}{{end}}
 {{define "notice"}}{{if .Notice}}<p role="status" class="notice {{if .NoticeOK}}ok{{else}}bad{{end}}"><strong>{{.Notice}}</strong></p>{{end}}{{end}}
-{{define "rail"}}<nav class="rail" aria-label="wasync">
-<a class="rail-logo" href="/ui/" title="{{if .Warn}}{{.Warn}}{{else}}wasync is running{{end}}"><img src="/ui/icon.svg" alt="wasync" width="36" height="36"><span class="rail-dot{{if .Warn}} warn{{end}}"></span></a>
+{{define "rail"}}<nav class="rail" aria-label="Watsagent">
+<a class="rail-logo" href="/ui/" title="{{if .Warn}}{{.Warn}}{{else}}Watsagent is running{{end}}"><img src="/ui/icon.svg" alt="Watsagent" width="36" height="36"><span class="rail-dot{{if .Warn}} warn{{end}}"></span></a>
 {{if .AgentOnly}}<a class="rail-i" href="/ui/home" title="Home" aria-label="Home"{{if eq .Page "home"}} aria-current="page"{{end}}>{{template "icon" "home"}}</a>
 {{else}}<a class="rail-i" href="/ui/chats" title="Chats" aria-label="Chats"{{if eq .Page "chats"}} aria-current="page"{{end}}>{{template "icon" "chats"}}</a>
 {{end}}<a class="rail-i" href="/ui/agents" title="Agents" aria-label="Agents"{{if eq .Page "agents"}} aria-current="page"{{end}}>{{template "icon" "agents"}}</a>
@@ -787,7 +787,7 @@ const uiHead = `{{define "head"}}<!doctype html>
 <span class="rail-sp"></span>
 <a class="rail-i" href="/ui/settings" title="Settings" aria-label="Settings"{{if eq .Page "settings"}} aria-current="page"{{end}}>{{template "icon" "settings"}}</a>
 </nav>{{end}}
-{{define "topbar"}}<header class="topbar"><span class="brand"><img src="/ui/icon.svg" alt="" width="28" height="28">wasync</span>{{with .Setup}}{{if .Status}}<span class="pill {{.Tone}}" role="status">{{.Status}}</span>{{end}}{{end}}</header>{{end}}
+{{define "topbar"}}<header class="topbar"><span class="brand"><img src="/ui/icon.svg" alt="" width="28" height="28">Watsagent</span>{{with .Setup}}{{if .Status}}<span class="pill {{.Tone}}" role="status">{{.Status}}</span>{{end}}{{end}}</header>{{end}}
 {{define "stepper"}}<ol class="stepper" aria-label="Setup steps">{{range .Steps}}<li{{if .Done}} class="done"{{end}}{{if .Current}} aria-current="step"{{end}}>{{if .Href}}<a href="{{.Href}}">{{end}}<span class="dot">{{if .Done}}✓{{else}}{{.N}}{{end}}</span> {{.Label}}{{if .Href}}</a>{{end}}</li>{{end}}</ol>{{end}}
 ` + uiIcons
 
@@ -805,19 +805,19 @@ var uiFuncs = template.FuncMap{
 }
 
 var uiTemplate = template.Must(template.New("ui").Funcs(uiFuncs).Parse(uiHead + uiAgentIcons + uiRequestRows + `{{template "head" .}}
-{{if .Signedout}}<div class="brand-head"><img src="/ui/icon.svg" alt="" width="40" height="40"><h1>wasync</h1></div>
+{{if .Signedout}}<div class="brand-head"><img src="/ui/icon.svg" alt="" width="40" height="40"><h1>Watsagent</h1></div>
 {{template "notice" .}}<section class="card">{{if .Remote}}
 <p>Signed out. Reload the page.</p>{{else}}
 <p>Signed out.</p>
 {{if .Gate}}<form method="post" action="/ui/signin" class="btn-row"><input type="hidden" name="next" value="{{.Next}}"><button class="go">Sign in</button> <span class="mut">Asks for {{.Gate}}.</span></form>
-<p class="mut">Or open wasync again from its icon, or run <code>wasync web</code> in a terminal.</p>{{else}}
-<p>Open wasync again from its icon, or run <code>wasync web</code> in a terminal, to sign in.</p>{{end}}{{end}}</section>
+<p class="mut">Or open Watsagent again from its icon, or run <code>watsagent web</code> in a terminal.</p>{{else}}
+<p>Open Watsagent again from its icon, or run <code>watsagent web</code> in a terminal, to sign in.</p>{{end}}{{end}}</section>
 {{else}}
 <h1>Approvals</h1>
 {{template "notice" .}}
 {{if .Gate}}<p class="mut">Each approval asks for {{.Gate}} on this {{if .Remote}}device{{else}}computer{{end}}, showing exactly what you approve. This page cannot approve anything by itself.</p>
 {{else if .Remote}}<p class="notice bad">To approve from this device, <a href="/ui/settings#devices">set it up with a passkey</a> once. Or approve on the computer running wasync.</p>
-{{else}}<p class="notice bad">This computer cannot show a system confirmation, so this page only shows requests. Approve in a terminal with <code>wasync actions approve REQUEST_ID</code>.</p>{{end}}
+{{else}}<p class="notice bad">This computer cannot show a system confirmation, so this page only shows requests. Approve in a terminal with <code>watsagent actions approve REQUEST_ID</code>.</p>{{end}}
 <div class="label label-row"><span>Agents asking to send{{with .AgentPending}} · {{len .}}{{end}}</span>{{if gt (len .AgentPending) 1}}<form method="post" action="/ui/decide"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="ghost" name="action" value="decline-all">Not now to all</button></form>{{end}}</div>
 {{if .AgentPending}}{{template "requests" (requests .AgentPending .CSRF .Gate "")}}
 <p class="sub">Approving sends exactly that message once. The agent gets no other access.</p>

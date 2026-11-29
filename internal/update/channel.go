@@ -97,9 +97,9 @@ func Detect(h Host) Channel {
 	}
 	if homebrew(filepath.ToSlash(resolved)) || homebrew(filepath.ToSlash(h.Exe)) {
 		if h.GOOS == "darwin" {
-			return Channel{Kind: KindHomebrew, Note: "wasync was installed with Homebrew. Update it with: brew upgrade --cask gehariharan/tap/wasync"}
+			return Channel{Kind: KindHomebrew, Note: "Watsagent was installed with Homebrew. Update it with: brew upgrade"}
 		}
-		return Channel{Kind: KindHomebrew, Note: "wasync was installed with Homebrew. Update it with: brew upgrade gehariharan/tap/wasync"}
+		return Channel{Kind: KindHomebrew, Note: "Watsagent was installed with Homebrew. Update it with: brew upgrade"}
 	}
 	switch h.GOOS {
 	case "windows":

@@ -341,7 +341,7 @@ func (h *handler) confirmRemote(ctx context.Context, login, prompt string) error
 	s, devices := h.remoteDevices()
 	ask := remoteAskFrom(ctx)
 	if len(devices) == 0 || ask == nil || s.Login != login {
-		return statusError{code: http.StatusForbidden, msg: "set up this device with a passkey, or confirm on the computer running wasync; nothing changed", notice: "remote"}
+		return statusError{code: http.StatusForbidden, msg: "set up this device with a passkey, or confirm on the computer running Watsagent; nothing changed", notice: "remote"}
 	}
 	if ask.answer == nil {
 		challenge := randomBytes(passkey.ChallengeSize)
@@ -635,7 +635,7 @@ func deviceRows(devices []tailnet.Device) []deviceRow {
 var passkeyTemplate = template.Must(template.New("passkey").Funcs(uiFuncs).Parse(uiHead + `{{template "head" .}}
 {{if eq .Mode "create"}}<h1>Set up this device</h1>
 <section class="card">
-<p>Make a passkey for wasync on this device, named <strong>{{.DeviceName}}</strong>. Your browser asks you to save it and to confirm with Touch ID, Face ID, Windows Hello or this device's PIN.</p>
+<p>Make a passkey for Watsagent on this device, named <strong>{{.DeviceName}}</strong>. Your browser asks you to save it and to confirm with Touch ID, Face ID, Windows Hello or this device's PIN.</p>
 <p class="mut">After that, giving agents more power from this device asks you for the passkey each time, showing what you are approving. Signed in to Tailscale as {{.Login}}.{{if .DeviceCount}} {{.DeviceCount}} other device(s) are set up already.{{end}}</p>
 <form id="passkey" method="post" action="/ui/passkey/register" data-mode="create" data-rp="{{.RPID}}" data-challenge="{{.Challenge}}" data-exclude="{{.Allow}}" data-user="{{.User}}" data-login="{{.Login}}">
 {{else}}<h1>Confirm with your passkey</h1>

@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-const publicDir = join(dirname(fileURLToPath(import.meta.url)), "..", "public", "watsagent");
+const publicDir = join(dirname(fileURLToPath(import.meta.url)), "..", "public", "wasync");
 const maxAssetBytes = 150_000;
 
 function startTags(html) {

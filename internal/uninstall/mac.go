@@ -13,6 +13,9 @@ import (
 const (
 	axiReceipt = "com.gehariharan.wasynctuicli.axi"
 	axiCommand = "/usr/local/bin/wasync-axi"
+	// axiNewCommand is the command's current name, which the same package
+	// installs beside it.
+	axiNewCommand = "/usr/local/bin/watsagent-axi"
 	// axiAlias is the old command name; the package's postinstall makes it a
 	// link to wasync-axi.
 	axiAlias = "/usr/local/bin/whatsapp-axi"
@@ -24,6 +27,7 @@ const (
 // old name only while it is the link the package made.
 const removeAxiScript = `set -u
 if [ -f ` + axiCommand + ` ] && [ ! -L ` + axiCommand + ` ]; then rm -f ` + axiCommand + `; fi
+if [ -f ` + axiNewCommand + ` ] && [ ! -L ` + axiNewCommand + ` ]; then rm -f ` + axiNewCommand + `; fi
 if [ -L ` + axiAlias + ` ] && [ "$(readlink ` + axiAlias + `)" = wasync-axi ]; then rm -f ` + axiAlias + `; fi
 /usr/sbin/pkgutil --forget ` + axiReceipt + ` >/dev/null
 `
@@ -32,7 +36,7 @@ if [ -L ` + axiAlias + ` ] && [ "$(readlink ` + axiAlias + `)" = wasync-axi ]; t
 // replace it.
 var statAxi = func() (os.FileInfo, error) { return os.Lstat(axiCommand) }
 
-const removeAxiPrompt = "wasync wants to remove wasync-axi, the command for AI agents that its macOS package put in /usr/local/bin."
+const removeAxiPrompt = "Watsagent wants to remove watsagent-axi and wasync-axi, the commands for AI agents that its macOS package put in /usr/local/bin."
 
 // removeMacApp moves the wasync app to the Bin, then removes the package's
 // wasync-axi if that package installed it. Moving the app needs no prompt:
@@ -41,7 +45,7 @@ func (s System) removeMacApp(ctx context.Context, app string, log *helperLog) er
 	var trashErr error
 	switch {
 	case s.Trash == nil:
-		trashErr = errors.New("this copy of wasync cannot use the Bin")
+		trashErr = errors.New("this copy of Watsagent cannot use the Bin")
 	default:
 		trashErr = s.Trash(app)
 	}

@@ -1,7 +1,7 @@
 {
   "id": "/ui/",
-  "name": "wasync",
-  "short_name": "wasync",
+  "name": "Watsagent",
+  "short_name": "Watsagent",
   "start_url": "/ui/chats",
   "scope": "/ui/",
   "display": "standalone",

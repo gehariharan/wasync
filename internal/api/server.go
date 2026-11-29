@@ -83,7 +83,7 @@ func loadNamedToken(dir, name string) (token string, result error) {
 	token = strings.TrimSpace(string(b))
 	key, err := hex.DecodeString(token)
 	if err != nil || len(key) != 32 {
-		return "", fmt.Errorf("invalid %s; remove it with wasync stopped to generate a replacement", name)
+		return "", fmt.Errorf("invalid %s; remove it with Watsagent stopped to generate a replacement", name)
 	}
 	return token, nil
 }
@@ -336,7 +336,7 @@ func (h *handler) routes() http.Handler {
 			deny = func(w http.ResponseWriter, code int, message string) {
 				id := query.NewRequestID()
 				w.Header().Set("X-Request-Id", id)
-				v1Fail(w, id, code, query.CodeForbidden, message, "connect to the loopback address wasync listens on")
+				v1Fail(w, id, code, query.CodeForbidden, message, "connect to the loopback address Watsagent listens on")
 			}
 		}
 		if r.Host != h.authority {

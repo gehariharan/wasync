@@ -113,7 +113,7 @@ func (a *App) agentsGrant(ctx context.Context, cfg config.Config, args []string)
 	var scopes, chats stringList
 	fs.Var(&scopes, "scope", "comma-separated scopes (repeatable)")
 	fs.Var(&chats, "chat", "chat to allow, by name or JID (repeatable)")
-	synced := fs.Bool("synced-chats", false, "use every chat you sync in wasync, now and later")
+	synced := fs.Bool("synced-chats", false, "use every chat you sync in Watsagent, now and later")
 	onDemand := fs.Bool("on-demand", false, "removed; use --synced-chats")
 	expires := fs.Duration("expires", 0, "credential lifetime, e.g. 720h")
 	rate := fs.Int("rate", agentauth.DefaultRatePerMinute, "requests per minute")
@@ -187,7 +187,7 @@ func (a *App) agentsGrant(ctx context.Context, cfg config.Config, args []string)
 	normalizedScopes, _ := agentauth.ParseScopes(scopes...)
 	fmt.Fprintf(a.Err, "Grant agent client %s\nScopes: %s\n", name, strings.Join(normalizedScopes, ","))
 	if *synced {
-		fmt.Fprintf(a.Err, "Chats: every chat you sync in wasync (%d now), now and later\n", len(chats))
+		fmt.Fprintf(a.Err, "Chats: every chat you sync in Watsagent (%d now), now and later\n", len(chats))
 	} else if len(chats) > 0 {
 		fmt.Fprintf(a.Err, "Chats: %s\n", strings.Join(chats, ", "))
 	} else {

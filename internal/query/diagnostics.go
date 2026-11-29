@@ -311,11 +311,11 @@ func agentCheck(in DiagnosticsInput) (status, detail, fix string) {
 func UpgradeFix() string {
 	switch {
 	case runtime.GOOS == "darwin":
-		return "brew tap --custom-remote gehariharan/tap https://github.com/gehariharan/wasync.git && brew upgrade --cask gehariharan/tap/wasync"
+		return "brew tap --custom-remote gehariharan/tap https://github.com/gehariharan/wasync.git && brew upgrade"
 	case buildinfo.Distribution == "msix":
-		return "update wasync from the Microsoft Store"
+		return "update Watsagent from the Microsoft Store"
 	}
-	return "install the latest wasync release"
+	return "install the latest Watsagent release"
 }
 
 func privateDirFix() string {

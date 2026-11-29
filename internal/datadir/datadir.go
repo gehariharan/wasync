@@ -125,16 +125,6 @@ func Standard(goos, distribution string, getenv func(string) string) (Location, 
 	return l, nil
 }
 
-func withLegacy(dir, legacyBase string) Location {
-	l := Location{Dir: dir}
-	if legacyBase != "" {
-		if legacy := filepath.Join(legacyBase, Name); !same(legacy, dir) {
-			l.Legacy = legacy
-		}
-	}
-	return l
-}
-
 // Names reports whether dir is one of the default folders, new or old. A
 // login item or script made by an earlier version names the old one.
 func (l Location) Names(dir string) bool {

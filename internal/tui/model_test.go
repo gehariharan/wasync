@@ -456,7 +456,7 @@ func TestStatusLineReportsUndecryptableMessages(t *testing.T) {
 func TestHeaderSaysTheScreenIsBeingRetiredWhereThereIsRoom(t *testing.T) {
 	m, _ := fixtureModel()
 	m.width, m.height = 120, 40
-	if view := ansi.Strip(m.View().Content); !strings.Contains(view, "this screen is being retired: use `wasync web`") {
+	if view := ansi.Strip(m.View().Content); !strings.Contains(view, "this screen is being retired: use `watsagent web`") {
 		t.Fatalf("no retirement notice on a wide screen:\n%s", view)
 	}
 	m.width = 80

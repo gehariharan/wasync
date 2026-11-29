@@ -64,9 +64,9 @@ func (a *App) runService(ctx context.Context, cfg config.Config, args []string) 
 			case ok && owner.StartedBy == "login item":
 				_, err = fmt.Fprintln(a.Out, "running in the background: yes")
 			case ok && owner.StartedBy == "":
-				_, err = fmt.Fprintln(a.Out, "running: yes, but wasync cannot tell whether in the background (to be sure, run: wasync service restart)")
+				_, err = fmt.Fprintln(a.Out, "running: yes, but "+brand.DisplayName+" cannot tell whether in the background (to be sure, run: "+brand.Command+" service restart)")
 			default:
-				_, err = fmt.Fprintln(a.Out, "running in the background: no (start it with: wasync service restart)")
+				_, err = fmt.Fprintln(a.Out, "running in the background: no (start it with: "+brand.Command+" service restart)")
 			}
 		}
 		return err
@@ -74,7 +74,7 @@ func (a *App) runService(ctx context.Context, cfg config.Config, args []string) 
 		if err := mgr.Uninstall(); err != nil {
 			return err
 		}
-		_, err := fmt.Fprintln(a.Out, "wasync will no longer start by itself when you log in.")
+		_, err := fmt.Fprintln(a.Out, brand.DisplayName+" will no longer start by itself when you log in.")
 		return err
 	case "restart":
 		return a.serviceStart(ctx, cfg, mgr, true)
@@ -86,7 +86,7 @@ func (a *App) runService(ctx context.Context, cfg config.Config, args []string) 
 		if err != nil {
 			return err
 		}
-		fmt.Fprintf(a.Err, "This adds %s that starts wasync now and every time you log in:\n  %s --data-dir %s serve\nIt runs in the background with your data until you remove it (wasync service uninstall).\nType INSTALL then Enter to continue: ", mgr.Where(), spec.Exe, spec.DataDir)
+		fmt.Fprintf(a.Err, "This adds %s that starts "+brand.DisplayName+" now and every time you log in:\n  %s --data-dir %s serve\nIt runs in the background with your data until you remove it ("+brand.Command+" service uninstall).\nType INSTALL then Enter to continue: ", mgr.Where(), spec.Exe, spec.DataDir)
 		line, err := readLine(ctx, a.In)
 		if err != nil {
 			return err
@@ -94,7 +94,7 @@ func (a *App) runService(ctx context.Context, cfg config.Config, args []string) 
 		if strings.TrimSpace(line) != "INSTALL" {
 			return fmt.Errorf("confirmation did not match; nothing installed")
 		}
-		if err = a.confirmHuman(ctx, "Approve: start wasync by itself every time you log in, and keep it running in the background"); err != nil {
+		if err = a.confirmHuman(ctx, "Approve: start "+brand.DisplayName+" by itself every time you log in, and keep it running in the background"); err != nil {
 			return fmt.Errorf("%w; nothing installed", err)
 		}
 		if err = mgr.Install(spec); err != nil {
@@ -103,7 +103,7 @@ func (a *App) runService(ctx context.Context, cfg config.Config, args []string) 
 			}
 			return fmt.Errorf("could not install: %w", err)
 		}
-		fmt.Fprintln(a.Out, "Installed. wasync starts by itself every time you log in.")
+		fmt.Fprintln(a.Out, "Installed. "+brand.DisplayName+" starts by itself every time you log in.")
 		return a.serviceStart(ctx, cfg, mgr, false)
 	}
 	return errors.New(serviceUsage)
@@ -133,10 +133,10 @@ func (a *App) serviceStart(ctx context.Context, cfg config.Config, mgr service.M
 	}
 	if owner, running := liveOwner(cfg); running && owner.StartedBy != "login item" && !takeOver {
 		if owner.StartedBy == "" {
-			_, err = fmt.Fprintf(a.Out, "%s is running now, so it was left alone; wasync cannot tell whether it is the background copy. To be sure the background copy runs this version, run: %s\n", describeOwner(owner), commandFor(cfg, "service restart"))
+			_, err = fmt.Fprintf(a.Out, "%s is running now, so it was left alone; "+brand.DisplayName+" cannot tell whether it is the background copy. To be sure the background copy runs this version, run: %s\n", describeOwner(owner), commandFor(cfg, "service restart"))
 			return err
 		}
-		_, err = fmt.Fprintf(a.Out, "%s is running now, so it was left alone. To run wasync in the background instead, run: %s\n", describeOwner(owner), commandFor(cfg, "service restart"))
+		_, err = fmt.Fprintf(a.Out, "%s is running now, so it was left alone. To run "+brand.DisplayName+" in the background instead, run: %s\n", describeOwner(owner), commandFor(cfg, "service restart"))
 		return err
 	}
 	held, err := processlock.Held(filepath.Join(cfg.DataDir, "device.lock"))
@@ -147,11 +147,11 @@ func (a *App) serviceStart(ctx context.Context, cfg config.Config, mgr service.M
 		if _, stopped, err := a.stopOwner(ctx, cfg); err != nil {
 			return err
 		} else if !stopped {
-			return fmt.Errorf("another wasync command is using the data directory; try %q again in a moment", commandFor(cfg, "service restart"))
+			return fmt.Errorf("another "+brand.Command+" command is using the data directory; try %q again in a moment", commandFor(cfg, "service restart"))
 		}
 	}
 	if err = service.Start(mgr, spec); err != nil {
-		return fmt.Errorf("could not start wasync in the background: %w; it starts at your next login", err)
+		return fmt.Errorf("could not start "+brand.DisplayName+" in the background: %w; it starts at your next login", err)
 	}
 	_, err = fmt.Fprintln(a.Out, startedLine(runtime.GOOS, spec.DataDir))
 	return err
@@ -161,7 +161,7 @@ func (a *App) serviceStart(ctx context.Context, cfg config.Config, mgr service.M
 // service.log, so only there does it say where the log is.
 func startedLine(goos, dataDir string) string {
 	if goos == "darwin" {
-		return fmt.Sprintf("Started. wasync runs in the background now (log: %s).", filepath.Join(dataDir, "service.log"))
+		return fmt.Sprintf("Started. "+brand.DisplayName+" runs in the background now (log: %s).", filepath.Join(dataDir, "service.log"))
 	}
-	return "Started. wasync runs in the background now."
+	return "Started. " + brand.DisplayName + " runs in the background now."
 }
