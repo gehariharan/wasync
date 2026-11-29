@@ -220,7 +220,8 @@ func syso(svg []byte) {
 	}
 	icon, err := winres.NewIconFromImages(images)
 	check(err)
-	check(rs.SetIcon(winres.Name("APPICON"), icon))
+	// Wails loads the window and taskbar icon from icon resource ID 3.
+	check(rs.SetIcon(winres.ID(3), icon))
 	rs.SetManifest(winres.AppManifest{
 		Identity:            winres.AssemblyIdentity{Name: "wasync"},
 		Description:         "Watsagent",

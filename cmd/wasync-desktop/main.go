@@ -210,7 +210,8 @@ func (d *desktopApp) run(background bool) error {
 		// No Icon: the Dock and the app switcher then show the app's own
 		// icon (wasync.icns, drawn on Apple's icon grid) at the same size as
 		// other apps. An icon set while the app runs replaces it there, edge
-		// to edge, so it looked bigger. Windows takes the icon from the program.
+		// to edge, so it looked bigger. Windows takes the window and taskbar
+		// icon from the program's icon resource (ID 3).
 		Logger: d.log,
 		Mac: application.MacOptions{
 			ActivationPolicy: policy,
