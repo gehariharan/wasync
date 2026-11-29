@@ -7,6 +7,8 @@ import (
 	"io"
 	"net/http"
 	"time"
+
+	"github.com/gehariharan/wasync/internal/linkstate"
 )
 
 // ErrNotLinked is what an owner's Unlink returns when there is no linked
@@ -52,12 +54,18 @@ func (h *handler) ownerRequestFor(w http.ResponseWriter, r *http.Request) bool {
 // getOwner says who this wasync is and what state it is in.
 func (h *handler) getOwner(w http.ResponseWriter, r *http.Request) {
 	connection := "offline"
+	var disc linkstate.Disconnect
 	if h.status != nil {
-		connection = h.status().Connection
+		s := h.status()
+		connection = s.Connection
+		disc = s.Disconnect
 	}
 	out := map[string]any{"owner": h.info, "connection": connection, "can_unlink": h.unlink != nil}
 	if h.paired != nil {
-		out["paired"] = h.paired()
+		out["paired"] = h.paired() && disc.Kind != linkstate.LoggedOut
+	}
+	if disc.Active() {
+		out["disconnect"] = disc
 	}
 	writeJSON(w, 200, out)
 }

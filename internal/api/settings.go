@@ -7,6 +7,7 @@ import (
 
 	"github.com/gehariharan/wasync/internal/agentauth"
 	"github.com/gehariharan/wasync/internal/buildinfo"
+	"github.com/gehariharan/wasync/internal/linkstate"
 	"github.com/gehariharan/wasync/internal/prefs"
 	"github.com/gehariharan/wasync/internal/update"
 )
@@ -67,7 +68,7 @@ func (h *handler) settingsView(w http.ResponseWriter, r *http.Request, sess uiSe
 		d.Appearance = themeSystem
 	}
 	if account != nil {
-		d.Paired = true
+		d.Paired = h.activeDisconnect().Kind != linkstate.LoggedOut
 		groups, err := h.store.GroupSummaries(r.Context(), account.ID)
 		if err != nil {
 			http.Error(w, "archive unavailable", http.StatusInternalServerError)

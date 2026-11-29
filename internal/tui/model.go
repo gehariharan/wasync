@@ -16,6 +16,7 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/gehariharan/wasync/internal/approval"
+	"github.com/gehariharan/wasync/internal/linkstate"
 	"github.com/gehariharan/wasync/internal/storage"
 	"github.com/mdp/qrterminal/v3"
 )
@@ -710,6 +711,13 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 		case "c":
 			if !m.networkBusy {
+				if disc := m.snapshot.Status.Disconnect; disc.Active() {
+					info := linkstate.Describe(disc)
+					if info.Action == linkstate.ActionArchive || info.Action == linkstate.ActionUpdate {
+						m.notice = info.Headline + ". " + info.Body
+						return m, nil
+					}
+				}
 				m.networkBusy = true
 				return m, m.connect()
 			}
@@ -799,6 +807,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 var accent = lipgloss.NewStyle().Foreground(lipgloss.Color("42")).Bold(true)
 var dim = lipgloss.NewStyle().Foreground(lipgloss.Color("245"))
 var warning = lipgloss.NewStyle().Foreground(lipgloss.Color("214"))
+var alertStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("203")).Bold(true)
 var selectedStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("255")).Background(lipgloss.Color("236"))
 
 func clean(s string) string {
@@ -874,6 +883,10 @@ func (m Model) View() tea.View {
 		}
 		top := header + "\n" + dim.Render(clip(status, w)) + "\n"
 		bodyHeight := h - 9
+		if disc := m.snapshot.Status.Disconnect; disc.Active() {
+			top += alertStyle.Render(clip("  ! "+linkstate.Describe(disc).TUIBanner, w)) + "\n"
+			bodyHeight = max(h-10, 4)
+		}
 		if m.help {
 			content = top + panel("KEYBOARD", "↑/↓ or j/k  Move selection\nMouse wheel  Scroll list\nPgUp/PgDn, Home/End  Jump\nSpace  Enable/disable selected chat\nm  Cycle chat media: manual / auto / inherit\nTab, ← →  Switch list: Groups / Direct / All\nShift+Tab  Previous list (1 / 2 / 3 jump straight to one)\nA/N  Enable/disable category (confirmation)\nEnter  Browse archived messages\n/  Filter groups or search message text\ne  Show enabled groups only\nr  Refresh group metadata\nh  Retry older history for this group\nc  Connect/pair again\nd  Clear selected message locally (confirmation)\nX  Revoke your message in WhatsApp (confirmation)\nW  Delete WhatsApp chat state (confirmation)\nD  Purge local chat archive (confirmation)\nL  Unlink device and quit (confirmation)\n\nMessages: m download selected attachment once · n/p older/newer · R latest\nCtrl+D / Ctrl+U scroll selected message body\nEsc  Back/clear filter · q quit (keeps session linked)\n?  Close help", w, bodyHeight)
 		} else if m.confirm != "" {
@@ -895,7 +908,9 @@ func (m Model) View() tea.View {
 				prompt = "Type the exact confirmation to send this one message · n / Esc decline (nothing is sent)"
 			}
 		}
-		if m.snapshot.Status.Error != "" {
+		if disc := m.snapshot.Status.Disconnect; disc.Active() {
+			prompt = linkstate.Describe(disc).Body
+		} else if m.snapshot.Status.Error != "" {
 			prompt = m.snapshot.Status.Error
 		}
 		if m.confirm == "revoke-message" || m.confirm == "delete-whatsapp-chat" {

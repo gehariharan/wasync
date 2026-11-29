@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/gehariharan/wasync/internal/firstopen"
+	"github.com/gehariharan/wasync/internal/linkstate"
 )
 
 // The approval page is a plain server-rendered page on the same loopback
@@ -177,7 +178,7 @@ func setSessionCookie(w http.ResponseWriter, cookie string, sess uiSession) {
 // uiURL is the one-time address for a page; only the pages listed here can be named.
 func (h *handler) uiURL(link, page string) string {
 	next := ""
-	if page == "setup" || page == "chats" {
+	if page == "setup" || page == "chats" || page == "connection" {
 		next = "&next=" + page
 	}
 	return "http://" + h.authority + "/ui/enter?t=" + url.QueryEscape(link) + next
@@ -189,8 +190,8 @@ func (h *handler) uiLink(w http.ResponseWriter, r *http.Request) {
 		Page string `json:"page"`
 	}
 	if body, _ := io.ReadAll(http.MaxBytesReader(w, r.Body, 1<<10)); len(body) > 0 {
-		if json.Unmarshal(body, &in) != nil || (in.Page != "" && in.Page != "setup" && in.Page != "chats") {
-			fail(w, 400, `page must be "", "setup" or "chats"`)
+		if json.Unmarshal(body, &in) != nil || (in.Page != "" && in.Page != "setup" && in.Page != "chats" && in.Page != "connection") {
+			fail(w, 400, `page must be "", "setup", "chats" or "connection"`)
 			return
 		}
 	}
@@ -203,62 +204,64 @@ var notices = map[string]struct {
 	text string
 	ok   bool
 }{
-	"approved":   {"Approved. Watsagent carried out exactly what you confirmed.", true},
-	"done":       {"Done.", true},
-	"rejected":   {"Not now. Nothing was sent or changed.", true},
-	"declined":   {"Not confirmed on this computer, so nothing changed.", false},
-	"busy":       {"A confirmation prompt is already open on this computer. Answer it first.", false},
-	"locked":     {"Too many prompts went unconfirmed. Try again in a few minutes.", false},
-	"invalid":    {"That choice is not valid for this request, so nothing changed.", false},
-	"failed":     {"That did not work and nothing changed. The request may have expired.", false},
-	"nogate":     {"This computer cannot show a system confirmation, so this cannot be done on this page.", false},
-	"remote":     {"Set up this device with a passkey first (Set up, Approve from this device), or do this on the computer running Watsagent.", false},
-	"pkfail":     {"Not confirmed with your passkey, so nothing changed.", false},
-	"pkexpired":  {"That page waited too long or was already used, so nothing changed. Try again.", false},
-	"pkchanged":  {"What you were confirming changed in the meantime, so nothing changed. Try again.", false},
-	"badcode":    {"That code is not valid. Codes work once, for 10 minutes; get a new one on the computer running Watsagent.", false},
-	"deviceon":   {"This device is set up. Approvals here now ask for its passkey.", true},
-	"deviceoff":  {"That device can no longer approve anything.", true},
-	"devicehere": {"Add devices on the computer running Watsagent.", false},
-	"toomany":    {"Too many devices are set up. Remove one first.", false},
-	"notailnet":  {"Opening Watsagent from your tailnet is off. Turn it on with watsagent tailnet allow.", false},
-	"saved":      {"Saved.", true},
-	"sentok":     {"Sent: WhatsApp accepted it. It shows in the chat once WhatsApp passes it back.", true},
-	"sendfail":   {"That was not sent, or WhatsApp did not confirm it. Check WhatsApp before sending it again.", false},
-	"offline":    {"Watsagent is not connected to WhatsApp, so nothing was sent.", false},
-	"notext":     {"Write a message first.", false},
-	"badto":      {"Enter the phone number with its country code, such as +15551230000.", false},
-	"dlqueued":   {"Downloading. Refresh in a moment to see it.", true},
-	"dlfail":     {"That could not be downloaded. WhatsApp may be disconnected or no longer have the file.", false},
-	"dlpolicy":   {"Saved. New attachments in this chat follow it.", true},
-	"sendon":     {"That agent may now send in the chats it can use.", true},
-	"sendoff":    {"That agent can no longer send.", true},
-	"openon":     {"Open sending is on for the next hour.", true},
-	"openoff":    {"Open sending is off.", true},
-	"liston":     {"Approved. That agent may now message the numbers on its list.", true},
-	"listoff":    {"The list is removed. That agent can no longer message those numbers.", true},
-	"listpause":  {"Paused. Nothing is sent until you resume it.", true},
-	"listresume": {"Resumed.", true},
-	"badlist":    {"Every line must be one phone number with its country code, such as +15551230000. Nothing changed.", false},
-	"nolist":     {"Paste some numbers or choose a file first.", false},
-	"biglist":    {"A list can hold at most 1000 numbers. Nothing changed.", false},
-	"needsend":   {"Allow sending for that agent first.", false},
-	"agentall":   {"That agent reads every chat, so it cannot be given sending here. Set it up again in a terminal with a chat list.", false},
-	"unpaired":   {"Link WhatsApp first (step 1).", false},
-	"newcode":    {"Asking WhatsApp for a new code…", true},
-	"exists":     {"An agent with that name already exists. Choose another name, or revoke it first.", false},
-	"replace":    {"watsagent-axi already has a different saved credential. Tick the box to replace it, or choose another place.", false},
-	"badname":    {"The name must be 1 to 32 characters: a to z, 0 to 9 and dashes.", false},
-	"connected":  {"Connected. watsagent-axi has its credential.", true},
-	"loginon":    {"On. Watsagent starts at every login.", true},
-	"loginhere":  {"Start-at-login is about the computer running Watsagent. Change it there.", false},
-	"loginoff":   {"Watsagent will no longer start by itself when you log in.", true},
-	"updstart":   {"Updating. Watsagent downloads and checks the update, installs it and restarts.", true},
-	"updnone":    {"There is no update to install. Check for updates again.", false},
-	"updbusy":    {"An update is already under way.", false},
-	"updhere":    {"Update Watsagent on the computer running it.", false},
-	"nofolder":   {"Watsagent could not open the folder on this computer.", false},
-	"folderhere": {"Open the folder on the computer running Watsagent.", false},
+	"approved":    {"Approved. Watsagent carried out exactly what you confirmed.", true},
+	"done":        {"Done.", true},
+	"rejected":    {"Not now. Nothing was sent or changed.", true},
+	"declined":    {"Not confirmed on this computer, so nothing changed.", false},
+	"busy":        {"A confirmation prompt is already open on this computer. Answer it first.", false},
+	"locked":      {"Too many prompts went unconfirmed. Try again in a few minutes.", false},
+	"invalid":     {"That choice is not valid for this request, so nothing changed.", false},
+	"failed":      {"That did not work and nothing changed. The request may have expired.", false},
+	"nogate":      {"This computer cannot show a system confirmation, so this cannot be done on this page.", false},
+	"remote":      {"Set up this device with a passkey first (Set up, Approve from this device), or do this on the computer running Watsagent.", false},
+	"pkfail":      {"Not confirmed with your passkey, so nothing changed.", false},
+	"pkexpired":   {"That page waited too long or was already used, so nothing changed. Try again.", false},
+	"pkchanged":   {"What you were confirming changed in the meantime, so nothing changed. Try again.", false},
+	"badcode":     {"That code is not valid. Codes work once, for 10 minutes; get a new one on the computer running Watsagent.", false},
+	"deviceon":    {"This device is set up. Approvals here now ask for its passkey.", true},
+	"deviceoff":   {"That device can no longer approve anything.", true},
+	"devicehere":  {"Add devices on the computer running Watsagent.", false},
+	"toomany":     {"Too many devices are set up. Remove one first.", false},
+	"notailnet":   {"Opening Watsagent from your tailnet is off. Turn it on with watsagent tailnet allow.", false},
+	"saved":       {"Saved.", true},
+	"sentok":      {"Sent: WhatsApp accepted it. It shows in the chat once WhatsApp passes it back.", true},
+	"sendfail":    {"That was not sent, or WhatsApp did not confirm it. Check WhatsApp before sending it again.", false},
+	"offline":     {"Watsagent is not connected to WhatsApp, so nothing was sent.", false},
+	"notext":      {"Write a message first.", false},
+	"badto":       {"Enter the phone number with its country code, such as +15551230000.", false},
+	"dlqueued":    {"Downloading. Refresh in a moment to see it.", true},
+	"dlfail":      {"That could not be downloaded. WhatsApp may be disconnected or no longer have the file.", false},
+	"dlpolicy":    {"Saved. New attachments in this chat follow it.", true},
+	"sendon":      {"That agent may now send in the chats it can use.", true},
+	"sendoff":     {"That agent can no longer send.", true},
+	"openon":      {"Open sending is on for the next hour.", true},
+	"openoff":     {"Open sending is off.", true},
+	"liston":      {"Approved. That agent may now message the numbers on its list.", true},
+	"listoff":     {"The list is removed. That agent can no longer message those numbers.", true},
+	"listpause":   {"Paused. Nothing is sent until you resume it.", true},
+	"listresume":  {"Resumed.", true},
+	"badlist":     {"Every line must be one phone number with its country code, such as +15551230000. Nothing changed.", false},
+	"nolist":      {"Paste some numbers or choose a file first.", false},
+	"biglist":     {"A list can hold at most 1000 numbers. Nothing changed.", false},
+	"needsend":    {"Allow sending for that agent first.", false},
+	"agentall":    {"That agent reads every chat, so it cannot be given sending here. Set it up again in a terminal with a chat list.", false},
+	"unpaired":    {"Link WhatsApp first (step 1).", false},
+	"newcode":     {"Asking WhatsApp for a new code…", true},
+	"relinked":    {"WhatsApp linked again. Syncing resumed.", true},
+	"reconnected": {"Reconnected to WhatsApp. Syncing resumed.", true},
+	"exists":      {"An agent with that name already exists. Choose another name, or revoke it first.", false},
+	"replace":     {"watsagent-axi already has a different saved credential. Tick the box to replace it, or choose another place.", false},
+	"badname":     {"The name must be 1 to 32 characters: a to z, 0 to 9 and dashes.", false},
+	"connected":   {"Connected. watsagent-axi has its credential.", true},
+	"loginon":     {"On. Watsagent starts at every login.", true},
+	"loginhere":   {"Start-at-login is about the computer running Watsagent. Change it there.", false},
+	"loginoff":    {"Watsagent will no longer start by itself when you log in.", true},
+	"updstart":    {"Updating. Watsagent downloads and checks the update, installs it and restarts.", true},
+	"updnone":     {"There is no update to install. Check for updates again.", false},
+	"updbusy":     {"An update is already under way.", false},
+	"updhere":     {"Update Watsagent on the computer running it.", false},
+	"nofolder":    {"Watsagent could not open the folder on this computer.", false},
+	"folderhere":  {"Open the folder on the computer running Watsagent.", false},
 }
 
 // pagePolicy runs no script. A page that lists Scripts (only Choose chats)
@@ -336,6 +339,12 @@ func (h *handler) uiDispatch(w http.ResponseWriter, r *http.Request, sess uiSess
 		h.welcomeDone(w, r, sess)
 	case get && r.URL.Path == "/ui/home":
 		h.homePage(w, r, sess)
+	case get && r.URL.Path == connectionPath:
+		h.connectionPage(w, r, sess)
+	case post && r.URL.Path == connectionRelinkPath:
+		h.connectionRelink(w, r, sess)
+	case post && r.URL.Path == connectionReconnectPath:
+		h.connectionReconnect(w, r, sess)
 	case get && r.URL.Path == "/ui/settings":
 		h.settingsPage(w, r, sess)
 	case post && r.URL.Path == "/ui/settings":
@@ -422,12 +431,17 @@ func (h *handler) uiDispatch(w http.ResponseWriter, r *http.Request, sess uiSess
 }
 
 // signInPages are the pages a sign-in may return to.
-var signInPages = map[string]bool{"/ui/": true, uiApprovalsPath: true, "/ui/chats": true, "/ui/sent": true, "/ui/agents": true, "/ui/setup": true, "/ui/home": true, "/ui/settings": true}
+var signInPages = map[string]bool{"/ui/": true, uiApprovalsPath: true, "/ui/chats": true, "/ui/sent": true, "/ui/agents": true, "/ui/setup": true, "/ui/home": true, "/ui/settings": true, connectionPath: true}
 
 // uiStart opens the app's first page: the setup steps until the First open
 // screen was seen, a phone is linked and the steps were finished or skipped,
-// then Home or the chats.
+// the connection screen when WhatsApp permanently disconnected this device,
+// and Home or the chats otherwise.
 func (h *handler) uiStart(w http.ResponseWriter, r *http.Request, sess uiSession) {
+	if h.activeDisconnect().Active() {
+		http.Redirect(w, r, connectionPath, http.StatusSeeOther)
+		return
+	}
 	account, err := h.store.Account(r.Context())
 	if err != nil {
 		http.Error(w, "archive unavailable", http.StatusInternalServerError)
@@ -499,7 +513,13 @@ func (h *handler) uiEnter(w http.ResponseWriter, r *http.Request) {
 	case "setup":
 		to = "/ui/setup"
 	case "chats":
-		to = "/ui/chats"
+		if h.activeDisconnect().Active() {
+			to = connectionPath
+		} else {
+			to = "/ui/chats"
+		}
+	case "connection":
+		to = connectionPath
 	}
 	http.Redirect(w, r, to, http.StatusSeeOther)
 }
@@ -653,6 +673,13 @@ type uiData struct {
 	// Scripts are wasync's own scripts the page runs; every page works
 	// without them.
 	Scripts []string
+	// LinkAlert is shown on every page (except /ui/connection itself) while
+	// WhatsApp has permanently disconnected this device; LinkAlertAction names
+	// the short link back to /ui/connection.
+	LinkAlert       string
+	LinkAlertAction string
+	// LinkBad turns the rail status dot red whenever a permanent disconnect is active.
+	LinkBad bool
 	// UpdateNote says a newer wasync is ready to install, on every page.
 	UpdateNote string
 	// Theme is the Appearance setting, "light" or "dark"; empty follows the
@@ -721,6 +748,17 @@ func (h *handler) frameFor(r *http.Request, data any) {
 		d.Page = "home" // choosing chats belongs to Home when the chats are hidden
 	}
 	d.UpdateNote = h.updateNote(r)
+	if disc := h.activeDisconnect(); disc.Active() {
+		info := linkstate.Describe(disc)
+		d.LinkBad = true
+		if r.URL.Path != connectionPath {
+			d.LinkAlert = info.Headline + "."
+			d.LinkAlertAction = info.ActionLabel
+			if info.Action == linkstate.ActionArchive || info.Action == linkstate.ActionUpdate {
+				d.LinkAlertAction = "Details"
+			}
+		}
+	}
 	if h.approvals == nil {
 		return
 	}
@@ -776,10 +814,10 @@ const uiHead = `{{define "head"}}<!doctype html>
 {{if .Script}}<script src="/ui/passkey.js" defer></script>{{end}}{{range .Scripts}}<script src="{{.}}" defer></script>{{end}}
 </head><body class="{{if .Signedout}}bare{{else if .Welcome}}bare welcome-shell{{else if .Setup}}setup-shell{{else}}app-shell{{end}}{{if .Fit}} fit{{end}}{{if .Refresh}} refreshing{{end}}">
 {{if .Signedout}}{{else if .Welcome}}{{else if .Setup}}{{template "topbar" .}}{{else}}{{template "rail" .}}{{end}}<main{{if .Full}} class="full"{{else if .Wide}} class="wide{{if .Fit}} fit{{end}}"{{end}}>
-{{with .Setup}}{{template "stepper" .}}{{end}}{{if .Warn}}<p class="notice warn" role="status"><strong>{{.Warn}}</strong>{{if .WarnSetup}} <a href="/ui/settings#login">Start at login</a>{{end}}</p>{{end}}{{if .UpdateNote}}<p class="notice ok" role="status"><strong>{{.UpdateNote}}</strong> <a href="/ui/settings#update">Update</a></p>{{end}}{{end}}
+{{with .Setup}}{{template "stepper" .}}{{end}}{{if .LinkAlert}}<p class="notice bad" role="status"><strong>{{.LinkAlert}}</strong> <a href="/ui/connection">{{.LinkAlertAction}}</a></p>{{end}}{{if .Warn}}<p class="notice warn" role="status"><strong>{{.Warn}}</strong>{{if .WarnSetup}} <a href="/ui/settings#login">Start at login</a>{{end}}</p>{{end}}{{if .UpdateNote}}<p class="notice ok" role="status"><strong>{{.UpdateNote}}</strong> <a href="/ui/settings#update">Update</a></p>{{end}}{{end}}
 {{define "notice"}}{{if .Notice}}<p role="status" class="notice {{if .NoticeOK}}ok{{else}}bad{{end}}"><strong>{{.Notice}}</strong></p>{{end}}{{end}}
 {{define "rail"}}<nav class="rail" aria-label="Watsagent">
-<a class="rail-logo" href="/ui/" title="{{if .Warn}}{{.Warn}}{{else}}Watsagent is running{{end}}"><img src="/ui/icon.svg" alt="Watsagent" width="36" height="36"><span class="rail-dot{{if .Warn}} warn{{end}}"></span></a>
+<a class="rail-logo" href="/ui/" title="{{if .LinkAlert}}{{.LinkAlert}}{{else if .LinkBad}}WhatsApp needs attention{{else if .Warn}}{{.Warn}}{{else}}Watsagent is running{{end}}"><img src="/ui/icon.svg" alt="Watsagent" width="36" height="36"><span class="rail-dot{{if .LinkBad}} bad{{else if .Warn}} warn{{end}}"></span></a>
 {{if .AgentOnly}}<a class="rail-i" href="/ui/home" title="Home" aria-label="Home"{{if eq .Page "home"}} aria-current="page"{{end}}>{{template "icon" "home"}}</a>
 {{else}}<a class="rail-i" href="/ui/chats" title="Chats" aria-label="Chats"{{if eq .Page "chats"}} aria-current="page"{{end}}>{{template "icon" "chats"}}</a>
 {{end}}<a class="rail-i" href="/ui/agents" title="Agents" aria-label="Agents"{{if eq .Page "agents"}} aria-current="page"{{end}}>{{template "icon" "agents"}}</a>

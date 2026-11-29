@@ -144,6 +144,10 @@ func (h *handler) webRender(w http.ResponseWriter, r *http.Request, t *template.
 }
 
 func (h *handler) chatsPage(w http.ResponseWriter, r *http.Request, sess uiSession) {
+	if h.activeDisconnect().Active() && r.URL.Query().Get("stay") != "1" && r.URL.Query().Get("c") == "" && r.URL.Query().Get("all") == "" {
+		http.Redirect(w, r, connectionPath, http.StatusSeeOther)
+		return
+	}
 	h.chatsView(w, r, sess, false)
 }
 

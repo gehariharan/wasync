@@ -16,29 +16,45 @@ type State struct {
 	mu      sync.Mutex
 	qr      string
 	paired  bool
+	linking bool
 	failure string
 	retry   chan struct{}
+}
+
+// StartLinking marks a pairing attempt as in progress before the first QR code arrives.
+func (s *State) StartLinking() {
+	s.mu.Lock()
+	s.qr, s.paired, s.linking, s.failure = "", false, true, ""
+	s.mu.Unlock()
 }
 
 // SetQR records the newest pairing code WhatsApp offered. It changes about
 // every twenty seconds until the phone scans one.
 func (s *State) SetQR(code string) {
 	s.mu.Lock()
-	s.qr, s.failure = code, ""
+	s.qr, s.linking, s.failure = code, true, ""
 	s.mu.Unlock()
 }
 
 // SetPaired records that the phone linked this computer.
 func (s *State) SetPaired() {
 	s.mu.Lock()
-	s.qr, s.paired, s.failure = "", true, ""
+	s.qr, s.paired, s.linking, s.failure = "", true, false, ""
+	s.mu.Unlock()
+}
+
+// SetUnlinked clears the linked flag after WhatsApp drops the device, without
+// starting a QR pairing attempt until the person asks for one.
+func (s *State) SetUnlinked() {
+	s.mu.Lock()
+	s.qr, s.paired, s.linking, s.failure = "", false, false, ""
 	s.mu.Unlock()
 }
 
 // SetFailure records why linking stopped, in words safe to show.
 func (s *State) SetFailure(message string) {
 	s.mu.Lock()
-	s.qr, s.failure = "", message
+	s.qr, s.linking, s.failure = "", false, message
 	s.mu.Unlock()
 }
 
@@ -51,7 +67,7 @@ func (s *State) Retry() bool {
 	if s.failure == "" || s.paired {
 		return false
 	}
-	s.failure = ""
+	s.failure, s.linking = "", true
 	select {
 	case s.retries() <- struct{}{}:
 	default:
@@ -76,6 +92,7 @@ func (s *State) retries() chan struct{} {
 // Snapshot is a copy of the state at one moment.
 type Snapshot struct {
 	Paired  bool
+	Linking bool
 	QR      string
 	Failure string
 }
@@ -87,7 +104,7 @@ func (s *State) Snapshot() Snapshot {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return Snapshot{Paired: s.paired, QR: s.qr, Failure: s.failure}
+	return Snapshot{Paired: s.paired, Linking: s.linking, QR: s.qr, Failure: s.failure}
 }
 
 // SVG draws code as a QR image that scales to any size: dark squares on a

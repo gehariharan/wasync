@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"path/filepath"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -16,6 +17,7 @@ import (
 	"github.com/gehariharan/wasync/internal/approvecred"
 	"github.com/gehariharan/wasync/internal/avatars"
 	"github.com/gehariharan/wasync/internal/config"
+	"github.com/gehariharan/wasync/internal/linkstate"
 	"github.com/gehariharan/wasync/internal/prefs"
 	"github.com/gehariharan/wasync/internal/processlock"
 	"github.com/gehariharan/wasync/internal/sentlog"
@@ -38,6 +40,14 @@ func (a *App) withAPI(ctx context.Context, cfg config.Config, store *storage.Sto
 	defer cancel()
 	var stoppedByRequest atomic.Bool
 	owner := api.Owner{Addr: cfg.APIAddr, Dir: cfg.DataDir, Store: store, Status: status, Approvals: a.Approvals, Approve: a.Approve, Reject: a.Reject, Sync: a.Sync, Media: a.MediaDownload, Ops: a.Operations, Human: a.Human, Setup: a.Setup}
+	if a.Relink != nil {
+		relink := a.Relink
+		owner.Relink = func() bool { return relink(runCtx) }
+	}
+	if a.Reconnect != nil {
+		reconnect := a.Reconnect
+		owner.Reconnect = func() error { return reconnect(runCtx) }
+	}
 	owner.Info = api.OwnerInfo{Kind: a.ownerRec.Kind, PID: a.ownerRec.PID, DataDir: cfg.DataDir, StartedAt: a.ownerRec.StartedAt, StartedBy: a.ownerRec.StartedBy}
 	// Being asked to stop is a clean exit, not a cancellation by the person at the keyboard.
 	owner.Stop = func() { stoppedByRequest.Store(true); cancel() }
@@ -55,9 +65,14 @@ func (a *App) withAPI(ctx context.Context, cfg config.Config, store *storage.Sto
 		}); ok {
 			owner.PhoneOf = p.PhoneNumber
 		}
-		owner.Paired = client.Paired
+		owner.Paired = func() bool {
+			if status != nil && status().Disconnect.Kind == linkstate.LoggedOut {
+				return false
+			}
+			return client.Paired()
+		}
 		owner.Unlink = func(ctx context.Context) error {
-			if !client.Paired() {
+			if !owner.Paired() {
 				return api.ErrNotLinked
 			}
 			return client.Logout(ctx)
@@ -175,13 +190,16 @@ func (a *App) ownerAction(offline, setupMode, appMode bool) action {
 				return err
 			}
 			defer func() { result = errors.Join(result, client.Close()) }()
-			if !client.Paired() && !setupMode {
-				return fmt.Errorf("pair using watsagent login first, or use serve --offline for archive queries")
+			if stateDir, ok := client.(interface{ ConfigureStateDir(string) }); ok {
+				stateDir.ConfigureStateDir(cfg.DataDir)
 			}
 			var ok bool
 			live, ok = client.(tui.Client)
 			if !ok {
 				return fmt.Errorf("this client does not implement capture")
+			}
+			if !client.Paired() && !setupMode && !live.Status().Disconnect.Active() {
+				return fmt.Errorf("pair using watsagent login first, or use serve --offline for archive queries")
 			}
 			if history, ok := client.(interface{ ConfigurePairingHistory(bool) }); ok {
 				history.ConfigurePairingHistory(cfg.PairingFullHistory)
@@ -212,9 +230,82 @@ func (a *App) ownerAction(offline, setupMode, appMode bool) action {
 		}
 		a.MediaDownload = nil
 		a.Setup = nil
+		a.Relink = nil
+		a.Reconnect = nil
 		a.ownerClient = client
-		if setupMode {
+		if live != nil {
 			a.Setup = &setup.State{}
+			if client.Paired() && live.Status().Disconnect.Kind != linkstate.LoggedOut {
+				a.Setup.SetPaired()
+			}
+			if onDisc, ok := client.(interface {
+				ConfigureOnDisconnect(func(linkstate.Disconnect))
+			}); ok {
+				onDisc.ConfigureOnDisconnect(func(d linkstate.Disconnect) {
+					if d.Kind == linkstate.LoggedOut {
+						a.Setup.SetUnlinked()
+					}
+					a.announce(linkstate.Describe(d).Notification)
+				})
+			}
+			var linkMu sync.Mutex
+			var linkBusy bool
+			a.Relink = func(runCtx context.Context) bool {
+				linkMu.Lock()
+				if linkBusy {
+					linkMu.Unlock()
+					return false
+				}
+				linkBusy = true
+				linkMu.Unlock()
+				a.Setup.StartLinking()
+				go func() {
+					defer func() {
+						linkMu.Lock()
+						linkBusy = false
+						linkMu.Unlock()
+					}()
+					if err := live.LoginWithQR(runCtx, func(code string) { a.Setup.SetQR(code) }); err != nil {
+						if runCtx.Err() == nil {
+							a.Setup.SetFailure("Linking stopped: " + err.Error())
+						}
+						return
+					}
+					a.Setup.SetPaired()
+					discoveryCtx, cancel := context.WithTimeout(runCtx, cfg.Timeout)
+					_, _, discErr := discover(discoveryCtx, store, client)
+					cancel()
+					if discErr != nil && runCtx.Err() == nil {
+						log.Warn("group discovery after relinking failed", "error", discErr)
+					}
+				}()
+				return true
+			}
+			a.Reconnect = func(runCtx context.Context) error {
+				linkMu.Lock()
+				if linkBusy {
+					linkMu.Unlock()
+					return fmt.Errorf("a connection attempt is already running")
+				}
+				linkBusy = true
+				linkMu.Unlock()
+				defer func() {
+					linkMu.Lock()
+					linkBusy = false
+					linkMu.Unlock()
+				}()
+				if err := client.Connect(runCtx); err != nil {
+					return err
+				}
+				a.Setup.SetPaired()
+				discoveryCtx, cancel := context.WithTimeout(runCtx, cfg.Timeout)
+				_, _, discErr := discover(discoveryCtx, store, client)
+				cancel()
+				if discErr != nil && runCtx.Err() == nil {
+					log.Warn("group discovery after reconnecting failed", "error", discErr)
+				}
+				return nil
+			}
 		}
 		a.Operations = operationsOf(client)
 		a.Approvals = &approval.Queue{OnSend: func(r approval.Request) {
@@ -262,12 +353,25 @@ func (a *App) ownerAction(offline, setupMode, appMode bool) action {
 				a.openSetupPage()
 			}
 			if client != nil {
-				if setupMode {
+				switch {
+				case setupMode && !client.Paired() && !live.Status().Disconnect.Active():
 					err = a.linkWhatsApp(ctx, live, a.Setup)
-				} else {
+				case !client.Paired() && live.Status().Disconnect.Active():
+					// A previous run recorded a permanent disconnect (such as LoggedOut)
+					// and the device row is already gone; stay running so the app shows
+					// the disconnect screen and offers relinking on demand.
+					a.Setup.SetUnlinked()
+				default:
 					err = client.Connect(ctx)
+					if err != nil && live.Status().Disconnect.Active() {
+						// Stay running so the app, tray and agent API report the
+						// permanent disconnect clearly instead of crash-looping.
+						err = nil
+					} else if err == nil {
+						a.Setup.SetPaired()
+					}
 				}
-				if err == nil {
+				if err == nil && client.Paired() && !live.Status().Disconnect.Active() {
 					discoveryCtx, cancel := context.WithTimeout(ctx, cfg.Timeout)
 					_, _, err = discover(discoveryCtx, store, client)
 					cancel()
@@ -320,6 +424,7 @@ func (a *App) linkWhatsApp(ctx context.Context, live tui.Client, state *setup.St
 		return nil
 	}
 	for {
+		state.StartLinking()
 		err := live.LoginWithQR(ctx, func(code string) { state.SetQR(code) })
 		if err == nil {
 			state.SetPaired()

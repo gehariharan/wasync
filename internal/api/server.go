@@ -130,6 +130,12 @@ type Owner struct {
 	Sender whatsapp.Sender
 	// Setup, when set, is what the setup page shows while WhatsApp is linked.
 	Setup *linking.State
+	// Relink starts a fresh QR pairing on the running owner after WhatsApp
+	// unlinked this device; nil when this owner cannot link from the web UI.
+	Relink func() bool
+	// Reconnect retries the saved WhatsApp session on the running owner
+	// without clearing it (for example after stream_replaced); nil offline.
+	Reconnect func() error
 	// Service installs the start-at-login item; Spec says what it starts.
 	Service     service.Manager
 	ServiceSpec service.Spec
@@ -184,7 +190,8 @@ func StartOwner(o Owner) (*Server, error) {
 	h := &handler{dataDir: dir, agents: agentauth.NewAuthorizer(dir), mediaDownload: media, store: store, token: token, status: status, authority: listener.Addr().String(), approvals: approvals, approve: approve, reject: o.Reject, syncer: syncer, ops: ops, human: o.Human}
 	h.sender = o.Sender
 	h.sent = sentlog.New(dir)
-	h.setup, h.service, h.serviceSpec, h.axiPath, h.agentEnv = o.Setup, o.Service, o.ServiceSpec, o.AxiPath, o.AgentConnect
+	h.setup, h.relink, h.reconnect = o.Setup, o.Relink, o.Reconnect
+	h.service, h.serviceSpec, h.axiPath, h.agentEnv = o.Service, o.ServiceSpec, o.AxiPath, o.AgentConnect
 	h.info, h.paired, h.unlink, h.stop = o.Info, o.Paired, o.Unlink, o.Stop
 	h.update = o.Update
 	h.remover = o.Remover
@@ -250,6 +257,11 @@ type handler struct {
 	ui               uiState
 	passkeys         passkeyState
 	setup            *linking.State
+	relink           func() bool
+	reconnect        func() error
+	reconnecting     sync.Mutex
+	reconnectBusy    bool
+	reconnectErr     string
 	service          service.Manager
 	serviceSpec      service.Spec
 	axiPath          func() (string, error)

@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 
 	"github.com/gehariharan/wasync/internal/config"
+	"github.com/gehariharan/wasync/internal/linkstate"
 	"github.com/gehariharan/wasync/internal/processlock"
 	"github.com/gehariharan/wasync/internal/query"
 	"github.com/gehariharan/wasync/internal/storage"
@@ -50,6 +51,15 @@ func offlineDiagnostics(ctx context.Context, dir string) query.Diagnostics {
 	}
 	if _, paired, err := storage.ProbeSession(ctx, filepath.Join(dir, "session.db")); err == nil {
 		in.Paired = &paired
+	}
+	if d, ok := linkstate.Read(dir); ok {
+		dc := d
+		in.Disconnect = &dc
+		in.Health = linkstate.Describe(d).HealthState
+		if d.Kind == linkstate.LoggedOut {
+			paired := false
+			in.Paired = &paired
+		}
 	}
 	return query.Diagnose(ctx, in)
 }

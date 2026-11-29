@@ -41,8 +41,14 @@ import (
 //go:embed icons/tray-template.png
 var trayTemplateIcon []byte
 
+//go:embed icons/tray-template-attention.png
+var trayTemplateAttentionIcon []byte
+
 //go:embed icons/tray.png
 var trayIcon []byte
+
+//go:embed icons/tray-attention.png
+var trayAttentionIcon []byte
 
 // singleInstanceID names the app to the operating system so a second copy
 // hands over to the first. It is per person, like the app itself.
@@ -194,9 +200,11 @@ type desktopApp struct {
 	moved chan struct{}
 	app   *application.App
 
-	mu     sync.Mutex
-	window *application.WebviewWindow
-	status *application.MenuItem
+	mu        sync.Mutex
+	window    *application.WebviewWindow
+	tray      *application.SystemTray
+	attention *application.MenuItem
+	status    *application.MenuItem
 }
 
 func (d *desktopApp) run(background bool) error {
@@ -307,6 +315,7 @@ func (d *desktopApp) openLog() {
 // trayIcon adds the menu-bar (macOS) or notification-area (Windows) icon.
 func (d *desktopApp) trayIcon() {
 	tray := d.app.SystemTray.New()
+	d.tray = tray
 	if runtime.GOOS == "darwin" {
 		tray.SetTemplateIcon(trayTemplateIcon)
 	} else {
@@ -314,6 +323,8 @@ func (d *desktopApp) trayIcon() {
 	}
 	tray.SetTooltip("Watsagent")
 	menu := d.app.NewMenu()
+	d.attention = menu.Add("").SetHidden(true)
+	d.attention.OnClick(func(*application.Context) { d.openPage("connection") })
 	menu.Add("Open Watsagent").OnClick(func(*application.Context) { d.openWindow() })
 	d.status = menu.Add("Starting…").SetEnabled(false)
 	menu.AddSeparator()
@@ -325,16 +336,45 @@ func (d *desktopApp) trayIcon() {
 	}
 }
 
-// keepStatus refreshes the status line in the icon's menu.
+// keepStatus refreshes the tray icon, attention action and status line in the icon's menu.
 func (d *desktopApp) keepStatus() {
-	last := ""
+	var last desktop.TrayState
+	first := true
 	for {
 		ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
-		line := d.host.Status(ctx)
+		st := d.host.TrayState(ctx)
 		cancel()
-		if line != last {
-			last = line
-			application.InvokeAsync(func() { d.status.SetLabel(line) })
+		if first || st != last {
+			first = false
+			prev := last
+			last = st
+			application.InvokeAsync(func() {
+				d.status.SetLabel(st.Status)
+				d.tray.SetTooltip(st.Tooltip)
+				if st.Attention {
+					d.attention.SetLabel(st.Action)
+					d.attention.SetHidden(false)
+				} else {
+					d.attention.SetHidden(true)
+				}
+				if st.Attention != prev.Attention {
+					if runtime.GOOS == "darwin" {
+						if st.Attention {
+							d.tray.SetTemplateIcon(trayTemplateAttentionIcon)
+							d.tray.SetLabel("!")
+						} else {
+							d.tray.SetTemplateIcon(trayTemplateIcon)
+							d.tray.SetLabel("")
+						}
+					} else {
+						if st.Attention {
+							d.tray.SetIcon(trayAttentionIcon)
+						} else {
+							d.tray.SetIcon(trayIcon)
+						}
+					}
+				}
+			})
 		}
 		time.Sleep(5 * time.Second)
 	}
@@ -343,6 +383,12 @@ func (d *desktopApp) keepStatus() {
 // openWindow shows the window, opening it on wasync's start page when it is
 // not open yet. Each new window signs in with a fresh one-time link.
 func (d *desktopApp) openWindow() {
+	d.openPage("")
+}
+
+// openPage shows the window; when page is non-empty, even an already-open
+// window navigates straight to that page (used by the attention menu item).
+func (d *desktopApp) openPage(page string) {
 	d.mu.Lock()
 	if w := d.window; w != nil {
 		d.mu.Unlock()
@@ -350,6 +396,9 @@ func (d *desktopApp) openWindow() {
 		w.Show()
 		w.Restore()
 		w.Focus()
+		if page != "" {
+			go d.loadPage(w, page)
+		}
 		return
 	}
 	w := d.app.Window.NewWithOptions(application.WebviewWindowOptions{
@@ -379,15 +428,23 @@ func (d *desktopApp) openWindow() {
 	showInDock(true)
 	w.Show()
 	w.Focus()
-	go d.load(w)
+	go d.loadPage(w, page)
 }
 
-// load starts wasync if needed and opens its start page in w.
-func (d *desktopApp) load(w *application.WebviewWindow) {
+// loadPage starts wasync if needed and opens page (or StartPage when empty) in w.
+func (d *desktopApp) loadPage(w *application.WebviewWindow, page string) {
 	<-d.moved
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
-	link, err := d.host.StartLink(ctx)
+	var (
+		link string
+		err  error
+	)
+	if page == "" {
+		link, err = d.host.StartLink(ctx)
+	} else {
+		link, err = d.host.Link(ctx, page)
+	}
 	if err != nil {
 		d.log.Warn("opening wasync", "error", err)
 		if !errors.Is(err, desktop.ErrStopped) {

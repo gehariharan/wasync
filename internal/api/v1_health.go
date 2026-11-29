@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/gehariharan/wasync/internal/agentauth"
+	"github.com/gehariharan/wasync/internal/linkstate"
 	"github.com/gehariharan/wasync/internal/query"
 	"github.com/gehariharan/wasync/internal/storage"
 )
@@ -33,7 +34,16 @@ func (h *handler) deepHealth(ctx context.Context) query.HealthDeep {
 		d.LastEventAt = query.TimePointer(s.LastEventAt)
 		d.LastConnectedAt = query.TimePointer(s.LastConnectedAt)
 		d.LastKeepAliveOKAt = query.TimePointer(s.LastKeepAliveOK)
-		d.CaptureError = query.CaptureErrorSummary(d.State, s.Error)
+		if s.Disconnect.Active() {
+			info := linkstate.Describe(s.Disconnect)
+			d.State, d.Connected = info.HealthState, false
+			d.DisconnectReason = s.Disconnect.Kind
+			d.DisconnectedAt = query.TimePointer(s.Disconnect.At)
+			summary := linkstate.AgentSummary(s.Disconnect)
+			d.CaptureError = &summary
+		} else {
+			d.CaptureError = query.CaptureErrorSummary(d.State, s.Error)
+		}
 	}
 	if counts, err := h.store.HealthCounts(ctx); err == nil {
 		d.ArchiveReady = true
@@ -55,9 +65,15 @@ func (h *handler) v1Diagnostics(w http.ResponseWriter, r *http.Request, id strin
 	defer cancel()
 	dir := h.agents.Dir()
 	var paired *bool
+	var disc *linkstate.Disconnect
 	if h.status != nil {
-		p := h.status().Paired
+		s := h.status()
+		p := s.Paired && s.Disconnect.Kind != linkstate.LoggedOut
 		paired = &p
+		if s.Disconnect.Active() {
+			dCopy := s.Disconnect
+			disc = &dCopy
+		}
 	} else if _, p, err := storage.ProbeSession(ctx, filepath.Join(dir, "session.db")); err == nil {
 		// serve --offline holds the device lock but no client; read the
 		// session store read-only instead of connecting.
@@ -66,7 +82,7 @@ func (h *handler) v1Diagnostics(w http.ResponseWriter, r *http.Request, id strin
 	version := query.Version().APIVersion
 	data := query.Diagnose(ctx, query.DiagnosticsInput{
 		Transport: "api", DataDir: dir, OwnerRunning: true, APIVersion: &version,
-		Health: h.deepHealth(ctx).State, Paired: paired, Agent: v1Client(r),
+		Health: h.deepHealth(ctx).State, Paired: paired, Disconnect: disc, Agent: v1Client(r),
 	})
 	writeJSON(w, 200, query.V1Response{RequestID: id, Data: data})
 }

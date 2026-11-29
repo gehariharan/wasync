@@ -16,6 +16,7 @@ import (
 
 	"github.com/gehariharan/wasync/internal/approvecred"
 	"github.com/gehariharan/wasync/internal/config"
+	"github.com/gehariharan/wasync/internal/linkstate"
 	"github.com/gehariharan/wasync/internal/processlock"
 	"github.com/gehariharan/wasync/internal/service"
 )
@@ -289,8 +290,9 @@ func (a *App) statusThroughOwner(ctx context.Context, cfg config.Config) error {
 		Owner struct {
 			PID int `json:"pid"`
 		} `json:"owner"`
-		Connection string `json:"connection"`
-		Paired     *bool  `json:"paired"`
+		Connection string                `json:"connection"`
+		Paired     *bool                 `json:"paired"`
+		Disconnect *linkstate.Disconnect `json:"disconnect"`
 	}
 	if err = json.Unmarshal(data, &who); err != nil || who.Owner.PID != ch.owner.PID {
 		return unreachable(cfg, ch, "report status", errors.New("the address answered as a different Watsagent"))
@@ -306,7 +308,11 @@ func (a *App) statusThroughOwner(ctx context.Context, cfg config.Config) error {
 	if who.Paired != nil {
 		fmt.Fprintf(a.Out, "Saved session: %t (reported by the running Watsagent)\n", *who.Paired)
 	}
-	fmt.Fprintf(a.Out, "Connection: %s\nData directory: %s\nEnabled groups: %d; archived messages: %d\n", who.Connection, cfg.DataDir, counts.Enabled, counts.Archived)
+	fmt.Fprintf(a.Out, "Connection: %s\n", who.Connection)
+	if who.Disconnect != nil && who.Disconnect.Active() {
+		fmt.Fprintf(a.Out, "Attention: %s\n", linkstate.AgentSummary(*who.Disconnect))
+	}
+	fmt.Fprintf(a.Out, "Data directory: %s\nEnabled groups: %d; archived messages: %d\n", cfg.DataDir, counts.Enabled, counts.Archived)
 	fmt.Fprintf(a.Out, "To stop it: %s. History completeness: unknown.\n", commandFor(cfg, "stop"))
 	return nil
 }

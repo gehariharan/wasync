@@ -138,6 +138,9 @@ type ArchiveSnapshot struct {
 	LastRunState         string     `json:"last_capture_run_state"`
 	PotentialGaps        int64      `json:"potential_account_gaps"`
 	HistoryCompleteness  string     `json:"history_completeness"`
+	DisconnectReason     string     `json:"disconnect_reason,omitempty"`
+	DisconnectedAt       *time.Time `json:"disconnected_at,omitempty"`
+	DisconnectSummary    string     `json:"disconnect_summary,omitempty"`
 }
 
 func (s *Store) ArchiveStatus(ctx context.Context, account int64) (ArchiveSnapshot, error) {
