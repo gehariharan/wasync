@@ -44,9 +44,6 @@ var trayTemplateIcon []byte
 //go:embed icons/tray.png
 var trayIcon []byte
 
-//go:embed icons/app.png
-var appIcon []byte
-
 // singleInstanceID names the app to the operating system so a second copy
 // hands over to the first. It is per person, like the app itself.
 const singleInstanceID = "com.gehariharan.wasync.app"
@@ -210,8 +207,12 @@ func (d *desktopApp) run(background bool) error {
 	d.app = application.New(application.Options{
 		Name:        "Watsagent",
 		Description: "Watsagent keeps the WhatsApp chats you choose on this computer for you and your AI agents.",
-		Icon:        appIcon,
-		Logger:      d.log,
+		// No Icon: the Dock and the app switcher then show the app's own
+		// icon (wasync.icns, drawn on Apple's icon grid) at the same size as
+		// other apps. An icon set while the app runs replaces it there, edge
+		// to edge, so it looked bigger. Windows takes the window and taskbar
+		// icon from the program's icon resource (ID 3).
+		Logger: d.log,
 		Mac: application.MacOptions{
 			ActivationPolicy: policy,
 			// Closing the window keeps wasync running behind the menu-bar icon.
