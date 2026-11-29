@@ -557,8 +557,8 @@ func TestTheHelperRefusesAPlanOutsideItsDownloads(t *testing.T) {
 
 func TestHomebrewUpdateNoteNamesOnlyThisProductsPackages(t *testing.T) {
 	for goos, want := range map[string]string{
-		"darwin": "brew upgrade --cask gehariharan/tap/watsagent || brew upgrade --cask gehariharan/tap/wasync",
-		"linux":  "brew upgrade gehariharan/tap/watsagent || brew upgrade gehariharan/tap/wasync",
+		"darwin": "brew upgrade --cask gehariharan/tap/watsagent; brew upgrade --cask gehariharan/tap/wasync (a line that says a package is not installed is fine)",
+		"linux":  "brew upgrade gehariharan/tap/watsagent; brew upgrade gehariharan/tap/wasync (a line that says a package is not installed is fine)",
 	} {
 		ch := Detect(Host{GOOS: goos, Version: "1.0.0", Exe: "/home/linuxbrew/.linuxbrew/Cellar/wasync/1.0.0/bin/wasync"})
 		if ch.Kind != KindHomebrew || !strings.HasSuffix(ch.Note, "Update it with: "+want) {

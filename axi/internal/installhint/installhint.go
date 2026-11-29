@@ -14,7 +14,7 @@ func CoreCommand(goos, operation string) string {
 			kind = " --formula "
 		}
 		if operation == "upgrade" {
-			return tap + "(brew upgrade" + kind + "gehariharan/tap/watsagent || brew upgrade" + kind + "gehariharan/tap/wasync)"
+			return tap + "(brew upgrade" + kind + "gehariharan/tap/watsagent; brew upgrade" + kind + "gehariharan/tap/wasync)"
 		}
 		return tap + "brew " + operation + kind + "gehariharan/tap/watsagent"
 	default:
