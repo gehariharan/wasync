@@ -103,8 +103,8 @@ page.
 
 ## Packages
 
-- **macOS:** `wasync_VERSION_darwin_ARCH.dmg`, a disk image whose window asks you to
-  drag `wasync.app` onto Applications (the full steps are in
+- **macOS:** `wasync_VERSION_darwin_ARCH.dmg`, a disk image named Watsagent whose window
+  asks you to drag the app (`wasync.app`) onto Applications (the full steps are in
   [Installing Watsagent](install.md#macos-app)). The app carries `wasync-desktop` (the app),
   `watsagent` and `watsagent-axi`; the agent command is always there and does nothing until
   an agent is connected. The app's bundle identifier is the one the `watsagent` command
