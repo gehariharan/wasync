@@ -206,7 +206,7 @@ func Diagnose(ctx context.Context, in DiagnosticsInput) Diagnostics {
 	case archiveErr != nil:
 		add("archive", "fail", "archive cannot be read", "watsagent serve")
 	case probe.SchemaVersion > storage.SchemaVersion && !probe.Readable:
-		add("archive", "fail", "archive schema is newer than this Watsagent supports", UpgradeFix())
+		add("archive", "fail", upgradeDetail("archive schema is newer than this Watsagent supports"), UpgradeFix())
 	case probe.SchemaVersion < storage.SchemaVersion:
 		add("archive", "warn", "archive schema is older and will be migrated when the owner starts", "watsagent serve")
 	default:
@@ -238,7 +238,7 @@ func Diagnose(ctx context.Context, in DiagnosticsInput) Diagnostics {
 	if d.JournalAvailable {
 		add("journal", "pass", "change journal available", "")
 	} else {
-		add("journal", "warn", "this Watsagent has no change journal; observe is unavailable", UpgradeFix())
+		add("journal", "warn", upgradeDetail("this Watsagent has no change journal; observe is unavailable"), UpgradeFix())
 	}
 	return d
 }
@@ -316,6 +316,15 @@ func UpgradeFix() string {
 		return "update Watsagent from the Microsoft Store"
 	}
 	return "install the latest Watsagent release"
+}
+
+// upgradeDetail adds to detail that a "not installed" line from the
+// Homebrew upgrade fix is harmless.
+func upgradeDetail(detail string) string {
+	if strings.Contains(UpgradeFix(), "brew upgrade") {
+		return detail + "; when running the fix, a line that says a package is not installed is fine"
+	}
+	return detail
 }
 
 func privateDirFix() string {

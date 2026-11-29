@@ -275,7 +275,7 @@ func (a *App) doctorReport(d detection, f facts) doctorReport {
 	case transport.NameAPI:
 		r.TransportNote = "Watsagent facts from GET /api/v1/diagnostics"
 	case transport.NameQuery:
-		r.TransportNote = "wasync facts from offline `watsagent query doctor`; offline reads are not scoped by an agent grant"
+		r.TransportNote = "Watsagent facts from offline `watsagent query doctor`; offline reads are not scoped by an agent grant"
 	default:
 		r.TransportNote = "no Watsagent facts: neither the API nor `watsagent query doctor` answered"
 	}

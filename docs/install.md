@@ -248,11 +248,11 @@ watsagent version
 ```
 
 A line that says a package is not installed is fine: a copy from before the rename has only
-`watsagent`, and a new installation may have only `watsagent`.
+`wasync`, and a new installation may have only `watsagent`.
 
 If AXI is installed, upgrade it with
 `brew upgrade gehariharan/tap/watsagent-axi; brew upgrade gehariharan/tap/wasync-axi`
-(a line that says a package is not installed is fine). The `watsagent` and `watsagent-axi`
+(a line that says a package is not installed is fine). The `wasync` and `wasync-axi`
 commands still work for existing installs.
 Homebrew upgrades preserve the local archive, capture preferences and pairing.
 

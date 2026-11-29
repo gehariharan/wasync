@@ -23,8 +23,8 @@ Global flags precede the command.
 ### Moving from an older version's folder
 
 Versions before the rename to Watsagent kept the data in a `wasync` folder in the same place:
-`~/Library/Application Support/watsagent` on macOS, `%LOCALAPPDATA%\watsagent` on Windows,
-`%USERPROFILE%\.watsagent` for the Microsoft Store edition and `$XDG_DATA_HOME/watsagent` on Linux.
+`~/Library/Application Support/wasync` on macOS, `%LOCALAPPDATA%\wasync` on Windows,
+`%USERPROFILE%\.wasync` for the Microsoft Store edition and `$XDG_DATA_HOME/wasync` on Linux.
 Older versions still used `%APPDATA%\wasync` on Windows, which Windows copies between computers on
 managed profiles, and `$XDG_CONFIG_HOME/wasync` (`~/.config/wasync`) on Linux, which is meant for
 settings. The first time Watsagent starts after the update (`watsagent
