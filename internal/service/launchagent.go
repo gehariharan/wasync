@@ -9,10 +9,15 @@ import (
 	"path/filepath"
 	"strconv"
 	"time"
+
+	"github.com/gehariharan/wasync/internal/brand"
 )
 
 // Label is the macOS login item's name.
-const Label = "com.wasync.serve"
+var Label = "com." + brand.Command + ".serve"
+
+// LegacyLabel is the login item this release replaces, so two copies do not start.
+var LegacyLabel = "com." + brand.LegacyCommand + ".serve"
 
 // launchAgent is a macOS per-user login item: a property list in
 // ~/Library/LaunchAgents that starts `wasync serve` at login. Installing only
@@ -66,7 +71,26 @@ func (l launchAgent) Install(s Spec) error {
 	if err := s.validate(); err != nil {
 		return err
 	}
-	return writeAtomic(l.path(), plist(s), 0o644)
+	if err := writeAtomic(l.path(), plist(s), 0o644); err != nil {
+		return err
+	}
+	return l.removeLegacy()
+}
+
+// removeLegacy deletes the previous login item. A missing one is not an error.
+// It only touches the file under this Home, which tests set to a temporary folder.
+func (l launchAgent) removeLegacy() error {
+	path := filepath.Join(l.Home, "Library", "LaunchAgents", LegacyLabel+".plist")
+	if _, err := os.Lstat(path); err != nil {
+		return nil
+	}
+	if l.Run != nil {
+		_ = l.Run("launchctl", "bootout", "gui/"+strconv.Itoa(os.Getuid())+"/"+LegacyLabel)
+	}
+	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	return nil
 }
 
 func (l launchAgent) Uninstall() error {

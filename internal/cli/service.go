@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/gehariharan/wasync/internal/brand"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -33,7 +34,7 @@ func (a *App) serviceSpec(cfg config.Config) (service.Spec, error) {
 	return service.Spec{Exe: exe, DataDir: dir}, nil
 }
 
-const serviceUsage = "usage: wasync service install|restart|uninstall|status"
+const serviceUsage = "usage: " + brand.Command + " service install|restart|uninstall|status"
 
 // runService adds, starts or removes the login item. Adding one leaves a
 // program that starts on every login, so it is a human choice: a typed word,

@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"github.com/gehariharan/wasync/internal/brand"
 	"io"
 	"os"
 	"path/filepath"
@@ -38,7 +39,7 @@ func (a *App) runDestructiveRequest(ctx context.Context, cfg config.Config, args
 	}
 	if args[0] == "clean" {
 		if *scope != "" || (*all == (in.Message != "")) {
-			return fmt.Errorf("usage: wasync clean --chat CHAT (--message-id ID | --all); interactive approval required")
+			return fmt.Errorf("usage: " + brand.Command + " clean --chat CHAT (--message-id ID | --all); interactive approval required")
 		}
 		in.Kind = "clear-message"
 		if *all {
@@ -94,7 +95,7 @@ func (a *App) runActionStatus(ctx context.Context, cfg config.Config, args []str
 		return a.runActionsList(ctx, cfg)
 	}
 	if len(args) != 2 || (args[0] != "status" && args[0] != "approve") || len(args[1]) != 32 {
-		return fmt.Errorf("usage: wasync actions list | status|approve REQUEST_ID")
+		return fmt.Errorf("usage: " + brand.Command + " actions list | status|approve REQUEST_ID")
 	}
 	if _, err := hex.DecodeString(args[1]); err != nil {
 		return fmt.Errorf("invalid request ID")

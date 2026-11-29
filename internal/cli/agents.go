@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/gehariharan/wasync/internal/brand"
 	"io"
 	"os"
 	"path/filepath"
@@ -78,7 +79,7 @@ func isHelpArg(args []string) bool {
 
 func (a *App) runAgents(ctx context.Context, cfg config.Config, args []string) error {
 	if len(args) == 0 || isHelpArg(args) || args[0] == "help" {
-		_, err := fmt.Fprint(a.Out, agentsUsage)
+		_, err := fmt.Fprint(a.Out, publicText(agentsUsage))
 		return err
 	}
 	cfg, err := cfg.Validate()
@@ -93,7 +94,7 @@ func (a *App) runAgents(ctx context.Context, cfg config.Config, args []string) e
 	case "revoke":
 		return a.agentsRevoke(ctx, cfg, args[1:])
 	}
-	return fmt.Errorf("usage: wasync agents grant|list|revoke; see wasync agents --help")
+	return fmt.Errorf("usage: " + brand.Command + " agents grant|list|revoke; see wasync agents --help")
 }
 
 // The flag package stops at the first positional argument, so accept NAME
@@ -108,7 +109,7 @@ func splitName(args []string) (string, []string) {
 func (a *App) agentsGrant(ctx context.Context, cfg config.Config, args []string) error {
 	name, rest := splitName(args)
 	fs := a.flags("agents grant")
-	fs.Usage = func() { fmt.Fprint(fs.Output(), agentsUsage) }
+	fs.Usage = func() { fmt.Fprint(fs.Output(), publicText(agentsUsage)) }
 	var scopes, chats stringList
 	fs.Var(&scopes, "scope", "comma-separated scopes (repeatable)")
 	fs.Var(&chats, "chat", "chat to allow, by name or JID (repeatable)")
@@ -122,7 +123,7 @@ func (a *App) agentsGrant(ctx context.Context, cfg config.Config, args []string)
 	if name == "" && fs.NArg() == 1 {
 		name = fs.Arg(0)
 	} else if fs.NArg() != 0 || name == "" {
-		return fmt.Errorf("usage: wasync agents grant NAME [--scope S1,S2] [--chat NAME ...] [--synced-chats] [--expires 720h] [--rate N]")
+		return fmt.Errorf("usage: " + brand.Command + " agents grant NAME [--scope S1,S2] [--chat NAME ...] [--synced-chats] [--expires 720h] [--rate N]")
 	}
 	if *onDemand {
 		return fmt.Errorf("--on-demand was removed: agents no longer ask for chats one by one. Use --synced-chats to let the agent use every chat you sync, or --chat for a fixed list")
@@ -383,7 +384,7 @@ func (a *App) resolveChatNames(ctx context.Context, cfg config.Config, names []s
 
 func (a *App) agentsRevoke(ctx context.Context, cfg config.Config, args []string) error {
 	if len(args) != 1 || strings.HasPrefix(args[0], "-") {
-		return fmt.Errorf("usage: wasync agents revoke NAME")
+		return fmt.Errorf("usage: " + brand.Command + " agents revoke NAME")
 	}
 	name := args[0]
 	if err := agentauth.ValidName(name); err != nil {
@@ -446,13 +447,13 @@ type grantView struct {
 
 func (a *App) agentsList(cfg config.Config, args []string) error {
 	fs := a.flags("agents list")
-	fs.Usage = func() { fmt.Fprint(fs.Output(), agentsUsage) }
+	fs.Usage = func() { fmt.Fprint(fs.Output(), publicText(agentsUsage)) }
 	asJSON := fs.Bool("json", false, "print JSON")
 	if err := a.parseFlags(fs, args); err != nil {
 		return err
 	}
 	if fs.NArg() != 0 {
-		return fmt.Errorf("usage: wasync agents list [--json]")
+		return fmt.Errorf("usage: " + brand.Command + " agents list [--json]")
 	}
 	clients, err := agentauth.List(cfg.DataDir)
 	if err != nil {

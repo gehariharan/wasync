@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/gehariharan/wasync/internal/brand"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -70,7 +71,7 @@ func TestQueryVersionWithoutArchive(t *testing.T) {
 		t.Fatalf("bad version args: %v %s", err, out.Bytes())
 	}
 	out.Reset()
-	if err = a.Run(context.Background(), []string{"--data-dir", dir, "query", "version", "--help"}); err != nil || !bytes.Contains(out.Bytes(), []byte("Usage: wasync query version")) {
+	if err = a.Run(context.Background(), []string{"--data-dir", dir, "query", "version", "--help"}); err != nil || !bytes.Contains(out.Bytes(), []byte("Usage: "+brand.Command+" query version")) {
 		t.Fatalf("version help: %v %s", err, out.Bytes())
 	}
 }

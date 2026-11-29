@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/gehariharan/wasync/internal/brand"
 	"io"
 	"os"
 	"path/filepath"
@@ -314,7 +315,7 @@ func (a *App) statusThroughOwner(ctx context.Context, cfg config.Config) error {
 // find its process and end it by hand.
 func (a *App) runStop(ctx context.Context, cfg config.Config, args []string) error {
 	if len(args) != 0 {
-		return fmt.Errorf("usage: wasync stop")
+		return fmt.Errorf("usage: " + brand.Command + " stop")
 	}
 	owner, stopped, err := a.stopOwner(ctx, cfg)
 	if err != nil || !stopped {

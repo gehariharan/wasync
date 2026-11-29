@@ -1,13 +1,15 @@
-# wasync
+# Watsagent
 
-wasync keeps a private archive of the WhatsApp chats you choose, on your own computer, and lets
+Watsagent keeps a private archive of the WhatsApp chats you choose, on your own computer, and lets
 you and the AI agents you trust read it, and send messages only where you allow.
+The command is `watsagent`. `wasync` still works and prints the new name.
+Setting names still start with `WASYNC_`.
 
 It links to your WhatsApp account as a linked device (like WhatsApp on a desktop), stores the
 chats you pick in a local SQLite database, and keeps capturing new messages while it runs. You
 use it from a local web app in your browser, from the command line, or through an HTTP API on
 your own computer. Agents such as Claude Code, Codex and OpenCode use it through a small
-companion command, **`wasync-axi`**. In the normal setup an agent uses the chats you sync, and
+companion command, **`watsagent-axi`** (`wasync-axi` still works and prints the new name). In the normal setup an agent uses the chats you sync, and
 anything it wants to send elsewhere waits for you to approve it on your own computer. Nothing
 goes to a cloud service, agents can never delete anything, and every cleanup or deletion needs a
 person's confirmation.

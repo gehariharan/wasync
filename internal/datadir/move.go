@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/gehariharan/wasync/internal/brand"
 	"github.com/gehariharan/wasync/internal/localfs"
 	"github.com/gehariharan/wasync/internal/processlock"
 	"github.com/gehariharan/wasync/internal/storage"
@@ -58,7 +59,32 @@ const sideLockWait = 5 * time.Second
 // Dir saying where the old folder is kept. Where the rename fails it is
 // retried by the next Move. Move returns nil and no error when there is
 // nothing to do.
+// Move moves data from Legacy, then from Legacy2, into Dir. Once Dir holds
+// data, an older folder is left as it is.
 func (l Location) Move(ctx context.Context, now time.Time) (*Moved, error) {
+	var last *Moved
+	for _, from := range []string{l.Legacy, l.Legacy2} {
+		if from == "" {
+			continue
+		}
+		one := l
+		one.Legacy = from
+		one.Legacy2 = ""
+		m, err := one.moveLegacy(ctx, now)
+		if err != nil {
+			return last, err
+		}
+		if m != nil {
+			last = m
+		}
+		if HoldsData(l.Dir) {
+			break
+		}
+	}
+	return last, nil
+}
+
+func (l Location) moveLegacy(ctx context.Context, now time.Time) (*Moved, error) {
 	if l.Legacy == "" || !HoldsData(l.Legacy) {
 		return nil, nil
 	}
@@ -101,9 +127,10 @@ func (l Location) copiedFromLegacy() bool {
 
 // markMoved leaves the note in the old folder saying where the data went.
 func (l Location) markMoved() error {
-	err := writeNote(filepath.Join(l.Legacy, NoteFile), "wasync moved your data to:\n\n  "+l.Dir+"\n\n"+
+	name := brand.DisplayName
+	err := writeNote(filepath.Join(l.Legacy, NoteFile), name+" moved your data to:\n\n  "+l.Dir+"\n\n"+
 		"This folder is what was here before the move, kept in case you need it.\n"+
-		"wasync no longer uses it. Delete it once wasync works from the new folder.\n")
+		name+" no longer uses it. Delete it once "+name+" works from the new folder.\n")
 	if err != nil {
 		return fmt.Errorf("write the note in %s: %w", l.Legacy, err)
 	}

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"github.com/gehariharan/wasync/internal/brand"
 	"time"
 
 	"github.com/gehariharan/wasync/internal/config"
@@ -25,7 +26,7 @@ func (a *App) runEdit(ctx context.Context, cfg config.Config, args []string) err
 		return err
 	}
 	if fs.NArg() != 0 {
-		return fmt.Errorf("usage: wasync edit --chat CHAT_ID --message-id MESSAGE_ID --text TEXT")
+		return fmt.Errorf("usage: " + brand.Command + " edit --chat CHAT_ID --message-id MESSAGE_ID --text TEXT")
 	}
 	if err := req.Validate(); err != nil {
 		return err

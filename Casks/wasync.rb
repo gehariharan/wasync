@@ -1,24 +1,20 @@
-# Generated from release archive checksums. Installs a prebuilt executable.
+# Old name. Install Watsagent and keep a wasync command that points at it.
 cask "wasync" do
-  arch arm: "arm64", intel: "amd64"
-
   version "0.1.0-preview.20261128112536"
-  sha256 arm:   "7e2845a78273b51583df0b11a572c1852fcf938f715f51467e874f94c364cd0e",
-         intel: "fd224bff7a3bd138310b449e6dee119f6ea613f9f3fa7d85e279cc1c10a0b53f"
+  sha256 "7e2845a78273b51583df0b11a572c1852fcf938f715f51467e874f94c364cd0e"
 
-  url "https://github.com/gehariharan/wasync/releases/download/v#{version}/wasync_#{version}_darwin_#{arch}.tar.gz"
+  url "https://github.com/gehariharan/wasync/releases/download/v#{version}/wasync_#{version}_darwin_arm64.tar.gz"
   name "wasync"
-  desc "Local WhatsApp group archive with a terminal UI and agent query CLI"
+  desc "Old name of Watsagent"
   homepage "https://github.com/gehariharan/wasync"
 
   depends_on macos: :sequoia
+  depends_on cask: "gehariharan/tap/watsagent"
 
-
-  binary "wasync"
+  deprecate! date: "2026-11-29", because: "is now watsagent: brew install --cask gehariharan/tap/watsagent"
 
   caveats <<~EOS
-    wasync is installed. To let AI agents such as Claude Code, Codex or OpenCode use it,
-    also install the optional AXI for agents tool (it changes no agent settings by itself):
-      brew install gehariharan/tap/wasync-axi
+    wasync is now Watsagent. Install it with:
+      brew install --cask gehariharan/tap/watsagent
   EOS
 end

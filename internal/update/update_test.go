@@ -201,10 +201,10 @@ func TestDetectTellsInstallsApart(t *testing.T) {
 	if mac.Target != filepath.FromSlash("/Applications/wasync.app") {
 		t.Fatalf("mac target %q", mac.Target)
 	}
-	if got := mac.AssetNames("1.0.0"); got[0] != "wasync_1.0.0_darwin_arm64.dmg" {
+	if got := mac.AssetNames("1.0.0"); got[0] != "watsagent_1.0.0_darwin_arm64.dmg" || got[2] != "wasync_1.0.0_darwin_arm64.dmg" {
 		t.Fatalf("mac asset %v", got)
 	}
-	if got := Detect(cases[8].host).AssetNames("1.0.0"); got[0] != "wasync_1.0.0_windows_amd64-setup.exe" {
+	if got := Detect(cases[8].host).AssetNames("1.0.0"); got[0] != "watsagent_1.0.0_windows_amd64-setup.exe" || got[1] != "wasync_1.0.0_windows_amd64-setup.exe" {
 		t.Fatalf("windows asset %v", got)
 	}
 }

@@ -1,6 +1,6 @@
-# The wasync command line
+# The Watsagent command line
 
-Everything wasync does can be driven from the `wasync` command. This page covers the commands in
+Everything Watsagent does can be driven from the `watsagent` command. `wasync` still works and prints the new name. This page covers the commands in
 more depth than the [README](../README.md#command-line). The built-in help is always the
 authoritative reference for the installed version.
 

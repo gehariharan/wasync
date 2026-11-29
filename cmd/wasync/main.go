@@ -4,13 +4,17 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/gehariharan/wasync/internal/cli"
 	"os"
 	"os/signal"
 	"syscall"
+
+	"github.com/gehariharan/wasync/internal/brand"
+	"github.com/gehariharan/wasync/internal/cli"
+	"github.com/gehariharan/wasync/internal/commandshim"
 )
 
 func main() {
+	commandshim.Notice(brand.LegacyCommand, brand.Command)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	err := cli.New().Run(ctx, os.Args[1:])
 	stop()
@@ -24,10 +28,10 @@ func main() {
 			os.Exit(1)
 		}
 		var reported *cli.ReportedError
-		if errors.As(err, &reported) { // Already written to stdout as a v1 envelope.
+		if errors.As(err, &reported) {
 			os.Exit(1)
 		}
-		fmt.Fprintln(os.Stderr, "wasync:", err)
+		fmt.Fprintln(os.Stderr, brand.Command+":", err)
 		os.Exit(1)
 	}
 }

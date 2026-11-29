@@ -1,0 +1,8 @@
+{
+  "displayName": "Watsagent",
+  "command": "watsagent",
+  "axiCommand": "watsagent-axi",
+  "dataDir": "watsagent",
+  "sitePath": "watsagent",
+  "assetPrefix": "watsagent"
+}

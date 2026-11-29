@@ -6,6 +6,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"github.com/gehariharan/wasync/internal/brand"
 	"path/filepath"
 
 	"github.com/gehariharan/wasync/internal/config"
@@ -17,7 +18,7 @@ import (
 
 func (a *App) runMedia(parent context.Context, cfg config.Config, args []string) (result error) {
 	if len(args) == 0 || (args[0] != "policy" && args[0] != "download") {
-		return fmt.Errorf("usage: wasync media policy|download --chat CHAT_ID [--mode auto|manual|inherit | --message-id ID]")
+		return fmt.Errorf("usage: " + brand.Command + " media policy|download --chat CHAT_ID [--mode auto|manual|inherit | --message-id ID]")
 	}
 	f := a.flags("media " + args[0])
 	chat := f.String("chat", "", "exact group/direct chat ID")

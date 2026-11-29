@@ -4,6 +4,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/gehariharan/wasync/internal/brand"
 )
 
 // The wasync app's own login item. It opens the desktop app at login with no
@@ -11,11 +13,17 @@ import (
 // then starts wasync itself. It is separate from the `wasync serve` item above,
 // so a person who set that up from a terminal keeps it.
 
-// AppLabel is the macOS login item that opens the wasync app.
-const AppLabel = "com.wasync.app"
+// AppLabel is the macOS login item that opens the app.
+var AppLabel = "com." + brand.Command + ".app"
 
-// AppRunName is the value under the current user's Run key that opens the wasync app.
-const AppRunName = "wasync-app"
+// LegacyAppLabel is the login item this release replaces.
+var LegacyAppLabel = "com." + brand.LegacyCommand + ".app"
+
+// AppRunName is the value under the current user's Run key that opens the app.
+var AppRunName = brand.Command + "-app"
+
+// LegacyAppRunName is the previous Run value, removed when the new one is written.
+var LegacyAppRunName = brand.LegacyCommand + "-app"
 
 // AppBundleID is the wasync app's bundle identifier. It is the same identifier
 // the wasync command is signed with, so the Keychain trusts the app and the
@@ -72,7 +80,14 @@ func (a appAgent) Install(s Spec) error {
 	if err := s.validate(); err != nil {
 		return err
 	}
-	return writeAtomic(a.path(), appPlist(s), 0o644)
+	if err := writeAtomic(a.path(), appPlist(s), 0o644); err != nil {
+		return err
+	}
+	legacy := filepath.Join(a.Home, "Library", "LaunchAgents", LegacyAppLabel+".plist")
+	if err := os.Remove(legacy); err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	return nil
 }
 
 // Uninstall removes the item. It does not unload it: when the app was opened

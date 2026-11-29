@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"github.com/gehariharan/wasync/internal/brand"
 	"io"
 	"log/slog"
 	"net/http"
@@ -162,7 +163,7 @@ func TestSetupForTheAppAnswersOnItsPipesAndStopsWhenTheAppGoes(t *testing.T) {
 func TestSetupTakesOnlyTheAppFlag(t *testing.T) {
 	app := &App{Out: io.Discard, Err: io.Discard}
 	err := app.Run(context.Background(), []string{"--data-dir", filepath.Join(t.TempDir(), "data"), "setup", "extra"})
-	if err == nil || !strings.Contains(err.Error(), "usage: wasync setup [--app]") {
+	if err == nil || !strings.Contains(err.Error(), "usage: "+brand.Command+" setup [--app]") {
 		t.Fatalf("got %v", err)
 	}
 }

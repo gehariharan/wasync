@@ -3,6 +3,7 @@ package cli
 import (
 	"context"
 	"fmt"
+	"github.com/gehariharan/wasync/internal/brand"
 	"strings"
 
 	"github.com/gehariharan/wasync/internal/agentauth"
@@ -78,7 +79,7 @@ func (a *App) runTailnet(ctx context.Context, cfg config.Config, args []string) 
 	case "allow":
 		return a.tailnetAllow(ctx, cfg, args[1:])
 	}
-	return fmt.Errorf("usage: wasync tailnet allow|off|status; see wasync tailnet --help")
+	return fmt.Errorf("usage: " + brand.Command + " tailnet allow|off|status; see wasync tailnet --help")
 }
 
 func (a *App) tailnetAllow(ctx context.Context, cfg config.Config, args []string) error {
@@ -91,7 +92,7 @@ func (a *App) tailnetAllow(ctx context.Context, cfg config.Config, args []string
 		return err
 	}
 	if fs.NArg() != 0 || len(hosts) != 1 || len(logins) != 1 {
-		return fmt.Errorf("usage: wasync tailnet allow --host NAME --login LOGIN, each given once")
+		return fmt.Errorf("usage: " + brand.Command + " tailnet allow --host NAME --login LOGIN, each given once")
 	}
 	s, err := tailnet.Setting{Host: hosts[0], Login: logins[0]}.Validate()
 	if err != nil {

@@ -3,6 +3,8 @@ package update
 import (
 	"path/filepath"
 	"strings"
+
+	"github.com/gehariharan/wasync/internal/brand"
 )
 
 // The kinds of install wasync can tell apart. Only KindWindowsSetup and
@@ -46,11 +48,21 @@ type Channel struct {
 // ("wasync_VERSION_windows_amd64-setup.exe"); the macOS name follows the same
 // "wasync_VERSION_OS_ARCH" pattern for the drag-to-Applications disk image.
 func (c Channel) AssetNames(version string) []string {
+	// The release after this one uses the new prefix. This release still
+	// publishes the old prefix, so a check can find either.
 	switch c.Kind {
 	case KindWindowsSetup:
-		return []string{"wasync_" + version + "_windows_" + c.Arch + "-setup.exe"}
+		return []string{
+			brand.AssetPrefix + "_" + version + "_windows_" + c.Arch + "-setup.exe",
+			brand.LegacyAssetPrefix + "_" + version + "_windows_" + c.Arch + "-setup.exe",
+		}
 	case KindMacApp:
-		return []string{"wasync_" + version + "_darwin_" + c.Arch + ".dmg", "wasync_" + version + "_darwin_universal.dmg"}
+		return []string{
+			brand.AssetPrefix + "_" + version + "_darwin_" + c.Arch + ".dmg",
+			brand.AssetPrefix + "_" + version + "_darwin_universal.dmg",
+			brand.LegacyAssetPrefix + "_" + version + "_darwin_" + c.Arch + ".dmg",
+			brand.LegacyAssetPrefix + "_" + version + "_darwin_universal.dmg",
+		}
 	}
 	return nil
 }

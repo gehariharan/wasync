@@ -8,7 +8,27 @@ import (
 	"fmt"
 	"io"
 	"strings"
+
+	"github.com/gehariharan/wasync/internal/brand"
 )
+
+func publicCatalog() []commandHelp {
+	out := make([]commandHelp, len(commandCatalog))
+	for i, c := range commandCatalog {
+		c.Usage, c.Description, c.Details = publicText(c.Usage), publicText(c.Description), publicText(c.Details)
+		out[i] = c
+	}
+	return out
+}
+
+// publicText shows the current command name. The Keychain item keeps the old name.
+func publicText(s string) string {
+	const keep = "\x00keychain-name\x00"
+	s = strings.ReplaceAll(s, "search for wasync", keep)
+	s = strings.ReplaceAll(s, "wasync-axi", brand.AxiCommand)
+	s = strings.ReplaceAll(s, "wasync", brand.Command)
+	return strings.ReplaceAll(s, keep, "search for "+brand.LegacyCommand)
+}
 
 // One catalog backs both command help and agent discovery. Usage includes every
 // accepted command-specific flag; global flags are described by the root help.
@@ -115,14 +135,14 @@ func (a *App) writeHelp(out io.Writer, path string) error {
 	}
 	for _, command := range commandCatalog {
 		if command.Path == path {
-			_, err := fmt.Fprintf(out, "Usage: wasync %s\n\n%s\n\n%s\n\nGlobal flags precede the command. See wasync help for global flags.\n", command.Usage, command.Description, command.Details)
+			_, err := fmt.Fprintf(out, "Usage: %s %s\n\n%s\n\n%s\n\nGlobal flags precede the command. See %s help for global flags.\n", brand.Command, publicText(command.Usage), publicText(command.Description), publicText(command.Details), brand.Command)
 			if extended := extendedHelp[path]; err == nil && extended != "" {
-				_, err = fmt.Fprint(out, "\n"+extended)
+				_, err = fmt.Fprint(out, "\n"+publicText(extended))
 			}
 			return err
 		}
 	}
-	return fmt.Errorf("unknown help topic %q; run wasync help --json to list commands", path)
+	return fmt.Errorf("unknown help topic %q; run %s help --json to list commands", path, brand.Command)
 }
 
 // Recognize explicit help paths before configuration validation or local I/O.
@@ -142,7 +162,7 @@ func (a *App) dispatchHelp(args []string) (bool, error) {
 				RootHelp      string        `json:"root_help"`
 				QueryHelp     string        `json:"query_help"`
 				Commands      []commandHelp `json:"commands"`
-			}{1, usage, queryUsage, commandCatalog})
+			}{1, usage, publicText(queryUsage), publicCatalog()})
 		}
 		return true, a.printHelp(strings.Join(args[1:], " "))
 	}

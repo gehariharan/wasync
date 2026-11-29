@@ -9,6 +9,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"github.com/gehariharan/wasync/internal/brand"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -76,7 +77,7 @@ Expired content is never returned; revoked messages return their tombstone.
 
 func (a *App) runQuery(ctx context.Context, cfg config.Config, args []string) (result error) {
 	if len(args) == 0 || args[0] == "help" || args[0] == "--help" || args[0] == "-h" {
-		_, err := fmt.Fprint(a.Out, queryUsage)
+		_, err := fmt.Fprint(a.Out, publicText(queryUsage))
 		return err
 	}
 	command := args[0]
@@ -390,7 +391,7 @@ func (a *App) runQueryVersion(ctx context.Context, cfg config.Config, args []str
 		return queryErr(query.CodeInvalidArgument, err)
 	}
 	if fs.NArg() != 0 || !*jsonOutput {
-		return queryErr(query.CodeInvalidArgument, fmt.Errorf("usage: wasync query version [--json]"))
+		return queryErr(query.CodeInvalidArgument, fmt.Errorf("usage: "+brand.Command+" query version [--json]"))
 	}
 	info := query.Version()
 	version, exists, err := storage.ArchiveSchemaVersion(ctx, filepath.Join(cfg.DataDir, "archive.db"))

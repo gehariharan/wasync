@@ -1,8 +1,13 @@
-// Command wasync-axi is the agent-facing CLI for wasync. It reads wasync
-// through its loopback API or `wasync query`, and never talks to WhatsApp or
-// opens the archive itself.
+// Command wasync-axi is the old name of watsagent-axi. It still works.
 package main
 
-import "github.com/gehariharan/wasync/axi/internal/entry"
+import (
+	"github.com/gehariharan/wasync/axi/internal/entry"
+	"github.com/gehariharan/wasync/internal/brand"
+	"github.com/gehariharan/wasync/internal/commandshim"
+)
 
-func main() { entry.Main() }
+func main() {
+	commandshim.Notice(brand.LegacyAxiCommand, brand.AxiCommand)
+	entry.Main()
+}

@@ -1,7 +1,14 @@
-// Command whatsapp-axi is the old name of wasync-axi, kept so
-// `go install .../cmd/whatsapp-axi@latest` still works.
+// Command whatsapp-axi is a hidden alias of watsagent-axi. It still works.
+// It is not offered on the site, in Homebrew, or in the docs.
 package main
 
-import "github.com/gehariharan/wasync/axi/internal/entry"
+import (
+	"github.com/gehariharan/wasync/axi/internal/entry"
+	"github.com/gehariharan/wasync/internal/brand"
+	"github.com/gehariharan/wasync/internal/commandshim"
+)
 
-func main() { entry.Main() }
+func main() {
+	commandshim.Notice(brand.HiddenAxiCommand, brand.AxiCommand)
+	entry.Main()
+}

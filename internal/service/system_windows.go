@@ -51,7 +51,18 @@ func (v runValue) Install(s Spec) error {
 		return err
 	}
 	defer k.Close()
-	return k.SetStringValue(*v.name, v.command(s))
+	if err := k.SetStringValue(*v.name, v.command(s)); err != nil {
+		return err
+	}
+	// Remove the previous name so two copies do not start. A missing value is fine.
+	legacy := LegacyRunName
+	if v.name == &appValueName {
+		legacy = LegacyAppRunName
+	}
+	if legacy != *v.name {
+		_ = k.DeleteValue(legacy)
+	}
+	return nil
 }
 
 func (v runValue) Uninstall() error {

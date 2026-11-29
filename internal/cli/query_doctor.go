@@ -5,6 +5,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"github.com/gehariharan/wasync/internal/brand"
 	"path/filepath"
 
 	"github.com/gehariharan/wasync/internal/config"
@@ -34,7 +35,7 @@ func (a *App) runQueryDoctor(ctx context.Context, cfg config.Config, args []stri
 		return queryErr(query.CodeInvalidArgument, err)
 	}
 	if fs.NArg() != 0 || !*jsonOutput {
-		return queryErr(query.CodeInvalidArgument, fmt.Errorf("usage: wasync query doctor [--json]"))
+		return queryErr(query.CodeInvalidArgument, fmt.Errorf("usage: "+brand.Command+" query doctor [--json]"))
 	}
 	return a.queryOutput(true, offlineDiagnostics(ctx, cfg.DataDir), nil)
 }

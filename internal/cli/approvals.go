@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/gehariharan/wasync/internal/brand"
 	"io"
 	"os/exec"
 	"runtime"
@@ -34,7 +35,7 @@ func (a *App) runApprovals(ctx context.Context, cfg config.Config, args []string
 		return err
 	}
 	if fs.NArg() != 0 {
-		return fmt.Errorf("usage: wasync approvals")
+		return fmt.Errorf("usage: " + brand.Command + " approvals")
 	}
 	return a.openPage(ctx, cfg, "")
 }
@@ -58,7 +59,7 @@ func (a *App) runWeb(ctx context.Context, cfg config.Config, args []string) erro
 		return err
 	}
 	if fs.NArg() != 0 {
-		return fmt.Errorf("usage: wasync web")
+		return fmt.Errorf("usage: " + brand.Command + " web")
 	}
 	return a.openPage(ctx, cfg, "chats")
 }

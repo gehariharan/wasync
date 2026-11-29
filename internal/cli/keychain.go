@@ -3,6 +3,7 @@ package cli
 import (
 	"errors"
 	"fmt"
+	"github.com/gehariharan/wasync/internal/brand"
 	"io/fs"
 	"os"
 	"sort"
@@ -52,7 +53,7 @@ func planKeychain(items []approvecred.Item, current string) []keychainRow {
 // runKeychain lists wasync's Keychain items, or removes the leftover ones. It
 // reads only item names, never a secret, so listing raises no prompt.
 func (a *App) runKeychain(cfg config.Config, args []string) error {
-	const usage = "usage: wasync keychain [prune [--apply]]"
+	const usage = "usage: " + brand.Command + " keychain [prune [--apply]]"
 	apply := false
 	switch {
 	case len(args) == 0:

@@ -1,9 +1,16 @@
 package service
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/gehariharan/wasync/internal/brand"
+)
 
 // RunName is the value name under the current user's Run key.
-const RunName = "wasync"
+var RunName = brand.Command
+
+// LegacyRunName is the previous Run value, removed when the new one is written.
+var LegacyRunName = brand.LegacyCommand
 
 // quote doubles single quotes so the text is safe inside a PowerShell '...' string.
 func quote(s string) string { return strings.ReplaceAll(s, "'", "''") }

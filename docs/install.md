@@ -1,5 +1,6 @@
-# Installing wasync
+# Installing Watsagent
 
+The command is `watsagent`. `wasync` still works and prints the new name. Setting names still start with `WASYNC_`.
 The [README](../README.md#install) has the short version. This page has the details for each
 platform, the agent command, Homebrew, checksums and upgrades. Windows Setup, the
 portable ZIP and the Microsoft Store edition are covered in [Windows](windows.md). To build from

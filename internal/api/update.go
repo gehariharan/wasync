@@ -5,7 +5,9 @@ import (
 	"crypto/subtle"
 	"errors"
 	"net/http"
+	"strings"
 
+	"github.com/gehariharan/wasync/internal/brand"
 	"github.com/gehariharan/wasync/internal/humancheck"
 	"github.com/gehariharan/wasync/internal/update"
 )
@@ -165,7 +167,7 @@ func (h *handler) setupUpdate(w http.ResponseWriter, r *http.Request, sess uiSes
 
 // uiUpdateSection is Settings' Updates section. Nothing checks by itself:
 // each check is a request to GitHub the person asked for.
-const uiUpdateSection = `{{define "update"}}{{with .Update}}
+var uiUpdateSection = strings.ReplaceAll(`{{define "update"}}{{with .Update}}
 <p class="label" id="update">Updates</p>
 <section class="card">
 <div class="settings-row"><span class="grow"><strong>This is wasync {{.Current}}.</strong>{{if .CheckedAt}} <span class="sub">Last checked {{.CheckedAt.Local.Format "2 Jan 15:04"}}.</span>{{end}}</span>
@@ -177,7 +179,7 @@ const uiUpdateSection = `{{define "update"}}{{with .Update}}
 {{if .CanInstall}}{{if $.Remote}}<span class="mut">Update wasync on the computer running it.</span>{{else if $.Gate}}<form method="post" action="/ui/setup/update"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="go" name="action" value="install">Update and restart</button></form>{{else}}<span class="bad">This computer cannot show a system confirmation, so wasync cannot update itself here.</span>{{end}}{{end}}</div>
 {{if and .CanInstall $.Gate (not $.Remote)}}<p class="sub">Asks for {{$.Gate}}, then downloads, checks and installs it and restarts wasync.</p>{{end}}{{end}}
 {{if .Note}}<p class="mut">{{.Note}}</p>{{end}}{{end}}
-</section>{{end}}{{end}}`
+</section>{{end}}{{end}}`, "wasync", brand.DisplayName)
 
 // updateBusy reports whether an update is under way, so the page refreshes.
 func updateBusy(s *update.Status) bool {

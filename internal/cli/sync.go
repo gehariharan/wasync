@@ -7,6 +7,7 @@ import (
 	"flag"
 	"fmt"
 	"github.com/gehariharan/wasync/internal/approvecred"
+	"github.com/gehariharan/wasync/internal/brand"
 	"github.com/gehariharan/wasync/internal/config"
 	"github.com/gehariharan/wasync/internal/localfs"
 	"github.com/gehariharan/wasync/internal/processlock"
@@ -70,7 +71,7 @@ func (a *App) runSync(ctx context.Context, cfg config.Config, args []string) (re
 		return err
 	}
 	if fs.NArg() != 0 || *wait < 0 || *wait > 60*time.Second {
-		return fmt.Errorf("usage: wasync sync [--wait 30s] [--history] [--chat ID]; wait 0 to 60s")
+		return fmt.Errorf("usage: " + brand.Command + " sync [--wait 30s] [--history] [--chat ID]; wait 0 to 60s")
 	}
 	if in.Chat != "" {
 		if _, err := whatsapp.ParseChat(in.Chat); err != nil {

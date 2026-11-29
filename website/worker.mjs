@@ -1,12 +1,14 @@
-// Worker for gehariharan.com/wasync. The pages are static files in ./public:
-// /wasync/ is the landing page and /wasync/installoptions/ lists every download.
-// This code answers only:
-//   /wasync/releases.json       the newest release that has the app installers
-//   /wasync/download/<key>      a redirect to that release's file on GitHub
-//   /wasync/download, /downloads/wasync[/...]   a redirect to the install options
+// Worker for gehariharan.com/watsagent. The pages are static files in ./public.
+// /wasync and /downloads/wasync redirect here. This release still publishes
+// wasync_ files; the next one uses watsagent_. This code answers:
+//   /watsagent/releases.json
+//   /watsagent/download/<key>
+//   /watsagent/download and the old /wasync paths, which redirect to install options
 const repository = "gehariharan/wasync";
 const github = `https://github.com/${repository}`;
-const base = "/wasync";
+const base = "/watsagent";
+const legacyBase = "/wasync";
+const assetPrefixes = ["watsagent", "wasync"];
 const versionPattern = /^v([0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9][A-Za-z0-9.-]*)?)$/;
 
 // Page key -> release file suffix. A release is offered only when it has every
@@ -30,14 +32,14 @@ function describe(releases) {
     .find(item => {
       const match = versionPattern.exec(item.tag_name || "");
       if (item.draft || !match) return false;
-      return required.every(a => item.assets?.some(asset => asset.name === `wasync_${match[1]}_${a.suffix}`));
+      return required.every(a => assetPrefixes.some(prefix => item.assets?.some(asset => asset.name === `${prefix}_${match[1]}_${a.suffix}`)));
     });
   if (!release) return null;
   const version = versionPattern.exec(release.tag_name)[1];
   const downloads = {};
   for (const [key, a] of Object.entries(assets)) {
-    const file = `wasync_${version}_${a.suffix}`;
-    const asset = release.assets.find(item => item.name === file);
+    const file = assetPrefixes.map(prefix => `${prefix}_${version}_${a.suffix}`).find(name => release.assets.some(item => item.name === name));
+    const asset = file && release.assets.find(item => item.name === file);
     if (asset) downloads[key] = { file, size: asset.size, url: `${github}/releases/download/v${version}/${file}` };
   }
   return {
@@ -74,8 +76,16 @@ export default {
   async fetch(request, env, context) {
     const url = new URL(request.url);
     if (url.pathname === "/downloads/wasync" || url.pathname.startsWith("/downloads/wasync/") ||
-        url.pathname === `${base}/download` || url.pathname === `${base}/download/`) {
+        url.pathname === "/downloads/watsagent" || url.pathname.startsWith("/downloads/watsagent/") ||
+        url.pathname === `${base}/download` || url.pathname === `${base}/download/` ||
+        url.pathname === `${legacyBase}/download` || url.pathname === `${legacyBase}/download/`) {
       return Response.redirect(new URL(`${base}/installoptions/`, url).toString(), 301);
+    }
+    if (url.pathname === legacyBase || url.pathname === `${legacyBase}/`) {
+      return Response.redirect(new URL(`${base}/`, url).toString(), 301);
+    }
+    if (url.pathname.startsWith(`${legacyBase}/`)) {
+      return Response.redirect(new URL(base + url.pathname.slice(legacyBase.length) + url.search, url).toString(), 301);
     }
     const key = url.pathname.startsWith(`${base}/download/`) ? url.pathname.slice(`${base}/download/`.length) : null;
     const download = key !== null && Object.hasOwn(assets, key);
@@ -90,7 +100,7 @@ export default {
         return new Response(null, { status: 302, headers: { Location: target, "Cache-Control": "public, max-age=60" } });
       }
       if (!info) {
-        return Response.json({ error: "No release has the wasync app yet", html_url: `${github}/releases` }, {
+        return Response.json({ error: "No release has the Watsagent app yet", html_url: `${github}/releases` }, {
           status: 404, headers: { "Cache-Control": "public, max-age=60" },
         });
       }

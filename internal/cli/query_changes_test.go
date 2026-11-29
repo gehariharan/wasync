@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"github.com/gehariharan/wasync/internal/brand"
 	"strings"
 	"testing"
 
@@ -92,7 +93,7 @@ func TestQueryChangesOffline(t *testing.T) {
 
 	for _, command := range []string{"changes", "checkpoint"} {
 		out.Reset()
-		if err = a.Run(context.Background(), []string{"--data-dir", dir, "query", command, "--help"}); err != nil || !bytes.Contains(out.Bytes(), []byte("Usage: wasync [--data-dir PATH] query "+command)) || !bytes.Contains(out.Bytes(), []byte("PUT /api/v1/checkpoints")) {
+		if err = a.Run(context.Background(), []string{"--data-dir", dir, "query", command, "--help"}); err != nil || !bytes.Contains(out.Bytes(), []byte("Usage: "+brand.Command+" [--data-dir PATH] query "+command)) || !bytes.Contains(out.Bytes(), []byte("PUT /api/v1/checkpoints")) {
 			t.Fatalf("%s help: %v %s", command, err, out.Bytes())
 		}
 	}

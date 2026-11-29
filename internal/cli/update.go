@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/gehariharan/wasync/internal/brand"
 	"os"
 	"path/filepath"
 	"time"
@@ -81,7 +82,7 @@ func (a *App) relaunchFor(cfg config.Config, exe string, ch update.Channel) upda
 // installs the update it checked, and starts wasync again.
 func (a *App) runUpdateApply(ctx context.Context, cfg config.Config, args []string) error {
 	if len(args) != 0 {
-		return fmt.Errorf("usage: wasync %s (started by wasync itself)", updateApplyCommand)
+		return fmt.Errorf("usage: "+brand.Command+" %s (started by wasync itself)", updateApplyCommand)
 	}
 	platform := a.UpdatePlatform
 	if platform == nil {

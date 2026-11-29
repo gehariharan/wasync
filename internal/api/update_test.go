@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"github.com/gehariharan/wasync/internal/brand"
 	"net/http"
 	"net/url"
 	"strings"
@@ -201,7 +202,7 @@ func TestNoUpdateWithoutASystemPromptOrSomethingToInstall(t *testing.T) {
 func TestSetupPageOffersTheUpdate(t *testing.T) {
 	f := newUpdateFixture(t, true, availableUpdate())
 	_, page, _ := f.page.get("/ui/settings")
-	for _, want := range []string{`id="update"`, "This is wasync 0.1.0-preview.1.", "wasync 0.1.0-preview.2 is available.", `value="install"`, `value="check"`, "Asks for the test prompt, then downloads"} {
+	for _, want := range []string{`id="update"`, "This is " + brand.DisplayName + " 0.1.0-preview.1.", brand.DisplayName + " 0.1.0-preview.2 is available.", `value="install"`, `value="check"`, "Asks for the test prompt, then downloads"} {
 		if !strings.Contains(page, want) {
 			t.Errorf("setup page lacks %q", want)
 		}
@@ -222,7 +223,7 @@ func TestSetupPageOffersTheUpdate(t *testing.T) {
 		t.Fatalf("checks %d, starts %d", checks, starts)
 	}
 	_, page, _ = f.page.get("/ui/settings")
-	if !strings.Contains(page, "Downloading wasync 0.1.0-preview.2 (25%)") || !strings.Contains(page, `http-equiv="refresh"`) {
+	if !strings.Contains(page, "Downloading "+brand.DisplayName+" 0.1.0-preview.2 (25%)") || !strings.Contains(page, `http-equiv="refresh"`) {
 		t.Fatalf("an update under way must show and refresh:\n%s", page)
 	}
 }

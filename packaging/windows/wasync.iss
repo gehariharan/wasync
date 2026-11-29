@@ -3,7 +3,7 @@
 ; Every page is Inno Setup's own; only its words and pictures are set here.
 [Setup]
 AppId={{A3D912C0-B5BF-46F8-85F4-78E1FEF01FCA}
-AppName=wasync
+AppName=Watsagent
 AppVersion={#AppVersion}
 AppPublisher=Hariharan Ragunathan
 AppPublisherURL=https://gehariharan.com
