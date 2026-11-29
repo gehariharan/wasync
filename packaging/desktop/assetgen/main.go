@@ -58,10 +58,9 @@ func main() {
 	logo := read(filepath.Join(desktop, "logo.svg"))
 	glyph := read(filepath.Join(desktop, "tray-template.svg"))
 
-	// The app's own icon, and the icons its window and tray use.
-	writePNG(filepath.Join(appIcons, "app.png"), logoAt(logo, 512))
+	// The app's own icon, and the icons its menu-bar or tray icon uses.
 	writePNG(filepath.Join(appIcons, "tray.png"), logoAt(logo, 64))
-	writePNG(filepath.Join(appIcons, "tray-template.png"), template(render(glyph, 44, 44)))
+	writePNG(filepath.Join(appIcons, "tray-template.png"), menuBarGlyph(glyph))
 	data, err := icns.IcnsFromImage(macIcon(logo))
 	check(err)
 	write(filepath.Join(macApp, "wasync.icns"), data)
@@ -156,6 +155,17 @@ func macIcon(svg []byte) *image.RGBA {
 	img := image.NewRGBA(image.Rect(0, 0, 1024, 1024))
 	body := logoAt(svg, 824)
 	draw.Draw(img, body.Bounds().Add(image.Pt(100, 100)), body, image.Point{}, draw.Over)
+	return img
+}
+
+// menuBarGlyph is the menu-bar icon: the glyph 16 points tall, centred in the
+// 22-point square the menu bar draws it in, as tall as the icons beside it.
+// Drawn edge to edge it looked bigger than them.
+func menuBarGlyph(svg []byte) *image.NRGBA {
+	const square, glyph = 44, 32 // pixels at 2x: 22 and 16 points
+	img := image.NewNRGBA(image.Rect(0, 0, square, square))
+	at := (square - glyph) / 2
+	draw.Draw(img, image.Rect(at, at, at+glyph, at+glyph), template(render(svg, glyph, glyph)), image.Point{}, draw.Src)
 	return img
 }
 
