@@ -2,7 +2,8 @@
 // /wasync and /downloads/wasync redirect here. This code answers:
 //   /watsagent/releases.json
 //   /watsagent/download/<key>
-//   /watsagent/download and the old /wasync paths, which redirect to install options
+//   /watsagent/download, /wasync/download, /downloads/wasync[/...]   a redirect to the install options
+//   /wasync, /wasync/<path>   a redirect to the same page under /watsagent, keeping the query
 const repository = "gehariharan/wasync";
 const github = `https://github.com/${repository}`;
 const base = "/watsagent";
