@@ -213,7 +213,7 @@ func syso(svg []byte) {
 	check(rs.SetIcon(winres.Name("APPICON"), icon))
 	rs.SetManifest(winres.AppManifest{
 		Identity:            winres.AssemblyIdentity{Name: "wasync"},
-		Description:         "wasync",
+		Description:         "Watsagent",
 		DPIAwareness:        winres.DPIPerMonitorV2,
 		UseCommonControlsV6: true,
 		ExecutionLevel:      winres.AsInvoker,
@@ -308,7 +308,7 @@ func dmgBackground(fs faces, scale int) *image.RGBA {
 	w, h := DMGWidth*scale, DMGHeight*scale
 	img := image.NewRGBA(image.Rect(0, 0, w, h))
 	fill(img, paper)
-	centred(img, face(fs.semibold, 20, scale), ink, "Drag Watsagent to Applications", 64*scale)
+	centred(img, face(fs.semibold, 20, scale), ink, "Drag Watsagent (wasync) to Applications", 64*scale)
 	centred(img, face(fs.regular, 13, scale), muted, "Then eject the disk and open Watsagent from Applications.", 90*scale)
 	arrow(img, scale)
 	centred(img, face(fs.regular, 13, scale), muted, "by @gehariharan · gehariharan.com", (DMGHeight-34)*scale)

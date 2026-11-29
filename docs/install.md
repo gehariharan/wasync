@@ -62,7 +62,7 @@ archive, connect it from Watsagent's **Connect an agent** step.
 
 Open the downloaded disk image, then:
 
-1. Drag Watsagent to Applications.
+1. Drag Watsagent (wasync) to Applications.
 2. Eject the "Watsagent" installer disk.
 3. Open Watsagent from Applications or Spotlight.
 
