@@ -162,9 +162,10 @@ func (a *App) startWebhooks(ctx context.Context, cfg config.Config, store *stora
 
 // recordEarlierUnlink records a LoggedOut disconnect when the archive already
 // belongs to a linked account but session.db no longer holds a device and no
-// disconnect is on record, as after a logout seen by an earlier release.
+// disconnect or deliberate sign-out is on record, as after a logout seen by an
+// earlier release.
 func recordEarlierUnlink(ctx context.Context, dataDir string, store *storage.Store, client Client) error {
-	if client.Paired() {
+	if client.Paired() || linkstate.WasSignedOut(dataDir) {
 		return nil
 	}
 	if _, ok := linkstate.Read(dataDir); ok {

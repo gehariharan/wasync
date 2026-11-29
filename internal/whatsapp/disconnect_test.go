@@ -180,3 +180,50 @@ func TestReconnectAfterPermanentDisconnectReportsTheNewAttempt(t *testing.T) {
 		t.Fatalf("after reconnect: %+v", st)
 	}
 }
+
+func TestDeliberateLogoutLeavesASignOutNoteThatIsNoAlertAndRelinkingClearsIt(t *testing.T) {
+	ctx := context.Background()
+	dir := privateTestDir(t)
+	session := filepath.Join(dir, "session.db")
+	savePairedFixture(t, session)
+
+	c, err := Open(ctx, session, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	c.ConfigureStateDir(dir)
+	c.signOut = func(ctx context.Context) error {
+		return c.container.DeleteDevice(ctx, c.wa().Store)
+	}
+
+	if err := c.Logout(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if !linkstate.WasSignedOut(dir) {
+		t.Fatal("deliberate logout left no sign-out note")
+	}
+	if d, ok := linkstate.Read(dir); ok {
+		t.Fatalf("deliberate logout recorded a permanent disconnect: %+v", d)
+	}
+	if st := c.Status(); st.Disconnect.Active() || st.Paired {
+		t.Fatalf("after logout: %+v", st)
+	}
+
+	// A restarted client reads no alert from the note.
+	c2, err := Open(ctx, session, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	c2.ConfigureStateDir(dir)
+	if st := c2.Status(); st.Disconnect.Active() || st.Connection == "attention required" || c2.Paired() {
+		t.Fatalf("restart after deliberate logout: %+v", st)
+	}
+	_ = c2.Close()
+
+	// Linking again clears the note.
+	c.handleEvent(&events.Connected{})
+	if linkstate.WasSignedOut(dir) {
+		t.Fatal("sign-out note remained after linking again")
+	}
+}

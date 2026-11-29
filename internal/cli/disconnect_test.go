@@ -417,3 +417,46 @@ func TestServeOnFreshInstallKeepsFirstRunAndRecordsNoUnlink(t *testing.T) {
 		t.Fatalf("fresh install recorded a disconnect: %+v", d)
 	}
 }
+
+func TestServeAfterADeliberateLogoutAsksToPairWithoutAnUnlinkAlert(t *testing.T) {
+	ctx := context.Background()
+	dir := filepath.Join(t.TempDir(), "data")
+	if err := localfs.EnsureDir(dir); err != nil {
+		t.Fatal(err)
+	}
+	store, err := storage.Open(ctx, filepath.Join(dir, "archive.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.UseAccount(ctx, "15550000000@s.whatsapp.net"); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Close(); err != nil {
+		t.Fatal(err)
+	}
+	// The owner unlinked on purpose: session.db holds no device and the
+	// connection state carries the sign-out note.
+	if err := linkstate.RecordSignedOut(dir, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+
+	app := &App{Out: io.Discard, Err: io.Discard, Human: humancheck.NewGate(&humanStub{}), OpenClient: openRealClient}
+	runCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	err = app.Run(runCtx, []string{"--data-dir", dir, "--api-addr", "127.0.0.1:" + freePort(t), "serve"})
+	if err == nil || !strings.Contains(err.Error(), "pair using watsagent login first") {
+		t.Fatalf("serve after a deliberate logout = %v, want the pairing error", err)
+	}
+	if d, ok := linkstate.Read(dir); ok {
+		t.Fatalf("deliberate logout was recorded as a disconnect: %+v", d)
+	}
+
+	var out bytes.Buffer
+	app = &App{Out: &out, Err: io.Discard}
+	if err := app.Run(ctx, []string{"--data-dir", dir, "query", "status", "--v1"}); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(out.String(), "disconnect_reason") || strings.Contains(out.String(), "unlinked this computer") {
+		t.Fatalf("query status after a deliberate logout = %s", out.String())
+	}
+}

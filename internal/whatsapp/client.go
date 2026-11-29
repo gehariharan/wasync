@@ -70,6 +70,7 @@ type Client struct {
 	names           nameSource                  // test seam; nil uses the device's contact and LID stores
 	pairing         pairer                      // test seam; nil uses the whatsmeow client
 	dial            func(context.Context) error // test seam; nil connects the whatsmeow client
+	signOut         func(context.Context) error // test seam; nil logs out through the whatsmeow client
 	background      context.Context
 	deviceID        atomic.Pointer[types.JID]                                  // the linked device row in session.db, for clearing it
 	unlinked        atomic.Bool                                                // WhatsApp rejected the saved login; it must be replaced
@@ -482,7 +483,11 @@ func (c *Client) Observation() Observation {
 }
 
 func (c *Client) Logout(ctx context.Context) error {
-	if err := c.wa().Logout(ctx); err != nil {
+	signOut := c.wa().Logout
+	if c.signOut != nil {
+		signOut = c.signOut
+	}
+	if err := signOut(ctx); err != nil {
 		if !c.wa().IsConnected() {
 			c.connection.Store("offline")
 		}
@@ -493,7 +498,7 @@ func (c *Client) Logout(ctx context.Context) error {
 	c.unlinked.Store(false)
 	c.disconnect.Store(nil)
 	if c.stateDir != "" {
-		_ = linkstate.Clear(c.stateDir)
+		_ = linkstate.RecordSignedOut(c.stateDir, time.Now())
 	}
 	return nil
 }

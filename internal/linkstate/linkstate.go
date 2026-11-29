@@ -189,9 +189,32 @@ func AgentFix(d Disconnect, upgradeFix string) string {
 	}
 }
 
+// SignedOut is the kind kept when the owner unlinked this computer on purpose.
+// It is not a permanent disconnect: Active is false and Read ignores it.
+const SignedOut = "signed_out"
+
 // Record persists d atomically in dir as a private file.
-func Record(dir string, d Disconnect) (result error) {
-	if dir == "" || !d.Active() {
+func Record(dir string, d Disconnect) error {
+	if !d.Active() {
+		return nil
+	}
+	return write(dir, d)
+}
+
+// RecordSignedOut notes in dir that the owner unlinked this computer on
+// purpose at at, so a later start does not report it as WhatsApp unlinking it.
+func RecordSignedOut(dir string, at time.Time) error {
+	return write(dir, Disconnect{Kind: SignedOut, At: at})
+}
+
+// WasSignedOut reports whether dir holds the note left by RecordSignedOut.
+func WasSignedOut(dir string) bool {
+	d, ok := readFile(dir)
+	return ok && d.Kind == SignedOut
+}
+
+func write(dir string, d Disconnect) (result error) {
+	if dir == "" {
 		return nil
 	}
 	if !d.At.IsZero() {
@@ -248,6 +271,14 @@ func Clear(dir string) error {
 // Read returns the last recorded permanent disconnect from dir without creating
 // or modifying any files. It returns (Disconnect{}, false) if absent or invalid.
 func Read(dir string) (Disconnect, bool) {
+	d, ok := readFile(dir)
+	if !ok || !d.Active() {
+		return Disconnect{}, false
+	}
+	return d, true
+}
+
+func readFile(dir string) (Disconnect, bool) {
 	if dir == "" {
 		return Disconnect{}, false
 	}
@@ -266,7 +297,7 @@ func Read(dir string) (Disconnect, bool) {
 		return Disconnect{}, false
 	}
 	var d Disconnect
-	if json.Unmarshal(data, &d) != nil || !d.Active() {
+	if json.Unmarshal(data, &d) != nil {
 		return Disconnect{}, false
 	}
 	if !d.At.IsZero() {
