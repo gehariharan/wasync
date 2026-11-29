@@ -243,9 +243,12 @@ After migrating the tap, upgrade an existing Mac installation with:
 
 ```sh
 brew update
-brew upgrade --cask gehariharan/tap/wasync
-wasync version
+brew upgrade --cask gehariharan/tap/watsagent; brew upgrade --cask gehariharan/tap/wasync
+watsagent version
 ```
+
+A line that says a package is not installed is fine: a copy from before the rename has only
+`wasync`, and a new installation may have only `watsagent`.
 
 If AXI is installed, upgrade it with `brew upgrade gehariharan/tap/wasync-axi`.
 Homebrew upgrades preserve the local archive, capture preferences and pairing.

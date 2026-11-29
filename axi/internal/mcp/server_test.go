@@ -409,7 +409,7 @@ func TestVideoSendOutlastsTheUsualToolDeadline(t *testing.T) {
 
 // The instructions describe the current model and name only real tools.
 func TestInstructionsNameTheSendRequestTool(t *testing.T) {
-	for _, want := range []string{"every chat synced in wasync", "whatsapp_request_send", "nothing is sent until they do", "30 minutes", "editing is off"} {
+	for _, want := range []string{"every chat synced in Watsagent", "whatsapp_request_send", "nothing is sent until they do", "30 minutes", "editing is off"} {
 		if !strings.Contains(instructions, want) {
 			t.Errorf("instructions lack %q", want)
 		}

@@ -219,7 +219,7 @@ func (a *App) gatherFacts(ctx context.Context, d detection) facts {
 		return f
 	}
 	if d.sel.Version != nil && !d.sel.Version.HasFeature(contract.FeatureDiagnostics) {
-		f.err = &contract.Error{Code: contract.CodeWasyncTooOld, Message: "wasync " + orUnknownVersion(d.sel.Version.WasyncVersion) + " does not report diagnostics", Help: "upgrade wasync: " + a.Compat.UpgradeHelp}
+		f.err = &contract.Error{Code: contract.CodeWasyncTooOld, Message: "wasync " + orUnknownVersion(d.sel.Version.WasyncVersion) + " does not report diagnostics", Help: installhint.UpgradeHelp(a.Compat.UpgradeHelp)}
 		return f
 	}
 	if d.sel.Name() == transport.NameAPI {
@@ -328,6 +328,12 @@ func (a *App) doctorReport(d detection, f facts) doctorReport {
 	r.Help = []string{}
 	if r.Summary.Result != statusPass {
 		r.Help = append(r.Help, "Run each fix for fail checks first, then warn checks, and rerun `watsagent-axi doctor`")
+	}
+	for _, c := range r.Checks {
+		if strings.Contains(c.Fix, "brew upgrade") {
+			r.Help = append(r.Help, "When an upgrade fix runs, "+installhint.NotInstalledNote)
+			break
+		}
 	}
 	if f.transport == transport.NameQuery {
 		r.Help = append(r.Help, startWasyncHint)
@@ -699,7 +705,7 @@ func helpOf(err error) string {
 }
 
 // fixFromHelp turns a contract help line into one fix command: the first
-// `backticked` command, the command after "upgrade wasync: ", or help itself
+// `backticked` command, the command an UpgradeHelp line names, or help itself
 // when it already is a command. Otherwise fallback.
 func fixFromHelp(help, fallback string) string {
 	if _, rest, ok := strings.Cut(help, "`"); ok {
@@ -707,10 +713,10 @@ func fixFromHelp(help, fallback string) string {
 			return cmd
 		}
 	}
-	if rest, ok := strings.CutPrefix(help, "upgrade wasync: "); ok {
-		return rest
+	if rest, ok := strings.CutPrefix(help, "upgrade Watsagent: "); ok {
+		return strings.TrimSuffix(rest, " ("+installhint.NotInstalledNote+")")
 	}
-	for _, p := range []string{"wasync ", "brew ", "chmod ", "unset ", "go install "} {
+	for _, p := range []string{"watsagent ", "wasync ", "brew ", "chmod ", "unset ", "go install "} {
 		if strings.HasPrefix(help, p) {
 			return help
 		}

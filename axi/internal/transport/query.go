@@ -120,7 +120,7 @@ func matchRoute(path string) (QueryRoute, map[string]string, bool) {
 func QueryArgs(dataDir, path string, query url.Values) ([]string, error) {
 	route, pathVals, ok := matchRoute(path)
 	if !ok {
-		return nil, &contract.Error{Code: contract.CodeOwnerOffline, Message: "this read needs the running wasync owner; it has no offline equivalent", Help: "start wasync (TUI or `wasync serve`) and retry", Transport: NameQuery}
+		return nil, &contract.Error{Code: contract.CodeOwnerOffline, Message: "this read needs the running Watsagent owner; it has no offline equivalent", Help: "start Watsagent (TUI or `watsagent serve`) and retry", Transport: NameQuery}
 	}
 	var args []string
 	if dataDir != "" {
@@ -214,8 +214,8 @@ func (q *Query) Version(ctx context.Context) (contract.VersionInfo, error) {
 	var ce *contract.Error
 	if errors.As(err, &ce) && ce.Code == contract.CodeInvalidResponse {
 		ce.Code = contract.CodeWasyncTooOld
-		ce.Message = "this wasync does not support `wasync query version --v1`"
-		ce.Help = "upgrade wasync: " + installhint.UpgradeCore()
+		ce.Message = "this Watsagent does not support `watsagent query version --v1`"
+		ce.Help = installhint.UpgradeHelp(installhint.UpgradeCore())
 	}
 	return v, err
 }
@@ -239,18 +239,18 @@ func (q *Query) Get(ctx context.Context, path string, query url.Values, out any)
 	cmd.Stderr = io.Discard // raw dependency output never reaches the agent
 	runErr := cmd.Run()
 	if ctx.Err() != nil {
-		return &contract.Error{Code: contract.CodeTransport, Message: "wasync query timed out", Help: "retry; if it persists run `wasync query status`", Transport: NameQuery}
+		return &contract.Error{Code: contract.CodeTransport, Message: "Watsagent query timed out", Help: "retry; if it persists run `watsagent query status`", Transport: NameQuery}
 	}
 	if stdout.overflow {
-		return &contract.Error{Code: contract.CodeInvalidResponse, Message: "wasync query output is too large", Transport: NameQuery}
+		return &contract.Error{Code: contract.CodeInvalidResponse, Message: "Watsagent query output is too large", Transport: NameQuery}
 	}
 	if runErr != nil {
 		var ee *exec.ExitError
 		if !errors.As(runErr, &ee) {
-			return &contract.Error{Code: contract.CodeWasyncNotFound, Message: "cannot run wasync", Help: InstallHelp, Transport: NameQuery}
+			return &contract.Error{Code: contract.CodeWasyncNotFound, Message: "cannot run Watsagent", Help: InstallHelp, Transport: NameQuery}
 		}
 		if len(bytes.TrimSpace(stdout.Bytes())) == 0 {
-			return &contract.Error{Code: contract.CodeInvalidResponse, Message: "wasync query failed without a v1 envelope", Help: "upgrade wasync: " + installhint.UpgradeCore(), Transport: NameQuery}
+			return &contract.Error{Code: contract.CodeInvalidResponse, Message: "Watsagent query failed without a v1 envelope", Help: installhint.UpgradeHelp(installhint.UpgradeCore()), Transport: NameQuery}
 		}
 	}
 	return decodeEnvelope(stdout.Bytes(), NameQuery, out)

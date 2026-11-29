@@ -1,7 +1,26 @@
 // Package installhint provides platform-specific commands for the local core.
 package installhint
 
-import "runtime"
+import (
+	"runtime"
+	"strings"
+)
+
+// NotInstalledNote says that one of the two upgrade commands may report a
+// package that is not installed: copies from before the rename have only
+// wasync, and new ones may have only watsagent.
+const NotInstalledNote = "a line that says a package is not installed is fine"
+
+// UpgradeHelp is the help line that tells a person to upgrade the core with cmd.
+func UpgradeHelp(cmd string) string { return "upgrade Watsagent: " + Noted(cmd) }
+
+// Noted adds NotInstalledNote to a Homebrew upgrade command.
+func Noted(cmd string) string {
+	if strings.Contains(cmd, "brew upgrade") {
+		return cmd + " (" + NotInstalledNote + ")"
+	}
+	return cmd
+}
 
 const tap = "brew tap --custom-remote gehariharan/tap https://github.com/gehariharan/wasync.git && "
 

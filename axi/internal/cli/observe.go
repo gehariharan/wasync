@@ -223,7 +223,7 @@ type observeWriter interface {
 }
 
 func observeBadResponse(tr transport.Transport, msg string) error {
-	return &contract.Error{Code: contract.CodeInvalidResponse, Message: msg, Help: "check that wasync is up to date: " + installhint.UpgradeCore(), Transport: tr.Name()}
+	return &contract.Error{Code: contract.CodeInvalidResponse, Message: msg, Help: "check that Watsagent is up to date: " + installhint.Noted(installhint.UpgradeCore()), Transport: tr.Name()}
 }
 
 func observeFetch(ctx context.Context, tr transport.Transport, after string, limit int) (observePage, error) {

@@ -92,16 +92,16 @@ func (m *Matrix) CommandNames() []string {
 }
 
 func (m *Matrix) tooOld(format string, args ...any) *contract.Error {
-	return &contract.Error{Code: contract.CodeWasyncTooOld, Message: fmt.Sprintf(format, args...), Help: "upgrade wasync: " + m.UpgradeHelp}
+	return &contract.Error{Code: contract.CodeWasyncTooOld, Message: fmt.Sprintf(format, args...), Help: installhint.UpgradeHelp(m.UpgradeHelp)}
 }
 
 // CheckAPI verifies the API version is one this build speaks.
 func (m *Matrix) CheckAPI(v contract.VersionInfo) error {
 	switch {
 	case v.APIVersion > contract.APIVersion:
-		return &contract.Error{Code: contract.CodeAXITooOld, Message: fmt.Sprintf("wasync speaks API %s; this watsagent-axi supports API %d.x", v.API(), contract.APIVersion), Help: "upgrade watsagent-axi to a build that supports this wasync"}
+		return &contract.Error{Code: contract.CodeAXITooOld, Message: fmt.Sprintf("Watsagent speaks API %s; this watsagent-axi supports API %d.x", v.API(), contract.APIVersion), Help: "upgrade watsagent-axi to a build that supports this Watsagent"}
 	case v.APIVersion < m.minMajor || (v.APIVersion == m.minMajor && v.APIMinor < m.minMinor):
-		return m.tooOld("wasync %s speaks API %s; watsagent-axi needs API %s or newer", orUnknown(v.WasyncVersion), v.API(), m.MinAPI)
+		return m.tooOld("Watsagent %s speaks API %s; watsagent-axi needs API %s or newer", orUnknown(v.WasyncVersion), v.API(), m.MinAPI)
 	}
 	return nil
 }
@@ -122,7 +122,7 @@ func (m *Matrix) Check(cmd string, v contract.VersionInfo) error {
 		}
 	}
 	if len(missing) > 0 {
-		return m.tooOld("wasync %s lacks feature(s) %s needed by `watsagent-axi %s`", orUnknown(v.WasyncVersion), strings.Join(missing, ","), cmd)
+		return m.tooOld("Watsagent %s lacks feature(s) %s needed by `watsagent-axi %s`", orUnknown(v.WasyncVersion), strings.Join(missing, ","), cmd)
 	}
 	return nil
 }

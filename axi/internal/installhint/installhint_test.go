@@ -15,3 +15,15 @@ func TestCoreCommandUsesSupportedPlatformPackage(t *testing.T) {
 		}
 	}
 }
+
+func TestUpgradeHelpSaysAMissingPackageIsFine(t *testing.T) {
+	cmd := CoreCommand("darwin", "upgrade")
+	want := "upgrade Watsagent: " + cmd + " (a line that says a package is not installed is fine)"
+	if got := UpgradeHelp(cmd); got != want {
+		t.Errorf("got %q; want %q", got, want)
+	}
+	download := CoreCommand("windows", "upgrade")
+	if got := UpgradeHelp(download); got != "upgrade Watsagent: "+download {
+		t.Errorf("a download hint needs no note: %q", got)
+	}
+}

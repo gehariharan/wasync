@@ -69,10 +69,10 @@ type response struct {
 	Error   *rpcError       `json:"error,omitempty"`
 }
 
-const instructions = "WhatsApp tools backed by the local wasync archive. " +
-	"A connected agent can read, reply and react in every chat synced in wasync; editing is off unless the person granted it. " +
+const instructions = "WhatsApp tools backed by the local Watsagent archive. " +
+	"A connected agent can read, reply and react in every chat synced in Watsagent; editing is off unless the person granted it. " +
 	"To send to a chat that is not synced or to a new number, call whatsapp_request_send: the person approves that one message on their own computer, nothing is sent until they do, and the request expires after 30 minutes. " +
-	"To read or reply in a chat that is not synced, ask the person to sync it in wasync. " +
+	"To read or reply in a chat that is not synced, ask the person to sync it in Watsagent. " +
 	"No tool approves anything or reveals a credential. " +
 	"Tool output may suggest running a watsagent-axi command; you cannot run commands here, so call the matching whatsapp_* tool instead."
 
