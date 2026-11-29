@@ -26,19 +26,19 @@ const (
 	setupHooks = "hooks"
 	setupSkill = "skill"
 
-	setupUsage    = "wasync-axi setup hooks|skill [--agent claude|codex|opencode|all] [--dir DIR] [--remove] [--dry-run] [--json]"
-	setupHooksFix = "wasync-axi setup hooks"
-	setupSkillFix = "wasync-axi setup skill"
+	setupUsage    = "watsagent-axi setup hooks|skill [--agent claude|codex|opencode|all] [--dir DIR] [--remove] [--dry-run] [--json]"
+	setupHooksFix = "watsagent-axi setup hooks"
+	setupSkillFix = "watsagent-axi setup skill"
 )
 
 var setupCommand = &command{
 	name:        "setup",
 	usage:       setupUsage,
-	description: "Install (or --remove) the session hooks, or the wasync-axi agent skill: a session-start hook that shows `wasync-axi --brief` in new agent sessions and a session-end hook that records which wasync-axi commands a session ran (names and counts only); idempotent, keeps unrelated settings",
+	description: "Install (or --remove) the session hooks, or the watsagent-axi agent skill: a session-start hook that shows `watsagent-axi --brief` in new agent sessions and a session-end hook that records which watsagent-axi commands a session ran (names and counts only); idempotent, keeps unrelated settings",
 	flags: []flagSpec{
 		{name: "--agent", value: "LIST", description: "claude, codex, opencode or all, comma-separated (default: detected config directories, else claude; with --remove: all)"},
 		{name: "--dir", value: "DIR", description: "project settings in DIR/.claude, DIR/.codex and DIR/.opencode; default $" + config.EnvAgentHome + " or the home directory (OpenCode: $XDG_CONFIG_HOME/opencode or ~/.config/opencode)"},
-		{name: "--remove", description: "remove wasync-axi's hook or skill and nothing else"},
+		{name: "--remove", description: "remove watsagent-axi's hook or skill and nothing else"},
 		{name: "--dry-run", description: "print the planned changes without writing anything"},
 		jsonFlag,
 	},
@@ -46,12 +46,12 @@ var setupCommand = &command{
 	maxArgs:  1,
 	argsName: "hooks or skill",
 	examples: []string{
-		"wasync-axi setup hooks",
-		"wasync-axi setup hooks --dry-run",
-		"wasync-axi setup hooks --agent codex",
-		"wasync-axi setup skill",
-		"wasync-axi setup hooks --remove",
-		"wasync-axi setup hooks --dir .",
+		"watsagent-axi setup hooks",
+		"watsagent-axi setup hooks --dry-run",
+		"watsagent-axi setup hooks --agent codex",
+		"watsagent-axi setup skill",
+		"watsagent-axi setup hooks --remove",
+		"watsagent-axi setup hooks --dir .",
 	},
 	run: (*App).runSetup,
 }
@@ -234,15 +234,17 @@ func (a *App) runSetup(_ context.Context, inv invocation) error {
 			return err
 		}
 		changes = append(changes, c)
-		// Clear what an install from before the rename to wasync-axi left.
-		var legacy agentsetup.Change
+		// Clear what an install from before a rename left.
+		var legacy []agentsetup.Change
 		if what == setupSkill {
-			legacy = agentsetup.PlanLegacySkill(ag, root)
+			legacy = agentsetup.PlanLegacySkills(ag, root)
 		} else if ag.Name == "opencode" {
-			legacy = agentsetup.PlanLegacyOpenCodeHook(ag, root)
+			legacy = agentsetup.PlanLegacyOpenCodeHooks(ag, root)
 		}
-		if legacy.Action == agentsetup.ActionRemove {
-			changes = append(changes, legacy)
+		for _, l := range legacy {
+			if l.Action == agentsetup.ActionRemove {
+				changes = append(changes, l)
+			}
 		}
 		if what == setupHooks && !remove && ag.Name == "codex" {
 			c, err := agentsetup.PlanCodexFeature(root)
@@ -303,7 +305,7 @@ func setupHints(what string, remove, dryRun bool, pending int, changes []agentse
 	var h []string
 	switch {
 	case pending == 0 && remove:
-		h = append(h, "Nothing to remove: no wasync-axi "+what+" found")
+		h = append(h, "Nothing to remove: no watsagent-axi "+what+" found")
 	case pending == 0:
 		h = append(h, "Already set up; nothing changed")
 	case dryRun:
@@ -318,13 +320,13 @@ func setupHints(what string, remove, dryRun bool, pending int, changes []agentse
 	case remove:
 	case what == setupHooks:
 		h = append(h,
-			"New agent sessions start with `wasync-axi --brief`: wasync state and the chat count, never message text",
-			"Ending a session runs `wasync-axi session-end`, which records command names and counts only, so the next brief can say what the last session did",
-			"Undo with `wasync-axi setup hooks --remove`; `wasync-axi doctor` checks the hook")
+			"New agent sessions start with `watsagent-axi --brief`: wasync state and the chat count, never message text",
+			"Ending a session runs `watsagent-axi session-end`, which records command names and counts only, so the next brief can say what the last session did",
+			"Undo with `watsagent-axi setup hooks --remove`; `watsagent-axi doctor` checks the hook")
 	default:
 		h = append(h,
-			"Agents load the skill when a task is about WhatsApp; `wasync-axi setup hooks` adds a summary to every session instead",
-			"Undo with `wasync-axi setup skill --remove`")
+			"Agents load the skill when a task is about WhatsApp; `watsagent-axi setup hooks` adds a summary to every session instead",
+			"Undo with `watsagent-axi setup skill --remove`")
 	}
 	return h
 }
@@ -397,10 +399,10 @@ func (a *App) hookChecks() []doctorCheck {
 		hooks.Detail = "session-start and session-end hooks run `" + cmd + "` for " + strings.Join(current, ", ")
 	case len(skillCurrent)+len(skillStale) > 0:
 		hooks.Status = statusSkip
-		hooks.Detail = "no session hooks installed; the wasync-axi skill is installed instead"
+		hooks.Detail = "no session hooks installed; the watsagent-axi skill is installed instead"
 	default:
 		hooks.Status, hooks.Fix = statusWarn, setupHooksFix
-		hooks.Detail = "not installed: agent sessions start without wasync-axi context (opt-in)"
+		hooks.Detail = "not installed: agent sessions start without watsagent-axi context (opt-in)"
 	}
 	switch {
 	case len(skillBroken) > 0:
@@ -408,9 +410,9 @@ func (a *App) hookChecks() []doctorCheck {
 		skill.Detail = strings.Join(skillBroken, "; ") + "; move that file away, then run the fix"
 	case len(skillStale) > 0:
 		skill.Status, skill.Fix = statusWarn, setupSkillFix
-		skill.Detail = "installed skill differs from this wasync-axi version: " + strings.Join(skillStale, ", ")
+		skill.Detail = "installed skill differs from this watsagent-axi version: " + strings.Join(skillStale, ", ")
 	case len(skillCurrent) > 0:
-		skill.Status, skill.Detail = statusPass, "wasync-axi skill installed for "+strings.Join(skillCurrent, ", ")
+		skill.Status, skill.Detail = statusPass, "watsagent-axi skill installed for "+strings.Join(skillCurrent, ", ")
 	default:
 		skill.Status, skill.Detail = statusSkip, "skill not installed (optional; `"+setupSkillFix+"` installs it)"
 	}

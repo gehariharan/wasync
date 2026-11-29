@@ -83,7 +83,7 @@ func (a *App) runWebhooks(ctx context.Context, cfg config.Config, args []string)
 	case "deadletter":
 		return a.webhooksDeadLetter(cfg, args[1:])
 	}
-	return fmt.Errorf("usage: " + brand.Command + " webhooks add|list|remove|test|deadletter; see wasync webhooks --help")
+	return fmt.Errorf("usage: " + brand.Command + " webhooks add|list|remove|test|deadletter; see " + brand.Command + " webhooks --help")
 }
 
 func (a *App) webhooksAdd(ctx context.Context, cfg config.Config, args []string) error {

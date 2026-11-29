@@ -64,10 +64,10 @@ const CredentialPrefix = "wsa_"
 const CredentialFile = "credential"
 
 // SaveHelp says where a new credential goes; grant offers to save it.
-const SaveHelp = "; wasync offers to save the credential where wasync-axi reads it (or set " + EnvToken + ")"
+const SaveHelp = "; Watsagent offers to save the credential where watsagent-axi reads it (or set " + EnvToken + ")"
 
 // GrantHelp is the human action that produces a credential.
-const GrantHelp = "ask a human to run `wasync agents grant <name> --scope read.chats,read.messages`" + SaveHelp
+const GrantHelp = "ask a human to run `watsagent agents grant <name> --scope read.chats,read.messages`" + SaveHelp
 
 // Getenv abstracts os.Getenv for tests.
 type Getenv func(string) string

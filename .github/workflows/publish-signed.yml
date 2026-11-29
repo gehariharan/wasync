@@ -100,10 +100,13 @@ jobs:
           if [[ "$(gh repo view --json isPrivate --jq .isPrivate)" == true ]]; then extra+=(--private); fi
           python3 scripts/homebrew-cask.py "$PACKAGE_VERSION" dist/release dist/expected.rb "${extra[@]}"
           cmp dist/expected.rb dist/release/wasync.rb
+          cmp dist/watsagent.rb dist/release/watsagent.rb
           gh api "repos/$GITHUB_REPOSITORY/tarball/v$PACKAGE_VERSION" > dist/source.tar.gz
           source_sum="$(sha256sum dist/source.tar.gz | cut -d' ' -f1)"
           tag_commit="$(gh api "repos/$GITHUB_REPOSITORY/commits/v$PACKAGE_VERSION" --jq .sha)"
           python3 scripts/homebrew-formulas.py "$PACKAGE_VERSION" "$source_sum" dist/expected-formulas --commit "${tag_commit:0:12}"
+          cmp dist/expected-formulas/watsagent-formula.rb dist/release/watsagent-formula.rb
+          cmp dist/expected-formulas/watsagent-axi.rb dist/release/watsagent-axi.rb
           cmp dist/expected-formulas/wasync-formula.rb dist/release/wasync-formula.rb
           cmp dist/expected-formulas/wasync-axi.rb dist/release/wasync-axi.rb
           cmp dist/expected-formulas/whatsapp-axi.rb dist/release/whatsapp-axi.rb

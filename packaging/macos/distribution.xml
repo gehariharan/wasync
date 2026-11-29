@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Installer choices for the wasync package. scripts/package.sh builds the two
+<!-- Installer choices for the Watsagent package. scripts/package.sh builds the two
      component packages named below and runs productbuild with this file. -->
 <installer-gui-script minSpecVersion="2">
-  <title>wasync</title>
+  <title>Watsagent</title>
   <welcome file="welcome.html" mime-type="text/html"/>
   <conclusion file="conclusion.html" mime-type="text/html"/>
   <!-- customize="always" shows the component list instead of hiding it behind a Customize button.
@@ -14,12 +14,12 @@
     <line choice="wasync"/>
     <line choice="axi"/>
   </choices-outline>
-  <choice id="wasync" title="wasync" enabled="false" start_selected="true"
-          description="The wasync terminal app, command-line tool and local engine. Installs /usr/local/bin/wasync. Always installed.">
+  <choice id="wasync" title="Watsagent" enabled="false" start_selected="true"
+          description="The Watsagent terminal app, command-line tool and local engine. Installs /usr/local/bin/watsagent, and /usr/local/bin/wasync, its older name. Always installed.">
     <pkg-ref id="com.gehariharan.wasynctuicli"/>
   </choice>
-  <choice id="axi" title="AXI for agents (wasync-axi)" enabled="false" start_selected="true"
-          description="Installs /usr/local/bin/wasync-axi, the command that AI agents such as Claude Code, Codex and OpenCode use to work with your local wasync archive. Always installed, and inactive until you connect an agent from wasync's Connect an agent step. What an agent may read or send is decided by the access you grant in wasync. This installer does not change any agent settings.">
+  <choice id="axi" title="AXI for agents (watsagent-axi)" enabled="false" start_selected="true"
+          description="Installs /usr/local/bin/watsagent-axi, the command that AI agents such as Claude Code, Codex and OpenCode use to work with your local Watsagent archive, and /usr/local/bin/wasync-axi, its older name. Always installed, and inactive until you connect an agent from Watsagent's Connect an agent step. What an agent may read or send is decided by the access you grant in Watsagent. This installer does not change any agent settings.">
     <pkg-ref id="com.gehariharan.wasynctuicli.axi"/>
   </choice>
   <pkg-ref id="com.gehariharan.wasynctuicli">#wasync.pkg</pkg-ref>

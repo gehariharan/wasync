@@ -47,6 +47,10 @@ func (a appAgent) path() string {
 	return filepath.Join(a.Home, "Library", "LaunchAgents", AppLabel+".plist")
 }
 
+func (a appAgent) legacyPath() string {
+	return filepath.Join(a.Home, "Library", "LaunchAgents", LegacyAppLabel+".plist")
+}
+
 func appPlist(s Spec) string {
 	var args strings.Builder
 	for _, arg := range append([]string{s.Exe}, AppArgs(s.DataDir)...) {
@@ -83,23 +87,27 @@ func (a appAgent) Install(s Spec) error {
 	if err := writeAtomic(a.path(), appPlist(s), 0o644); err != nil {
 		return err
 	}
-	legacy := filepath.Join(a.Home, "Library", "LaunchAgents", LegacyAppLabel+".plist")
-	if err := os.Remove(legacy); err != nil && !os.IsNotExist(err) {
-		return err
-	}
-	return nil
+	return removeFile(a.legacyPath())
 }
 
 // Uninstall removes the item. It does not unload it: when the app was opened
 // by this item, unloading it would quit the app the person is using.
 func (a appAgent) Uninstall() error {
-	if err := os.Remove(a.path()); err != nil && !os.IsNotExist(err) {
+	if err := removeFile(a.path()); err != nil {
+		return err
+	}
+	return removeFile(a.legacyPath())
+}
+
+func (a appAgent) Installed() (bool, error) { return existsEither(a.path(), a.legacyPath()) }
+
+// removeFile removes path; a missing file is not an error.
+func removeFile(path string) error {
+	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
 		return err
 	}
 	return nil
 }
-
-func (a appAgent) Installed() (bool, error) { return exists(a.path()) }
 
 // AppRunCommand is the line Windows runs at login to open the app. The app is
 // a windowed program, so it needs no hidden console around it.
@@ -151,6 +159,14 @@ func exists(path string) (bool, error) {
 		return false, nil
 	}
 	return false, err
+}
+
+// existsEither reports whether a login item is at path or under its previous name.
+func existsEither(path, legacy string) (bool, error) {
+	if on, err := exists(path); on || err != nil {
+		return on, err
+	}
+	return exists(legacy)
 }
 
 // writeAtomic replaces path with content in one step, so a login item is never

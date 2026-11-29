@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Signs wasync.app from the inside out: the wasync and wasync-axi commands in
-# it, then the app itself (its main program, wasync-desktop, takes the app's
+# Signs wasync.app from the inside out: the watsagent and watsagent-axi
+# commands in it and their older names wasync and wasync-axi, then the app itself (its main program, wasync-desktop, takes the app's
 # bundle identifier). With an identity the signatures are Developer ID with the
 # hardened runtime and a timestamp, ready for notarization; without one they are
 # ad hoc, for builds that are not released.
@@ -21,7 +21,11 @@ else
 fi
 # The same identifiers as the standalone commands, so the Keychain trusts the
 # app, its wasync and a wasync installed elsewhere for one approval credential.
-codesign "${args[@]}" --identifier com.gehariharan.wasynctuicli "$app/Contents/MacOS/wasync"
-codesign "${args[@]}" --identifier com.gehariharan.wasynctuicli.axi "$app/Contents/MacOS/wasync-axi"
+for program in watsagent wasync; do
+  codesign "${args[@]}" --identifier com.gehariharan.wasynctuicli "$app/Contents/MacOS/$program"
+done
+for program in watsagent-axi wasync-axi; do
+  codesign "${args[@]}" --identifier com.gehariharan.wasynctuicli.axi "$app/Contents/MacOS/$program"
+done
 codesign "${args[@]}" "$app"
 codesign --verify --strict --deep --verbose=1 "$app"

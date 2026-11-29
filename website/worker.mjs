@@ -76,7 +76,6 @@ export default {
   async fetch(request, env, context) {
     const url = new URL(request.url);
     if (url.pathname === "/downloads/wasync" || url.pathname.startsWith("/downloads/wasync/") ||
-        url.pathname === "/downloads/watsagent" || url.pathname.startsWith("/downloads/watsagent/") ||
         url.pathname === `${base}/download` || url.pathname === `${base}/download/` ||
         url.pathname === `${legacyBase}/download` || url.pathname === `${legacyBase}/download/`) {
       return Response.redirect(new URL(`${base}/installoptions/`, url).toString(), 301);

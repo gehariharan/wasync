@@ -18,7 +18,7 @@ const removeApplyCommand = uninstall.ApplyCommand
 // asked for that, and hands over to the platform's own uninstall.
 func (a *App) runRemoveApply(ctx context.Context, args []string) error {
 	if len(args) != 1 {
-		return fmt.Errorf("usage: "+brand.Command+" %s REQUEST_FILE (started by wasync itself)", removeApplyCommand)
+		return fmt.Errorf("usage: "+brand.Command+" %s REQUEST_FILE (started by "+brand.DisplayName+" itself)", removeApplyCommand)
 	}
 	sys := uninstall.DefaultSystem(a.removeLoginItems()...)
 	if a.RemoveSystem != nil {

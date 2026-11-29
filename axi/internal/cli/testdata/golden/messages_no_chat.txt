@@ -1,3 +1,3 @@
 error: no chat matches "nobody"
 code: not_found
-help: run `wasync-axi chats` to list chats, or `wasync-axi chats --match <part of a name>`
+help: run `watsagent-axi chats` to list chats, or `watsagent-axi chats --match <part of a name>`

@@ -3,7 +3,10 @@ package transport
 import (
 	"context"
 	"net/url"
+	"os"
+	"path/filepath"
 	"reflect"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -132,5 +135,28 @@ func TestResolveBin(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
 	if _, err := ResolveBin(""); codeOf(t, err) != contract.CodeWasyncNotFound {
 		t.Fatalf("PATH lookup: %v", err)
+	}
+}
+
+func TestResolveBinPrefersWatsagentAndAcceptsWasync(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("PATH lookup needs .exe files on Windows")
+	}
+	dir := t.TempDir()
+	t.Setenv("PATH", dir)
+	install := func(name string) string {
+		p := filepath.Join(dir, name)
+		if err := os.WriteFile(p, []byte("#!/bin/sh\n"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	wasync := install("wasync")
+	if got, err := ResolveBin(""); err != nil || got != wasync {
+		t.Fatalf("only wasync installed: %q, %v", got, err)
+	}
+	watsagent := install("watsagent")
+	if got, err := ResolveBin(""); err != nil || got != watsagent {
+		t.Fatalf("both installed: %q, %v", got, err)
 	}
 }

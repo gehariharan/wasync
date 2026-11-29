@@ -68,7 +68,7 @@ func TestFirstStartAfterTheUpdateMovesTheData(t *testing.T) {
 		// Out of %APPDATA%, which roams, into %LOCALAPPDATA%.
 		kept = filepath.Join(filepath.Dir(dir), "wasync.moved-"+time.Now().Format("2006-01-02"))
 	}
-	if !strings.Contains(stderr.String(), "wasync moved your data to "+dir) || !strings.Contains(stderr.String(), kept) {
+	if !strings.Contains(stderr.String(), "Watsagent moved your data to "+dir) || !strings.Contains(stderr.String(), kept) {
 		t.Fatalf("the move must be reported: %q", stderr.String())
 	}
 	if b, err := os.ReadFile(filepath.Join(dir, "api.token")); err != nil || string(b) != "kept" {

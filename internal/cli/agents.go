@@ -94,7 +94,7 @@ func (a *App) runAgents(ctx context.Context, cfg config.Config, args []string) e
 	case "revoke":
 		return a.agentsRevoke(ctx, cfg, args[1:])
 	}
-	return fmt.Errorf("usage: " + brand.Command + " agents grant|list|revoke; see wasync agents --help")
+	return fmt.Errorf("usage: " + brand.Command + " agents grant|list|revoke; see " + brand.Command + " agents --help")
 }
 
 // The flag package stops at the first positional argument, so accept NAME

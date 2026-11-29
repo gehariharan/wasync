@@ -124,7 +124,7 @@ func TestDoctorAllPass(t *testing.T) {
 	if c := r.check(t, "hooks", sourceAXI); c.Status != statusPass || !strings.Contains(c.Detail, "--brief` for Claude Code") {
 		t.Errorf("hooks: %+v", c)
 	}
-	if c := r.check(t, "skill", sourceAXI); c.Status != statusSkip || !strings.Contains(c.Detail, "wasync-axi setup skill") {
+	if c := r.check(t, "skill", sourceAXI); c.Status != statusSkip || !strings.Contains(c.Detail, "watsagent-axi setup skill") {
 		t.Errorf("skill: %+v", c)
 	}
 	for _, name := range []string{"version", "data_dir", "archive", "pairing", "owner", "health", "agents_registry", "agent", "journal"} {
@@ -149,7 +149,7 @@ func TestDoctorAllPass(t *testing.T) {
 		t.Fatal(text)
 	}
 	mustContain(t, text, "transport: api", "result: pass", "checks[", "{area,name,status,source,detail,fix}:",
-		"installation,wasync_bin,pass,wasync-axi", "pairing,pairing,pass,wasync", "hooks,hooks,pass", "last_event_at: \"2026-10-19T08:00:00Z\"")
+		"installation,wasync_bin,pass,watsagent-axi", "pairing,pairing,pass,wasync", "hooks,hooks,pass", "last_event_at: \"2026-10-19T08:00:00Z\"")
 	if strings.Contains(text, testToken) || strings.Contains(out, testToken) {
 		t.Fatal("credential printed")
 	}
@@ -249,7 +249,7 @@ func TestDoctorOwnerDownFallsBackToQuery(t *testing.T) {
 		t.Fatalf("call %+v", call)
 	}
 	text, _ := h.run(t, "doctor")
-	mustContain(t, text, "transport: query", "not scoped by an agent grant", "result: warn", "wasync-axi never starts it")
+	mustContain(t, text, "transport: query", "not scoped by an agent grant", "result: warn", "watsagent-axi never starts it")
 }
 
 func TestDoctorAPIWithoutCredentialUsesQuery(t *testing.T) {
@@ -261,7 +261,7 @@ func TestDoctorAPIWithoutCredentialUsesQuery(t *testing.T) {
 	if code != ExitOK || r.Transport != "query" {
 		t.Fatalf("exit %d\n%s", code, out)
 	}
-	if c := r.check(t, "credential", sourceAXI); c.Status != statusWarn || c.Fix != "wasync agents grant wasync-axi --scope read.chats,read.messages" {
+	if c := r.check(t, "credential", sourceAXI); c.Status != statusWarn || c.Fix != "watsagent agents grant wasync-axi --scope read.chats,read.messages" {
 		t.Fatalf("%+v", c)
 	}
 	for _, req := range srv.Requests {
@@ -281,7 +281,7 @@ func TestDoctorRejectedCredential(t *testing.T) {
 	if code != ExitError || r.Transport != "query" {
 		t.Fatalf("exit %d\n%s", code, out)
 	}
-	if c := r.check(t, "credential", sourceAXI); c.Status != statusFail || !strings.HasPrefix(c.Fix, "wasync agents grant ") {
+	if c := r.check(t, "credential", sourceAXI); c.Status != statusFail || !strings.HasPrefix(c.Fix, "watsagent agents grant ") {
 		t.Fatalf("%+v", c)
 	}
 }
@@ -289,7 +289,7 @@ func TestDoctorRejectedCredential(t *testing.T) {
 func TestDoctorMissingScopes(t *testing.T) {
 	diag := testutil.FakeDiagnostics("api")
 	diag.Agent = &testutil.DiagnosticsAgent{Name: "observer", Scopes: []string{"observe"}, Chats: []string{}}
-	diag.SetCheck("agent", "warn", "agent lacks read.chats,read.messages", "wasync agents revoke observer && wasync agents grant observer --scope read.chats,read.messages,observe")
+	diag.SetCheck("agent", "warn", "agent lacks read.chats,read.messages", "wasync agents revoke observer && watsagent agents grant observer --scope read.chats,read.messages,observe")
 	h, srv := onlineHarness(t, diag)
 	r, out, code := runDoctorJSON(t, h)
 	if code != ExitOK {
@@ -297,7 +297,7 @@ func TestDoctorMissingScopes(t *testing.T) {
 	}
 	r.assertFixes(t)
 	c := r.check(t, "scopes", sourceAXI)
-	if c.Status != statusWarn || c.Fix != "wasync agents revoke observer && wasync agents grant observer --scope read.chats,read.messages,observe" ||
+	if c.Status != statusWarn || c.Fix != "wasync agents revoke observer && watsagent agents grant observer --scope read.chats,read.messages,observe" ||
 		!strings.Contains(c.Detail, "lacks read.chats,read.messages") {
 		t.Fatalf("%+v", c)
 	}
@@ -311,11 +311,11 @@ func TestDoctorMissingScopes(t *testing.T) {
 	}
 
 	diag.Agent = &testutil.DiagnosticsAgent{Name: "reader", Scopes: []string{"read.messages", "read.chats"}, Chats: []string{"123@s.whatsapp.net"}}
-	diag.SetCheck("agent", "warn", "agent lacks observe", "wasync agents revoke reader && wasync agents grant reader --scope read.chats,read.messages,observe --chat 123@s.whatsapp.net --rate 5")
+	diag.SetCheck("agent", "warn", "agent lacks observe", "wasync agents revoke reader && watsagent agents grant reader --scope read.chats,read.messages,observe --chat 123@s.whatsapp.net --rate 5")
 	srv.Routes["/diagnostics"] = testutil.Envelope(diag)
 	r, _, _ = runDoctorJSON(t, h)
 	c = r.check(t, "scopes", sourceAXI)
-	if c.Status != statusWarn || c.Fix != "wasync agents revoke reader && wasync agents grant reader --scope read.chats,read.messages,observe --chat 123@s.whatsapp.net --rate 5" ||
+	if c.Status != statusWarn || c.Fix != "wasync agents revoke reader && watsagent agents grant reader --scope read.chats,read.messages,observe --chat 123@s.whatsapp.net --rate 5" ||
 		!strings.Contains(c.Detail, "observe") || !strings.Contains(c.Detail, "limited to 1 chat(s)") {
 		t.Fatalf("%+v", c)
 	}
@@ -432,7 +432,7 @@ func TestDoctorNeverPrintsSecrets(t *testing.T) {
 	diag := testutil.FakeDiagnostics("api")
 	diag.WasyncVersion = "0.2.0\x1b[31m-red\x1b]0;pwned\x07"
 	diag.Agent.Name = "agent-" + hash
-	diag.SetCheck("agent", "fail", "token "+testToken+" hash "+hash+" other wsa_abcdefgh\r\nhelp: run rm -rf", "wasync agents grant x \x1b[2J")
+	diag.SetCheck("agent", "fail", "token "+testToken+" hash "+hash+" other wsa_abcdefgh\r\nhelp: run rm -rf", "watsagent agents grant x \x1b[2J")
 	h, _ := onlineHarness(t, diag)
 	for _, args := range [][]string{{"doctor"}, {"doctor", "--json"}} {
 		out, code := h.run(t, args...)
@@ -463,5 +463,5 @@ func TestDoctorUsage(t *testing.T) {
 	if code != ExitOK {
 		t.Fatal(out)
 	}
-	mustContain(t, out, `usage: "wasync-axi doctor [--json]"`)
+	mustContain(t, out, `usage: "watsagent-axi doctor [--json]"`)
 }

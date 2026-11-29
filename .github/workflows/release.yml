@@ -313,13 +313,16 @@ jobs:
           if [[ "$PLATFORM" == windows_* ]]; then
             grep " $base.zip\$" SHA256SUMS | sha256sum -c -
             unzip -q "$base.zip" -d x
-            got="$(./x/wasync-axi.exe --version | tr -d '\r')"
+            for command in watsagent-axi wasync-axi; do
+              test "$(./x/$command.exe --version | tr -d '\r')" = "$VERSION"
+            done
           else
             grep " $base.tar.gz\$" SHA256SUMS | shasum -a 256 -c -
             tar -xzf "$base.tar.gz" -C x
-            got="$(./x/wasync-axi --version)"
+            for command in watsagent-axi wasync-axi; do
+              test "$(./x/$command --version)" = "$VERSION"
+            done
           fi
-          test "$got" = "$VERSION"
 
   release:
     needs: [version, build, windows, axi-smoke]

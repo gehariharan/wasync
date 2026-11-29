@@ -113,11 +113,11 @@ func writeAtomic(target string, data []byte) error {
 	return os.Rename(name, target)
 }
 
-// invocation finds `wasync-axi <word>` (or the old name, whatsapp-axi) in a
+// invocation finds `watsagent-axi <word>` (or an older name) in a
 // shell command: the program
 // name, optionally quoted or with .exe, then the first argument. Only the
 // word is kept; known() decides whether it is a real command name.
-var invocation = regexp.MustCompile(`(?:^|[\s"'/\;&|(])(?:wasync|whatsapp)-axi(?:\.exe)?["']?\s+([a-z][a-z-]*)`)
+var invocation = regexp.MustCompile(`(?:^|[\s"'/\;&|(])(?:watsagent|wasync|whatsapp)-axi(?:\.exe)?["']?\s+([a-z][a-z-]*)`)
 
 // Count tallies wasync-axi invocations by command name in a shell command
 // line, keeping only names known() accepts.

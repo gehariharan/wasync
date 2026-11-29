@@ -3,13 +3,14 @@
 #
 #   scripts/package.sh [--dry-run] VERSION
 #
-# Builds wasync-axi with CGO_ENABLED=0 for darwin, linux and windows on amd64
-# and arm64 into dist/VERSION/:
+# Builds watsagent-axi and its older name wasync-axi with CGO_ENABLED=0 for
+# darwin, linux and windows on amd64 and arm64 into dist/VERSION/:
 #   wasync-axi_VERSION_{darwin,linux}_{amd64,arm64}.tar.gz
 #   wasync-axi_VERSION_windows_{amd64,arm64}.zip
 #   SHA256SUMS
-# Each archive holds the binary, its old name whatsapp-axi (a symlink, or a
-# copy on Windows), README.md and LICENSE at its top level.
+# Each archive holds watsagent-axi, wasync-axi, the oldest name whatsapp-axi (a
+# symlink to wasync-axi, or a copy on Windows), README.md and LICENSE at its
+# top level.
 #
 # The script never publishes, tags or uploads anything. Without --dry-run it
 # refuses a dirty work tree or a HEAD that is not tagged vVERSION, so a release
@@ -84,35 +85,39 @@ for target in "${targets[@]}"; do
   goos="${target%/*}"
   goarch="${target#*/}"
   name="wasync-axi_${version}_${goos}_${goarch}"
+  main=watsagent-axi
   exe=wasync-axi
   alias=whatsapp-axi
-  if [[ "$goos" == windows ]]; then exe=wasync-axi.exe; alias=whatsapp-axi.exe; fi
+  if [[ "$goos" == windows ]]; then main=watsagent-axi.exe; exe=wasync-axi.exe; alias=whatsapp-axi.exe; fi
   dir="$stage/$name"
   mkdir -p "$dir"
+  CGO_ENABLED=0 GOOS="$goos" GOARCH="$goarch" go build -trimpath -ldflags "$ldflags" -o "$dir/$main" ./cmd/watsagent-axi
   CGO_ENABLED=0 GOOS="$goos" GOARCH="$goarch" go build -trimpath -ldflags "$ldflags" -o "$dir/$exe" ./cmd/wasync-axi
   cp README.md LICENSE "$dir/"
-  chmod 755 "$dir/$exe"
+  chmod 755 "$dir/$main" "$dir/$exe"
   # The old command name keeps working: a symlink, or a copy on Windows.
   if [[ "$goos" == windows ]]; then cp "$dir/$exe" "$dir/$alias"; else ln -s "$exe" "$dir/$alias"; fi
   chmod 644 "$dir/README.md" "$dir/LICENSE"
 
   if [[ "$target" == "$host" ]]; then
-    reported="$("$dir/$exe" --version)"
-    if [[ "$reported" != "$version" ]]; then
-      echo "package.sh: $target binary reports '$reported', expected '$version'" >&2
-      exit 1
-    fi
-    echo "package.sh: $target binary runs: --version = $reported"
+    for binary in "$main" "$exe"; do
+      reported="$("$dir/$binary" --version 2>/dev/null)"
+      if [[ "$reported" != "$version" ]]; then
+        echo "package.sh: $target $binary reports '$reported', expected '$version'" >&2
+        exit 1
+      fi
+      echo "package.sh: $target $binary runs: --version = $reported"
+    done
   fi
 
-  (cd "$dir" && TZ=UTC touch -h -t "$touch_stamp" "$exe" "$alias" README.md LICENSE)
+  (cd "$dir" && TZ=UTC touch -h -t "$touch_stamp" "$main" "$exe" "$alias" README.md LICENSE)
   if [[ "$goos" == windows ]]; then
     # -X drops extra attributes (uid/gid, extended timestamps); -D adds no
     # directory entries; files are listed in a fixed order.
-    (cd "$dir" && TZ=UTC zip -q -X -D -9 "$out/$name.zip" "$exe" "$alias" README.md LICENSE)
+    (cd "$dir" && TZ=UTC zip -q -X -D -9 "$out/$name.zip" "$main" "$exe" "$alias" README.md LICENSE)
   else
     "$gnutar" --format=ustar --owner=0 --group=0 --numeric-owner --mtime="@$epoch" \
-      -C "$dir" -cf - "$exe" "$alias" README.md LICENSE | gzip -n -9 > "$out/$name.tar.gz"
+      -C "$dir" -cf - "$main" "$exe" "$alias" README.md LICENSE | gzip -n -9 > "$out/$name.tar.gz"
   fi
 done
 
@@ -120,6 +125,6 @@ done
   cd "$out"
   sha256 -- *.tar.gz *.zip | LC_ALL=C sort -k2 > SHA256SUMS
 )
-printf 'package.sh: wasync-axi %s (commit %s, date %s)\n' "$version" "$commit" "$build_date"
+printf 'package.sh: watsagent-axi %s (commit %s, date %s)\n' "$version" "$commit" "$build_date"
 printf 'package.sh: release files in %s\n' "$out"
 (cd "$out" && ls -l)

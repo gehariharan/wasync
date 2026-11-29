@@ -102,7 +102,7 @@ Installation options:
 - **Any OS, from source** (Go 1.27.1 or newer; the module selects Go 1.27.2):
 
   ```sh
-  go install github.com/gehariharan/wasync/axi/cmd/wasync-axi@latest
+  go install github.com/gehariharan/wasync/axi/cmd/watsagent-axi@latest
   ```
 
 You also need wasync. The wasync installers always install this tool alongside it; see

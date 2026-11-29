@@ -31,7 +31,7 @@ func TestSendRequestPostsOnceAndExplainsTheNextStep(t *testing.T) {
 	mustContain(t, out, "transport: api", "send_request:", "request_id: "+sendRequestID, "status: pending",
 		"chat: 15551230000@s.whatsapp.net", "new_number: true", `expires_at: "2026-11-26T12:30:00Z"`,
 		"Nothing is sent yet", "Approvals page", "wasync actions approve "+sendRequestID,
-		"wasync-axi send-request status "+sendRequestID, "do not send or request this message again", "expires after 30 minutes")
+		"watsagent-axi send-request status "+sendRequestID, "do not send or request this message again", "expires after 30 minutes")
 	n, body := posts(srv)
 	var sent map[string]any
 	if n != 1 || json.Unmarshal([]byte(body), &sent) != nil || sent["to"] != "+15551230000" || sent["text"] != "Hi, it is Sam from the flat" || len(sent) != 2 {
@@ -60,7 +60,7 @@ func TestSendRequestAlreadyAllowedPointsAtSend(t *testing.T) {
 	if code != ExitOK {
 		t.Fatalf("exit %d\n%s", code, out)
 	}
-	mustContain(t, out, "status: already_allowed", "chat: one@g.us", "no approval is needed", "wasync-axi send --chat one@g.us --text TEXT")
+	mustContain(t, out, "status: already_allowed", "chat: one@g.us", "no approval is needed", "watsagent-axi send --chat one@g.us --text TEXT")
 	if strings.Contains(out, "request_id") {
 		t.Fatalf("already_allowed has no request:\n%s", out)
 	}
@@ -73,7 +73,7 @@ func TestSendRequestStatusReportsEachOutcome(t *testing.T) {
 		want   []string
 		absent string
 	}{
-		{"pending", map[string]any{"expires_at": "2026-11-26T12:30:00Z"}, []string{"status: pending", "Nothing is sent yet", "wasync actions approve " + sendRequestID, "wasync-axi send-request status " + sendRequestID}, "message_id"},
+		{"pending", map[string]any{"expires_at": "2026-11-26T12:30:00Z"}, []string{"status: pending", "Nothing is sent yet", "wasync actions approve " + sendRequestID, "watsagent-axi send-request status " + sendRequestID}, "message_id"},
 		{"sent", map[string]any{"message_id": "3EB0ABC"}, []string{"status: sent", "message_id: 3EB0ABC", "sent it once (message_id 3EB0ABC)", "Do not send it again"}, "expires_at"},
 		{"declined", nil, []string{"status: declined", "nothing was sent", "Do not ask again unless the person asks"}, "message_id"},
 		{"expired", nil, []string{"status: expired", "Nothing was sent", "only if the message is still needed"}, "message_id"},
@@ -199,7 +199,7 @@ func TestAccessIsRemovedWithAPointerToTheNewModel(t *testing.T) {
 		if code != ExitUsage {
 			t.Fatalf("%v: exit %d\n%s", args, code, out)
 		}
-		mustContain(t, out, "`access` was removed", "every chat synced in wasync", "wasync-axi send-request (--chat JID | --to PHONE) --text TEXT", "ask the person to sync it in wasync")
+		mustContain(t, out, "`access` was removed", "every chat synced in wasync", "watsagent-axi send-request (--chat JID | --to PHONE) --text TEXT", "ask the person to sync it in wasync")
 	}
 	out, code := h.run(t, "access", "request", "--json")
 	var e map[string]any

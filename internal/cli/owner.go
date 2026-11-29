@@ -54,7 +54,7 @@ func (a *App) startedBy() string {
 	}
 	if runtime.GOOS == "darwin" {
 		switch name := getenv("XPC_SERVICE_NAME"); name {
-		case service.Label:
+		case service.Label, service.LegacyLabel:
 			return "login item"
 		case "", "0":
 			return "manually"

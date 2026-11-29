@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"github.com/gehariharan/wasync/internal/brand"
 	"os"
 	"path/filepath"
 	"strings"
@@ -37,7 +36,7 @@ func TestAgentsHelpWithoutLocalState(t *testing.T) {
 		if err := app.Run(context.Background(), append([]string{"--data-dir", dir}, args...)); err != nil {
 			t.Fatalf("%v: %v", args, err)
 		}
-		if !strings.Contains(out.String(), brand.Command+" agents grant NAME") {
+		if !strings.Contains(out.String(), "watsagent agents grant NAME") {
 			t.Fatalf("%v: %q", args, out.String())
 		}
 	}

@@ -79,7 +79,7 @@ func (a *App) runTailnet(ctx context.Context, cfg config.Config, args []string) 
 	case "allow":
 		return a.tailnetAllow(ctx, cfg, args[1:])
 	}
-	return fmt.Errorf("usage: " + brand.Command + " tailnet allow|off|status; see wasync tailnet --help")
+	return fmt.Errorf("usage: " + brand.Command + " tailnet allow|off|status; see " + brand.Command + " tailnet --help")
 }
 
 func (a *App) tailnetAllow(ctx context.Context, cfg config.Config, args []string) error {

@@ -37,7 +37,7 @@ func init() {
 	if len(os.Args) != 2 || os.Args[1] != "--brief" {
 		os.Exit(2)
 	}
-	fmt.Println("wasync-axi: test archive\nwasync: offline\nchats: 8")
+	fmt.Println("watsagent-axi: test archive\nwasync: offline\nchats: 8")
 	os.Exit(0)
 }
 
@@ -47,14 +47,14 @@ func TestOpenCodePluginInvokesBriefAndInjectsOnce(t *testing.T) {
 		t.Skip("Node required to execute the native OpenCode plugin interface")
 	}
 	root := t.TempDir()
-	plugin := filepath.Join(root, "wasync-axi.mjs")
+	plugin := filepath.Join(root, "watsagent-axi.mjs")
 	if err := os.WriteFile(plugin, OpenCodePlugin(os.Args[0]), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	runner := filepath.Join(root, "exercise.mjs")
 	script := `import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { WasyncAXI } from "./wasync-axi.mjs";
+import { WasyncAXI } from "./watsagent-axi.mjs";
 const hooks = await WasyncAXI({ directory: process.cwd() });
 const transform = hooks["experimental.chat.system.transform"];
 const first = { system: ["existing system instructions"] };
@@ -78,7 +78,7 @@ await transform({}, {system:[]});
 process.env.WASYNC_AXI_PLUGIN_FAIL = "1";
 const failure = {system:[]};
 await transform({sessionID:"two"},failure);
-assert.ok(failure.system[0].includes("wasync-axi doctor"));
+assert.ok(failure.system[0].includes("watsagent-axi doctor"));
 assert.ok(!failure.system[0].includes("private dependency failure"));
 assert.equal((await readFile(process.env.WASYNC_AXI_PLUGIN_CALLS,"utf8")).trim().split("\n").length,2);
 console.log("OpenCode ambient context: per-session execution, in-place injection, deduplication and failure guidance passed");
@@ -105,7 +105,7 @@ func TestOpenCodeInstallRepairRemoveAndOwnership(t *testing.T) {
 	if err := os.WriteFile(neighbor, original, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	for _, executable := range []string{"/one/wasync-axi", "/two/wasync-axi"} {
+	for _, executable := range []string{"/one/watsagent-axi", "/two/watsagent-axi"} {
 		plan, err := PlanOpenCodeHook(agent, root, executable, false)
 		if err != nil || plan.Action == ActionNone {
 			t.Fatalf("%+v %v", plan, err)
@@ -138,7 +138,7 @@ func TestOpenCodeInstallRepairRemoveAndOwnership(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, remove := range []bool{false, true} {
-		if _, err := PlanOpenCodeHook(agent, root, "/one/wasync-axi", remove); err == nil {
+		if _, err := PlanOpenCodeHook(agent, root, "/one/watsagent-axi", remove); err == nil {
 			t.Fatal("unowned plugin modified")
 		}
 	}
@@ -155,19 +155,19 @@ func TestOpenCodePluginRecordsCommandNamesAtSessionEnd(t *testing.T) {
 		t.Skip("Node required to execute the native OpenCode plugin interface")
 	}
 	root := t.TempDir()
-	if err := os.WriteFile(filepath.Join(root, "wasync-axi.mjs"), OpenCodePlugin(os.Args[0]), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(root, "watsagent-axi.mjs"), OpenCodePlugin(os.Args[0]), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	script := `import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { WasyncAXI } from "./wasync-axi.mjs";
+import { WasyncAXI } from "./watsagent-axi.mjs";
 const hooks = await WasyncAXI({ directory: process.cwd() });
 const before = hooks["tool.execute.before"];
-await before({ tool: "bash", sessionID: "one" }, { args: { command: "wasync-axi messages 999000111@s.whatsapp.net && wasync-axi search 'Dana Example'" } });
+await before({ tool: "bash", sessionID: "one" }, { args: { command: "watsagent-axi messages 999000111@s.whatsapp.net && watsagent-axi search 'Dana Example'" } });
 await before({ tool: "bash", sessionID: "one" }, { args: { command: "ls -la" } });
-await before({ tool: "read", sessionID: "one" }, { args: { command: "wasync-axi chats" } });
-await before({ tool: "bash", sessionID: "two" }, { args: { command: "/usr/local/bin/wasync-axi react X" } });
-await before({ tool: "bash" }, { args: { command: "wasync-axi chats" } });
+await before({ tool: "read", sessionID: "one" }, { args: { command: "watsagent-axi chats" } });
+await before({ tool: "bash", sessionID: "two" }, { args: { command: "/usr/local/bin/watsagent-axi react X" } });
+await before({ tool: "bash" }, { args: { command: "watsagent-axi chats" } });
 await before({ tool: "bash", sessionID: "one" }, {});
 await hooks.event({ event: { type: "session.created", properties: { sessionID: "one" } } });
 await hooks.event({ event: { type: "session.idle", properties: { sessionID: "none" } } });

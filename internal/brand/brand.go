@@ -1,7 +1,5 @@
-// Package brand is the public name. Change brand.json and these constants
-// together; packaging, the site and the docs read the same words. The legacy
-// names are the installed product this release moves away from, not the name
-// to swap.
+// Package brand is the public name. The legacy names are the installed
+// product this release moves away from, not the name to swap.
 package brand
 
 const (
@@ -13,8 +11,6 @@ const (
 	AxiCommand = "watsagent-axi"
 	// DataDir is the new data-folder name.
 	DataDir = "watsagent"
-	// SitePath is the path on gehariharan.com, without slashes.
-	SitePath = "watsagent"
 	// AssetPrefix is the release-file prefix the release after this one uses.
 	AssetPrefix = "watsagent"
 

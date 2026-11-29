@@ -23,14 +23,14 @@ import (
 
 const sessionEndName = "session-end"
 
-const sessionEndUsage = "wasync-axi session-end [--json]"
+const sessionEndUsage = "watsagent-axi session-end [--json]"
 
 var sessionEndCommand = &command{
 	name:        sessionEndName,
 	usage:       sessionEndUsage,
-	description: "Run by the session-end hook (see `setup hooks`): records the names and counts of wasync-axi commands the ended session ran, never arguments or chat content; reads the hook's JSON from stdin",
+	description: "Run by the session-end hook (see `setup hooks`): records the names and counts of watsagent-axi commands the ended session ran, never arguments or chat content; reads the hook's JSON from stdin",
 	flags:       []flagSpec{jsonFlag},
-	examples:    []string{"echo '{\"cwd\":\"/work/project\",\"transcript_path\":\"/path/transcript.jsonl\"}' | wasync-axi session-end"},
+	examples:    []string{"echo '{\"cwd\":\"/work/project\",\"transcript_path\":\"/path/transcript.jsonl\"}' | watsagent-axi session-end"},
 	run:         (*App).runSessionEnd,
 }
 
@@ -96,7 +96,7 @@ func (a *App) runSessionEnd(_ context.Context, inv invocation) error {
 	recorded := len(counts) > 0 && dir != "" && path != ""
 	if recorded {
 		if err := sessionlog.Save(path, dir, sessionlog.Record{At: time.Now().UTC().Truncate(time.Second), Commands: counts}); err != nil {
-			return contract.Errorf(agentsetup.CodeWriteFailed, "check that the wasync-axi config directory is writable", "cannot record the session: %v", err)
+			return contract.Errorf(agentsetup.CodeWriteFailed, "check that the watsagent-axi config directory is writable", "cannot record the session: %v", err)
 		}
 	}
 	if inv.json {
@@ -106,7 +106,7 @@ func (a *App) runSessionEnd(_ context.Context, inv invocation) error {
 	if recorded {
 		o.Field(0, "session", "recorded "+sessionlog.Summary(sessionlog.Record{Commands: counts}))
 	} else {
-		o.Field(0, "session", "no wasync-axi commands to record")
+		o.Field(0, "session", "no watsagent-axi commands to record")
 	}
 	return o.Err()
 }

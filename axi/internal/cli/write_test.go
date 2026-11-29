@@ -89,7 +89,7 @@ func TestReplyReportsWasyncRefusalsWithoutRetrying(t *testing.T) {
 		code   string
 		help   string
 	}{
-		{"missing scope", 403, "forbidden", "Missing scope send. A human must re-grant the client in an interactive terminal: wasync agents grant writer --scope send"},
+		{"missing scope", 403, "forbidden", "Missing scope send. A human must re-grant the client in an interactive terminal: watsagent agents grant writer --scope send"},
 		{"chat not allowed", 403, "forbidden", "Chat one@g.us is not in the allowlist for scope send."},
 		{"rate limited", 429, "rate_limited", "Retry after 12s."},
 		{"unknown message", 404, "not_found", "it may have expired, been purged, or belong to another account"},
@@ -233,7 +233,7 @@ func TestSendNeedsAChatAndTextAndSendsNothingWithoutThem(t *testing.T) {
 // strings are wasync's own (internal/agentauth and internal/api): only a chat
 // the agent may not use names the send request, and wasync says so itself.
 func TestSendReportsWasyncRefusalsWithoutRetrying(t *testing.T) {
-	notSynced := "Chat 15551230000@s.whatsapp.net is not synced in wasync, so this agent cannot use it for send. To send one message there, ask the person to approve it: run `wasync-axi send-request --chat 15551230000@s.whatsapp.net --text TEXT` (POST /api/v1/send-requests); nothing is sent until they confirm in wasync. To read, reply or react there, the person must sync the chat in wasync."
+	notSynced := "Chat 15551230000@s.whatsapp.net is not synced in wasync, so this agent cannot use it for send. To send one message there, ask the person to approve it: run `watsagent-axi send-request --chat 15551230000@s.whatsapp.net --text TEXT` (POST /api/v1/send-requests); nothing is sent until they confirm in wasync. To read, reply or react there, the person must sync the chat in wasync."
 	for _, tc := range []struct {
 		name   string
 		status int
@@ -241,7 +241,7 @@ func TestSendReportsWasyncRefusalsWithoutRetrying(t *testing.T) {
 		help   string
 	}{
 		{"chat not synced", 403, "forbidden", notSynced},
-		{"missing scope", 403, "forbidden", "Missing scope send. A human must re-grant the client in an interactive terminal: wasync agents revoke codex && wasync agents grant codex --scope read.chats,read.messages,send --synced-chats --rate 60"},
+		{"missing scope", 403, "forbidden", "Missing scope send. A human must re-grant the client in an interactive terminal: wasync agents revoke codex && watsagent agents grant codex --scope read.chats,read.messages,send --synced-chats --rate 60"},
 		{"opted out", 403, "forbidden", "do not message it; ask the person if you need it approved again"},
 		{"list paused", 403, "forbidden", "do not send until they resume it; GET /api/v1/send-list shows paused: false then"},
 		{"unknown outcome", 502, "send_failed", "check WhatsApp before retrying; do not retry automatically"},
@@ -271,7 +271,7 @@ func TestReplyAndReactRefusalsSayToSyncTheChat(t *testing.T) {
 	h, srv := writerHarness(t)
 	reaction := "/messages/" + testRef + "/reaction"
 	help := map[string]string{
-		replyEndpoint: "Chat one@g.us is not synced in wasync, so this agent cannot use it for send. To send one message there, ask the person to approve it: run `wasync-axi send-request --chat one@g.us --text TEXT` (POST /api/v1/send-requests); nothing is sent until they confirm in wasync. To read, reply or react there, the person must sync the chat in wasync.",
+		replyEndpoint: "Chat one@g.us is not synced in wasync, so this agent cannot use it for send. To send one message there, ask the person to approve it: run `watsagent-axi send-request --chat one@g.us --text TEXT` (POST /api/v1/send-requests); nothing is sent until they confirm in wasync. To read, reply or react there, the person must sync the chat in wasync.",
 		reaction:      "Chat one@g.us is not synced in wasync, so this agent cannot use it for react. To read, reply or react there, the person must sync the chat in wasync.",
 	}
 	for ep, text := range help {
@@ -291,7 +291,7 @@ func TestReplyAndReactRefusalsSayToSyncTheChat(t *testing.T) {
 
 	// A credential with a fixed chat list is re-granted, not synced; its
 	// refusal keeps wasync's own advice and gains no sync hint.
-	fixed := "Chat two@g.us is not in the allowlist for scope send. To send one message there, ask the person to approve it: run `wasync-axi send-request --chat two@g.us --text TEXT` (POST /api/v1/send-requests); nothing is sent until they confirm in wasync. Otherwise a human must re-grant the client in an interactive terminal: wasync agents revoke writer && wasync agents grant writer --scope read.chats,read.messages,send --chat one@g.us --chat two@g.us --rate 60"
+	fixed := "Chat two@g.us is not in the allowlist for scope send. To send one message there, ask the person to approve it: run `watsagent-axi send-request --chat two@g.us --text TEXT` (POST /api/v1/send-requests); nothing is sent until they confirm in wasync. Otherwise a human must re-grant the client in an interactive terminal: wasync agents revoke writer && watsagent agents grant writer --scope read.chats,read.messages,send --chat one@g.us --chat two@g.us --rate 60"
 	srv.Routes[replyEndpoint] = map[string]any{"request_id": "r-x", "error_code": "forbidden", "error": "refused", "help": fixed}
 	out, code := h.run(t, "reply", testRef, "--text", "hi")
 	if code != ExitError {

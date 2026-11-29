@@ -38,35 +38,43 @@ for name in (sys.argv[1] + '.tar.gz', sys.argv[1] + '.pkg', sys.argv[1] + '.dmg'
 PY
 mkdir archive
 tar -xzf "$name.tar.gz" -C archive
-[[ "$(lipo -archs archive/wasync)" == "$cpu" ]]
-codesign --verify --strict \
-  -R='anchor apple generic and certificate leaf[field.1.2.840.113635.100.6.1.13] exists and certificate leaf[subject.OU] = "57V379V642"' archive/wasync
+developer_id='anchor apple generic and certificate leaf[field.1.2.840.113635.100.6.1.13] exists and certificate leaf[subject.OU] = "57V379V642"'
+for program in watsagent wasync; do
+  [[ "$(lipo -archs "archive/$program")" == "$cpu" ]]
+  codesign --verify --strict -R="$developer_id" "archive/$program"
+done
 pkgutil --check-signature "$name.pkg" > package-signature.txt
 grep -Fq 'Developer ID Installer: Xaurum Fintech Private Limited (57V379V642)' package-signature.txt
 retry_check xcrun stapler validate "$name.pkg"
 retry_check spctl --assess --type install --verbose=2 "$name.pkg"
-retry_check codesign --verify --strict --verbose=2 -R='notarized' --check-notarization archive/wasync
 pkgutil --expand-full "$name.pkg" expanded
-# The installer has two components, wasync and AXI for agents, both always installed.
-cmp archive/wasync expanded/wasync.pkg/Payload/usr/local/bin/wasync
+# The installer has two components, watsagent and AXI for agents, both always
+# installed, each with its older command name.
+for program in watsagent wasync; do
+  retry_check codesign --verify --strict --verbose=2 -R='notarized' --check-notarization "archive/$program"
+  cmp "archive/$program" "expanded/wasync.pkg/Payload/usr/local/bin/$program"
+done
 mkdir axi
 tar -xzf "$axi_name.tar.gz" -C axi
-[[ "$(lipo -archs axi/wasync-axi)" == "$cpu" ]]
-codesign --verify --strict \
-  -R='anchor apple generic and certificate leaf[field.1.2.840.113635.100.6.1.13] exists and certificate leaf[subject.OU] = "57V379V642"' axi/wasync-axi
-retry_check codesign --verify --strict --verbose=2 -R='notarized' --check-notarization axi/wasync-axi
-# The installer's AXI must be the very executable signed and notarized above.
-cmp axi/wasync-axi expanded/wasync-axi.pkg/Payload/usr/local/bin/wasync-axi
+for program in watsagent-axi wasync-axi; do
+  [[ "$(lipo -archs "axi/$program")" == "$cpu" ]]
+  codesign --verify --strict -R="$developer_id" "axi/$program"
+  retry_check codesign --verify --strict --verbose=2 -R='notarized' --check-notarization "axi/$program"
+  # The installer's AXI must be the very executable signed and notarized above.
+  cmp "axi/$program" "expanded/wasync-axi.pkg/Payload/usr/local/bin/$program"
+done
 # Exercise the exact signed executables with a quarantine attribute intact.
-xattr -w com.apple.quarantine "0083;$(printf '%x' "$(date +%s)");wasync-release-check;" archive/wasync
-xattr -w com.apple.quarantine "0083;$(printf '%x' "$(date +%s)");wasync-release-check;" axi/wasync-axi
-[[ "$(axi/wasync-axi --version)" == "$version" ]]
-python3 "$project_dir/scripts/smoke-installed.py" "$work/archive/wasync" "$version" "$architecture" "$work/axi/wasync-axi"
+for program in archive/watsagent archive/wasync axi/watsagent-axi axi/wasync-axi; do
+  xattr -w com.apple.quarantine "0083;$(printf '%x' "$(date +%s)");wasync-release-check;" "$program"
+done
+for program in watsagent-axi wasync-axi; do
+  [[ "$("axi/$program" --version 2>/dev/null)" == "$version" ]]
+done
+python3 "$project_dir/scripts/smoke-installed.py" "$work/archive/watsagent" "$version" "$architecture" "$work/axi/watsagent-axi"
 # The installer locks both components on and, on a hosted runner, installs them.
 bash "$project_dir/scripts/test-macos-pkg.sh" "$work/$name.pkg" "$version" "$architecture" "$work/axi/wasync-axi"
-# The wasync app's disk image: Developer ID signed and stapled, holding an app
-# that is signed and stapled too, and carrying the very wasync and wasync-axi
-# checked above.
+# The app's disk image: Developer ID signed and stapled, holding an app that is
+# signed and stapled too, and carrying the very commands checked above.
 team='anchor apple generic and certificate leaf[field.1.2.840.113635.100.6.1.13] exists and certificate leaf[subject.OU] = "57V379V642"'
 codesign --verify --strict -R="$team" "$name.dmg"
 retry_check xcrun stapler validate "$name.dmg"
@@ -77,7 +85,8 @@ trap 'hdiutil detach "$work/dmg" -quiet -force >/dev/null 2>&1 || true; rm -rf "
 codesign --verify --strict --deep -R="$team" dmg/wasync.app
 retry_check xcrun stapler validate dmg/wasync.app
 retry_check spctl --assess --type execute --verbose=2 dmg/wasync.app
-cmp archive/wasync dmg/wasync.app/Contents/MacOS/wasync
-cmp axi/wasync-axi dmg/wasync.app/Contents/MacOS/wasync-axi
+for program in archive/watsagent archive/wasync axi/watsagent-axi axi/wasync-axi; do
+  cmp "$program" "dmg/wasync.app/Contents/MacOS/$(basename "$program")"
+done
 hdiutil detach "$work/dmg" -quiet
 bash "$project_dir/scripts/test-macos-dmg.sh" "$work/$name.dmg" "$version" "$architecture" "$work/axi/wasync-axi"

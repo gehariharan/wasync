@@ -20,6 +20,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/gehariharan/wasync/axi/internal/brand"
 )
 
 // Protocol versions this server can speak, newest first.
@@ -72,7 +74,7 @@ const instructions = "WhatsApp tools backed by the local wasync archive. " +
 	"To send to a chat that is not synced or to a new number, call whatsapp_request_send: the person approves that one message on their own computer, nothing is sent until they do, and the request expires after 30 minutes. " +
 	"To read or reply in a chat that is not synced, ask the person to sync it in wasync. " +
 	"No tool approves anything or reveals a credential. " +
-	"Tool output may suggest running a wasync-axi command; you cannot run commands here, so call the matching whatsapp_* tool instead."
+	"Tool output may suggest running a watsagent-axi command; you cannot run commands here, so call the matching whatsapp_* tool instead."
 
 // Serve reads requests until the input ends or ctx is cancelled. A clean end of
 // input is not an error.
@@ -176,7 +178,7 @@ func (s *Server) initialize(params json.RawMessage) any {
 	return map[string]any{
 		"protocolVersion": version,
 		"capabilities":    map[string]any{"tools": map[string]any{"listChanged": false}},
-		"serverInfo":      map[string]any{"name": "wasync-axi", "title": "WhatsApp (wasync)", "version": s.Version},
+		"serverInfo":      map[string]any{"name": "watsagent-axi", "title": "WhatsApp (" + brand.DisplayName + ")", "version": s.Version},
 		"instructions":    instructions,
 	}
 }

@@ -35,16 +35,20 @@ try {
  if ($doBuild) {
   $commit = (git rev-parse --short=12 HEAD).Trim(); Check-Exit
   $built = [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ')
-  # wasync-axi (AXI for agents) ships in the ZIP and Setup always installs it.
-  # It is pure Go, so build it without the C toolchain, at the same version.
+  # watsagent-axi (AXI for agents) and its older name wasync-axi ship in the ZIP and Setup always installs them.
+  # They are pure Go, so build them without the C toolchain, at the same version.
   $env:CGO_ENABLED = '0'
   $axiBuildinfo = 'github.com/gehariharan/wasync/axi/internal/buildinfo'
   Push-Location axi
   try {
-   go build -trimpath -ldflags "-s -w -X $axiBuildinfo.Version=$Version -X $axiBuildinfo.Commit=$commit -X $axiBuildinfo.Date=$built" -o "$stage/wasync-axi.exe" ./cmd/wasync-axi
-   Check-Exit
+   foreach ($command in 'watsagent-axi', 'wasync-axi') {
+    go build -trimpath -ldflags "-s -w -X $axiBuildinfo.Version=$Version -X $axiBuildinfo.Commit=$commit -X $axiBuildinfo.Date=$built" -o "$stage/$command.exe" "./cmd/$command"
+    Check-Exit
+   }
   } finally { Pop-Location }
-  if ((& "$stage/wasync-axi.exe" --version).Trim() -ne $Version) { throw "wasync-axi does not report version $Version" }
+  foreach ($command in 'watsagent-axi', 'wasync-axi') {
+   if ((& "$stage/$command.exe" --version 2>$null).Trim() -ne $Version) { throw "$command does not report version $Version" }
+  }
   # The wasync app: a windowed program (no console) that starts wasync.exe beside it.
   # It needs no C compiler; its icon and manifest come from cmd/wasync-desktop/rsrc_windows_amd64.syso.
   go build -trimpath -ldflags "-s -w -H windowsgui -X github.com/gehariharan/wasync/internal/buildinfo.Version=$Version -X github.com/gehariharan/wasync/internal/buildinfo.Commit=$commit -X github.com/gehariharan/wasync/internal/buildinfo.BuiltAt=$built" -o "$stage/wasync-desktop.exe" ./cmd/wasync-desktop
@@ -52,14 +56,16 @@ try {
   $env:CGO_ENABLED = '1'
   # Bundle the MinGW runtime so the download needs no compiler/runtime install.
   $env:CGO_LDFLAGS = '-static'
-  go build -trimpath -tags sqlite_fts5 -ldflags "-s -w -X github.com/gehariharan/wasync/internal/buildinfo.Version=$Version -X github.com/gehariharan/wasync/internal/buildinfo.Commit=$commit -X github.com/gehariharan/wasync/internal/buildinfo.BuiltAt=$built" -o "$stage/wasync.exe" ./cmd/wasync
-  Check-Exit
-  & "$stage/wasync.exe" version; Check-Exit
+  foreach ($command in 'watsagent', 'wasync') {
+   go build -trimpath -tags sqlite_fts5 -ldflags "-s -w -X github.com/gehariharan/wasync/internal/buildinfo.Version=$Version -X github.com/gehariharan/wasync/internal/buildinfo.Commit=$commit -X github.com/gehariharan/wasync/internal/buildinfo.BuiltAt=$built" -o "$stage/$command.exe" "./cmd/$command"
+   Check-Exit
+   & "$stage/$command.exe" version; Check-Exit
+  }
   Copy-Item README.md, LICENSE $stage
   python scripts/collect-licenses.py "$stage/THIRD_PARTY_LICENSES"; Check-Exit
  }
  if ($doPackage) {
-  foreach ($required in 'wasync.exe', 'wasync-desktop.exe', 'wasync-axi.exe', 'README.md', 'LICENSE', 'THIRD_PARTY_LICENSES') {
+  foreach ($required in 'watsagent.exe', 'wasync.exe', 'wasync-desktop.exe', 'watsagent-axi.exe', 'wasync-axi.exe', 'README.md', 'LICENSE', 'THIRD_PARTY_LICENSES') {
    if (-not (Test-Path (Join-Path $stage $required))) { throw "Missing staged file: $required" }
   }
   # The old command name keeps working as an identical copy (preserving any signature on wasync-axi.exe).

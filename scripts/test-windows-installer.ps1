@@ -31,35 +31,45 @@ try {
  # 1. Default choices: wasync, the wasync app and AXI for agents are all installed, and no agent settings change.
  $plain = Join-Path $temp 'plain'
  Install-Wasync $plain '!addtopath'
- foreach ($name in 'wasync.exe', 'wasync-desktop.exe', 'wasync-axi.exe', 'whatsapp-axi.exe') { if (-not (Test-Path (Join-Path $plain $name))) { throw "Setup did not install $name" } }
+ foreach ($name in 'watsagent.exe', 'wasync.exe', 'wasync-desktop.exe', 'watsagent-axi.exe', 'wasync-axi.exe', 'whatsapp-axi.exe') { if (-not (Test-Path (Join-Path $plain $name))) { throw "Setup did not install $name" } }
  foreach ($folder in $agentFolders) { if (Test-Path $folder) { throw "Setup changed agent settings: $folder" } }
- if (((& (Join-Path $plain 'wasync.exe') version) | Out-String) -notmatch [regex]::Escape("wasync $Version ")) { throw 'Installed wasync reports the wrong version' }
+ foreach ($name in 'watsagent.exe', 'wasync.exe') {
+  if (((& (Join-Path $plain $name) version 2>$null) | Out-String) -notmatch [regex]::Escape("watsagent $Version ")) { throw "Installed $name reports the wrong version" }
+ }
  # The wasync app is installed beside wasync, and the Start menu opens it (not the terminal UI).
  $desktop = Join-Path $plain 'wasync-desktop.exe'
  if (-not (Test-Path $desktop)) { throw 'Setup did not install the wasync app (wasync-desktop.exe)' }
  $versionFile = Join-Path $temp 'desktop-version.txt'
  $process = Start-Process -FilePath $desktop -ArgumentList '--version' -Wait -PassThru -RedirectStandardOutput $versionFile
- if ($process.ExitCode -ne 0 -or (Get-Content -Raw $versionFile) -notmatch [regex]::Escape("wasync $Version ")) { throw 'The wasync app reports the wrong version' }
- $shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'wasync\wasync.lnk'
+ if ($process.ExitCode -ne 0 -or (Get-Content -Raw $versionFile) -notmatch [regex]::Escape("watsagent $Version ")) { throw 'The wasync app reports the wrong version' }
+ $shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'Watsagent\Watsagent.lnk'
  if (-not (Test-Path $shortcut)) { throw "Setup made no Start menu shortcut at $shortcut" }
  $target = (New-Object -ComObject WScript.Shell).CreateShortcut($shortcut).TargetPath
  if ($target -ne $desktop) { throw "The Start menu opens $target, not the wasync app" }
  # Uninstalling removes the app's start-at-login item, which would otherwise point at a removed program.
  $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
- if (Get-ItemProperty -Path $runKey -Name 'wasync-app' -ErrorAction SilentlyContinue) { throw 'Refusing to run: this runner already has a wasync-app startup item' }
- New-ItemProperty -Path $runKey -Name 'wasync-app' -Value "`"$desktop`" --background" -PropertyType String | Out-Null
+ foreach ($runValue in 'watsagent-app', 'wasync-app') {
+  if (Get-ItemProperty -Path $runKey -Name $runValue -ErrorAction SilentlyContinue) { throw "Refusing to run: this runner already has a $runValue startup item" }
+  New-ItemProperty -Path $runKey -Name $runValue -Value "`"$desktop`" --background" -PropertyType String | Out-Null
+ }
  Uninstall-Wasync $plain
- if (Get-ItemProperty -Path $runKey -Name 'wasync-app' -ErrorAction SilentlyContinue) { throw 'Uninstall left the wasync app starting at login' }
- foreach ($name in 'wasync.exe', 'wasync-axi.exe', 'whatsapp-axi.exe') { if (Test-Path (Join-Path $plain $name)) { throw "Uninstall left $name behind" } }
+ foreach ($runValue in 'watsagent-app', 'wasync-app') {
+  if (Get-ItemProperty -Path $runKey -Name $runValue -ErrorAction SilentlyContinue) { throw "Uninstall left the app starting at login ($runValue)" }
+ }
+ foreach ($name in 'watsagent.exe', 'wasync.exe', 'watsagent-axi.exe', 'wasync-axi.exe', 'whatsapp-axi.exe') { if (Test-Path (Join-Path $plain $name)) { throw "Uninstall left $name behind" } }
 
  # 2. A second install: both tools at one version, and still no agent settings changed. It names
  # installaxi, the task earlier Setup programs had, as scripts/install-windows.ps1 still does for
  # them: Setup must accept a task it no longer has.
  $both = Join-Path $temp 'both'
  Install-Wasync $both '!addtopath,installaxi'
- if ((& (Join-Path $both 'wasync-axi.exe') --version).Trim() -ne $Version) { throw 'Installed wasync-axi is not the release version' }
+ foreach ($name in 'watsagent-axi.exe', 'wasync-axi.exe') {
+  if ((& (Join-Path $both $name) --version 2>$null).Trim() -ne $Version) { throw "Installed $name is not the release version" }
+ }
  if ((& (Join-Path $both 'whatsapp-axi.exe') --version 2>$null).Trim() -ne $Version) { throw 'The old name whatsapp-axi.exe is not the release wasync-axi' }
- if (((& (Join-Path $both 'wasync.exe') version) | Out-String) -notmatch [regex]::Escape("wasync $Version ")) { throw 'Installed wasync reports the wrong version' }
+ foreach ($name in 'watsagent.exe', 'wasync.exe') {
+  if (((& (Join-Path $both $name) version 2>$null) | Out-String) -notmatch [regex]::Escape("watsagent $Version ")) { throw "Installed $name reports the wrong version" }
+ }
  foreach ($folder in $agentFolders) { if (Test-Path $folder) { throw "Setup changed agent settings: $folder" } }
 
  # 2a. Setup upgrades an earlier install in place, so the agent install script must report the folder a person chose.
@@ -69,7 +79,7 @@ try {
  if ($LASTEXITCODE -ne 0) { throw "install-windows.ps1 dry run failed: $plan" }
  if ($plan -notmatch ('Folder:\s+' + [regex]::Escape($both) + '\s')) { throw "install-windows.ps1 did not report the install in ${both}: $plan" }
 
- # 2b. The Codex plugin launches `wasync-axi mcp`. Speak the tool protocol to the installed program
+ # 2b. The Codex plugin launches `watsagent-axi mcp`. Speak the tool protocol to the installed program
  # the way Codex does, through Windows pipes: line-delimited JSON-RPC, answers on standard output only.
  $requests = @(
   '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}',
@@ -77,11 +87,11 @@ try {
   '{"jsonrpc":"2.0","id":2,"method":"tools/list"}',
   '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"whatsapp_status","arguments":{}}}'
  )
- $replies = @($requests | & (Join-Path $both 'wasync-axi.exe') mcp)
- if ($LASTEXITCODE -ne 0) { throw "wasync-axi mcp exited with code $LASTEXITCODE" }
- if ($replies.Count -ne 3) { throw "wasync-axi mcp answered $($replies.Count) times, expected 3: $replies" }
+ $replies = @($requests | & (Join-Path $both 'watsagent-axi.exe') mcp)
+ if ($LASTEXITCODE -ne 0) { throw "watsagent-axi mcp exited with code $LASTEXITCODE" }
+ if ($replies.Count -ne 3) { throw "watsagent-axi mcp answered $($replies.Count) times, expected 3: $replies" }
  $answers = $replies | ForEach-Object { $_ | ConvertFrom-Json }
- if ($answers[0].result.serverInfo.name -ne 'wasync-axi') { throw 'wasync-axi mcp did not identify itself' }
+ if ($answers[0].result.serverInfo.name -ne 'watsagent-axi') { throw 'watsagent-axi mcp did not identify itself' }
  $names = @($answers[1].result.tools | ForEach-Object { $_.name })
  foreach ($want in 'whatsapp_status', 'whatsapp_read_messages', 'whatsapp_request_send', 'whatsapp_send_request_status', 'whatsapp_start_setup') { if ($names -notcontains $want) { throw "Tool list is missing $want" } }
  foreach ($name in $names) { if ($name -match 'approve|grant|revoke|credential|secret|token') { throw "Tool server offers a forbidden tool: $name" } }
@@ -91,7 +101,7 @@ try {
  # with no one-time link. This is the owner process the setup page and the tool server talk to.
  $data = Join-Path $temp 'serve-data'
  $port = 18787
- $owner = Start-Process -FilePath (Join-Path $both 'wasync.exe') -PassThru -WindowStyle Hidden -ArgumentList '--data-dir', $data, '--api-addr', "127.0.0.1:$port", 'serve', '--offline'
+ $owner = Start-Process -FilePath (Join-Path $both 'watsagent.exe') -PassThru -WindowStyle Hidden -ArgumentList '--data-dir', $data, '--api-addr', "127.0.0.1:$port", 'serve', '--offline'
  try {
   $up = $false
   for ($i = 0; $i -lt 60 -and -not $up; $i++) {
@@ -123,7 +133,7 @@ try {
    try { $code = (Invoke-WebRequest -UseBasicParsing "http://127.0.0.1:$appPort$page").StatusCode } catch { $code = [int]$_.Exception.Response.StatusCode }
    if ($code -ne 401) { throw "$page answered $code without a sign-in link; expected 401" }
   }
-  if (((& (Join-Path $both 'wasync.exe') --data-dir $appData status) | Out-String) -notmatch 'started by the wasync app') { throw 'wasync does not say the app started it' }
+  if (((& (Join-Path $both 'watsagent.exe') --data-dir $appData status) | Out-String) -notmatch 'started by the wasync app') { throw 'wasync does not say the app started it' }
   $second = Start-Process -FilePath (Join-Path $both 'wasync-desktop.exe') -PassThru -ArgumentList '--background', '--data-dir', $appData, '--api-addr', "127.0.0.1:$appPort"
   if (-not $second.WaitForExit(15000)) { Stop-Process -Id $second.Id -Force; throw 'A second copy of the wasync app kept running' }
  } finally {
@@ -136,13 +146,13 @@ try {
  if (-not $down) { throw 'wasync kept running after the wasync app went away' }
 
  Uninstall-Wasync $both
- foreach ($name in 'wasync.exe', 'wasync-desktop.exe', 'wasync-axi.exe', 'whatsapp-axi.exe') { if (Test-Path (Join-Path $both $name)) { throw "Uninstall left $name behind" } }
+ foreach ($name in 'watsagent.exe', 'wasync.exe', 'wasync-desktop.exe', 'watsagent-axi.exe', 'wasync-axi.exe', 'whatsapp-axi.exe') { if (Test-Path (Join-Path $both $name)) { throw "Uninstall left $name behind" } }
 
  # 3. The portable ZIP carries both executables; extracting it installs and configures nothing.
  $extracted = Join-Path $temp 'zip'
  Expand-Archive $zip $extracted
- foreach ($name in 'wasync.exe', 'wasync-desktop.exe', 'wasync-axi.exe', 'whatsapp-axi.exe', 'LICENSE', 'THIRD_PARTY_LICENSES') { if (-not (Test-Path (Join-Path $extracted $name))) { throw "ZIP is missing $name" } }
- if ((& (Join-Path $extracted 'wasync-axi.exe') --version).Trim() -ne $Version) { throw 'ZIP wasync-axi is not the release version' }
+ foreach ($name in 'watsagent.exe', 'wasync.exe', 'wasync-desktop.exe', 'watsagent-axi.exe', 'wasync-axi.exe', 'whatsapp-axi.exe', 'LICENSE', 'THIRD_PARTY_LICENSES') { if (-not (Test-Path (Join-Path $extracted $name))) { throw "ZIP is missing $name" } }
+ if ((& (Join-Path $extracted 'watsagent-axi.exe') --version).Trim() -ne $Version) { throw 'ZIP watsagent-axi is not the release version' }
  foreach ($folder in $agentFolders) { if (Test-Path $folder) { throw "Extracting changed agent settings: $folder" } }
  Write-Host 'Windows Setup: the Start menu opens the wasync app, which starts wasync and stops it when it goes away; AXI for agents is always installed at the release version and changes no agent settings; the installed tool server speaks MCP and offers no approving tool; wasync serve starts with its pages closed to visitors; the ZIP carries both tools.'
 } finally {

@@ -37,6 +37,8 @@ import (
 	"runtime"
 	"strings"
 	"time"
+
+	"github.com/gehariharan/wasync/internal/brand"
 )
 
 // Kind names an app wasync can connect.
@@ -210,26 +212,30 @@ func (e Env) Command(name string) string {
 	return ""
 }
 
-// AxiCommand finds wasync-axi, the tool server an entry starts: next to
-// wasync first, so the two match, then where the person installed it.
-// Desktop apps do not see the shell's PATH, so the entry names it in full.
+// AxiCommand finds watsagent-axi, or an older name of it, the tool server an
+// entry starts: next to this command first, so the two match, then where the
+// person installed it. Desktop apps do not see the shell's PATH, so the entry
+// names it in full.
 func (e Env) AxiCommand() string {
 	exe := ""
 	if e.GOOS == "windows" {
 		exe = ".exe"
 	}
+	names := []string{brand.AxiCommand, brand.LegacyAxiCommand, brand.HiddenAxiCommand}
 	if e.Self != "" {
-		for _, name := range []string{"wasync-axi", "whatsapp-axi"} {
+		for _, name := range names {
 			p := filepath.Join(filepath.Dir(e.Self), name+exe)
 			if info, err := os.Stat(p); err == nil && info.Mode().IsRegular() {
 				return p
 			}
 		}
 	}
-	if p := e.Command("wasync-axi"); p != "" {
-		return p
+	for _, name := range names {
+		if p := e.Command(name); p != "" {
+			return p
+		}
 	}
-	return e.Command("whatsapp-axi")
+	return ""
 }
 
 func exists(path string) bool {

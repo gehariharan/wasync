@@ -25,7 +25,7 @@ binary, version, architecture, *optional = sys.argv[1:]
 axi = optional[0] if optional else None
 assert len(optional) <= 1, "at most one optional argument: the wasync-axi path"
 reported = subprocess.check_output([binary, "version"], text=True, timeout=10)
-assert f"wasync {version} " in reported, reported
+assert f"watsagent {version} " in reported, reported
 assert f"{'darwin' if sys.platform == 'darwin' else 'linux'}/{architecture}" in reported, reported
 
 with tempfile.TemporaryDirectory(prefix="wasync-installed-smoke-") as directory:

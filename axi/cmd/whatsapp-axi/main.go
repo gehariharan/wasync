@@ -2,13 +2,6 @@
 // It is not offered on the site, in Homebrew, or in the docs.
 package main
 
-import (
-	"github.com/gehariharan/wasync/axi/internal/entry"
-	"github.com/gehariharan/wasync/internal/brand"
-	"github.com/gehariharan/wasync/internal/commandshim"
-)
+import "github.com/gehariharan/wasync/axi/internal/entry"
 
-func main() {
-	commandshim.Notice(brand.HiddenAxiCommand, brand.AxiCommand)
-	entry.Main()
-}
+func main() { entry.Main() }

@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"github.com/gehariharan/wasync/internal/brand"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -64,7 +63,7 @@ func TestQueryDoctorWithoutArchiveCreatesNothing(t *testing.T) {
 		t.Fatalf("doctor created %v", entries)
 	}
 	out.Reset()
-	if err := a.Run(context.Background(), []string{"--data-dir", dir, "query", "doctor", "--help"}); err != nil || !bytes.Contains(out.Bytes(), []byte("Usage: "+brand.Command+" [--data-dir PATH] query doctor")) {
+	if err := a.Run(context.Background(), []string{"--data-dir", dir, "query", "doctor", "--help"}); err != nil || !bytes.Contains(out.Bytes(), []byte("Usage: watsagent [--data-dir PATH] query doctor")) {
 		t.Fatalf("doctor help: %v %s", err, out.Bytes())
 	}
 }

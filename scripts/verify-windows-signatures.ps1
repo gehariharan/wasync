@@ -82,7 +82,7 @@ try {
  if (-not (Test-Path -LiteralPath $zip)) { throw "Missing portable ZIP: $zipName" }
  $coreDir = Join-Path $work 'core'
  Expand-Archive -LiteralPath $zip -DestinationPath $coreDir
- foreach ($req in 'wasync.exe', 'wasync-desktop.exe', 'wasync-axi.exe', 'whatsapp-axi.exe') {
+ foreach ($req in 'watsagent.exe', 'wasync.exe', 'wasync-desktop.exe', 'watsagent-axi.exe', 'wasync-axi.exe', 'whatsapp-axi.exe') {
   if (-not (Test-Path -LiteralPath (Join-Path $coreDir $req))) { throw "$zipName is missing $req" }
  }
  $coreExes = @(Get-ChildItem -Path $coreDir -Recurse -File -Filter '*.exe')
@@ -95,14 +95,14 @@ try {
   throw "$zipName whatsapp-axi.exe is not identical to wasync-axi.exe"
  }
 
- # Verify standalone wasync-axi Windows ZIPs (amd64 and arm64) and every .exe inside them.
+ # Verify standalone AXI Windows ZIPs (amd64 and arm64) and every .exe inside them.
  foreach ($arch in 'amd64', 'arm64') {
   $axiZipName = "wasync-axi_${Version}_windows_${arch}.zip"
   $axiZip = if ($arch -eq 'amd64') { $axiAmd64Zip } else { $axiArm64Zip }
   if (-not (Test-Path -LiteralPath $axiZip)) { throw "Missing standalone AXI ZIP: $axiZipName" }
   $axiDir = Join-Path $work "axi-$arch"
   Expand-Archive -LiteralPath $axiZip -DestinationPath $axiDir
-  foreach ($req in 'wasync-axi.exe', 'whatsapp-axi.exe', 'README.md', 'LICENSE') {
+  foreach ($req in 'watsagent-axi.exe', 'wasync-axi.exe', 'whatsapp-axi.exe', 'README.md', 'LICENSE') {
    if (-not (Test-Path -LiteralPath (Join-Path $axiDir $req))) { throw "$axiZipName is missing $req" }
   }
   $axiExes = @(Get-ChildItem -Path $axiDir -Recurse -File -Filter '*.exe')
@@ -115,9 +115,11 @@ try {
    throw "$axiZipName whatsapp-axi.exe is not identical to wasync-axi.exe"
   }
   if ($arch -eq 'amd64') {
-   $reported = ((& (Join-Path $axiDir 'wasync-axi.exe') --version) | Out-String).Trim()
-   if ($LASTEXITCODE -ne 0 -or $reported -ne $Version) {
-    throw "$axiZipName/wasync-axi.exe reported version '$reported', expected '$Version'"
+   foreach ($command in 'watsagent-axi.exe', 'wasync-axi.exe') {
+    $reported = ((& (Join-Path $axiDir $command) --version 2>$null) | Out-String).Trim()
+    if ($LASTEXITCODE -ne 0 -or $reported -ne $Version) {
+     throw "$axiZipName/$command reported version '$reported', expected '$Version'"
+    }
    }
   }
  }

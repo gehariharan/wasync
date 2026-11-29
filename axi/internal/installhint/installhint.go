@@ -9,11 +9,11 @@ const tap = "brew tap --custom-remote gehariharan/tap https://github.com/geharih
 func CoreCommand(goos, operation string) string {
 	switch goos {
 	case "darwin":
-		return tap + "brew " + operation + " --cask gehariharan/tap/wasync"
+		return tap + "brew " + operation + " --cask gehariharan/tap/watsagent"
 	case "linux":
-		return tap + "brew " + operation + " --formula gehariharan/tap/wasync"
+		return tap + "brew " + operation + " --formula gehariharan/tap/watsagent"
 	default:
-		return "download the matching wasync archive from https://github.com/gehariharan/wasync/releases"
+		return "download the matching Watsagent archive from https://github.com/gehariharan/wasync/releases"
 	}
 }
 

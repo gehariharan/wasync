@@ -45,7 +45,7 @@ func TestEditReportsWasyncRefusalsWithoutRetrying(t *testing.T) {
 		code   string
 		help   string
 	}{
-		{"missing scope", 403, "forbidden", "Missing scope edit.own. A human must re-grant the client in an interactive terminal: wasync agents grant writer --scope edit.own"},
+		{"missing scope", 403, "forbidden", "Missing scope edit.own. A human must re-grant the client in an interactive terminal: watsagent agents grant writer --scope edit.own"},
 		{"chat not allowed", 403, "forbidden", "Chat one@g.us is not in the allowlist for scope edit.own."},
 		{"rate limited", 429, "rate_limited", "Retry after 3s."},
 		{"unknown message", 404, "not_found", "it may have expired"},

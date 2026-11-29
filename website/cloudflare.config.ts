@@ -18,8 +18,6 @@ export default defineConfig({
 				"/wasync/*",
 				"/downloads/wasync",
 				"/downloads/wasync/*",
-				"/downloads/watsagent",
-				"/downloads/watsagent/*",
 			],
 		},
 		triggers: [
@@ -31,8 +29,6 @@ export default defineConfig({
 			"gehariharan.com/wasync/*",
 			"www.gehariharan.com/wasync",
 			"www.gehariharan.com/wasync/*",
-			"gehariharan.com/downloads/watsagent",
-			"gehariharan.com/downloads/watsagent/*",
 			"gehariharan.com/downloads/wasync",
 			"gehariharan.com/downloads/wasync/*",
 			"www.gehariharan.com/downloads/wasync",

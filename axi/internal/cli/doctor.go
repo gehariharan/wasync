@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/gehariharan/wasync/axi/internal/brand"
 	"github.com/gehariharan/wasync/axi/internal/buildinfo"
 	"github.com/gehariharan/wasync/axi/internal/config"
 	"github.com/gehariharan/wasync/axi/internal/contract"
@@ -49,7 +50,7 @@ var areaOrder = []string{areaInstallation, areaService, areaPairing, areaPermiss
 
 // Check sources.
 const (
-	sourceAXI    = "wasync-axi"
+	sourceAXI    = "watsagent-axi"
 	sourceWasync = "wasync"
 )
 
@@ -92,7 +93,7 @@ var (
 	installWasyncFix = installhint.InstallCore()
 )
 
-const upgradeAXIFix = "go install github.com/gehariharan/wasync/axi/cmd/wasync-axi@latest"
+const upgradeAXIFix = "go install github.com/gehariharan/wasync/axi/cmd/watsagent-axi@latest"
 
 type doctorCheck struct {
 	Area   string `json:"area"`
@@ -223,7 +224,7 @@ func (a *App) gatherFacts(ctx context.Context, d detection) facts {
 	}
 	if d.sel.Name() == transport.NameAPI {
 		if d.cred == nil {
-			f.apiErr = &contract.Error{Code: contract.CodeCredentialAbsent, Message: "no wasync-axi agent credential is configured", Help: config.GrantHelp, Transport: transport.NameAPI}
+			f.apiErr = &contract.Error{Code: contract.CodeCredentialAbsent, Message: "no watsagent-axi agent credential is configured", Help: config.GrantHelp, Transport: transport.NameAPI}
 		} else {
 			var diag diagnostics
 			err := d.sel.Transport.Get(ctx, "/diagnostics", nil, &diag)
@@ -326,7 +327,7 @@ func (a *App) doctorReport(d detection, f facts) doctorReport {
 	r.Summary = summarize(r.Checks)
 	r.Help = []string{}
 	if r.Summary.Result != statusPass {
-		r.Help = append(r.Help, "Run each fix for fail checks first, then warn checks, and rerun `wasync-axi doctor`")
+		r.Help = append(r.Help, "Run each fix for fail checks first, then warn checks, and rerun `watsagent-axi doctor`")
 	}
 	if f.transport == transport.NameQuery {
 		r.Help = append(r.Help, startWasyncHint)
@@ -361,7 +362,7 @@ func summarize(checks []doctorCheck) doctorSummary {
 
 func (a *App) installationChecks(d detection) []doctorCheck {
 	out := []doctorCheck{{Area: areaInstallation, Name: "wasync_axi", Status: statusPass, Source: sourceAXI,
-		Detail: "wasync-axi " + buildinfo.Version + " at " + a.binPath() + " (" + runtime.GOOS + "/" + runtime.GOARCH + ")"}}
+		Detail: "watsagent-axi " + buildinfo.Version + " at " + a.binPath() + " (" + runtime.GOOS + "/" + runtime.GOARCH + ")"}}
 	c := doctorCheck{Area: areaInstallation, Name: "wasync_bin", Source: sourceAXI}
 	switch {
 	case d.bin != "":
@@ -447,7 +448,7 @@ func (a *App) permissionChecks(d detection, f facts) []doctorCheck {
 	if agent != nil && shellSafe(agent.Name) {
 		name = agent.Name
 	}
-	grant := "wasync agents grant " + name + " --scope " + scopeReadChats + "," + scopeReadMessages
+	grant := brand.Command + " agents grant " + name + " --scope " + scopeReadChats + "," + scopeReadMessages
 
 	cred := doctorCheck{Area: areaPermissions, Name: "credential", Source: sourceAXI}
 	switch {
@@ -519,12 +520,12 @@ func (a *App) configFilesCheck(d detection) doctorCheck {
 		c.Status, c.Detail = statusSkip, "file permission bits are not checked on Windows"
 		return c
 	case dir == "":
-		c.Status, c.Detail = statusSkip, "no wasync-axi config directory could be determined"
+		c.Status, c.Detail = statusSkip, "no watsagent-axi config directory could be determined"
 		return c
 	}
 	info, err := os.Stat(dir)
 	if errors.Is(err, fs.ErrNotExist) {
-		c.Status, c.Detail = statusPass, "no wasync-axi config directory yet ("+a.collapseHome(dir)+")"
+		c.Status, c.Detail = statusPass, "no watsagent-axi config directory yet ("+a.collapseHome(dir)+")"
 		return c
 	}
 	if err != nil || !info.IsDir() {
@@ -572,7 +573,7 @@ func (a *App) compatibilityChecks(d detection) []doctorCheck {
 		feat.Status, feat.Detail = statusSkip, "not checked: API version incompatible"
 		return []doctorCheck{api, feat}
 	}
-	api.Status, api.Detail = statusPass, base+"; wasync-axi needs API "+a.Compat.MinAPI+" to "+strconv.Itoa(contract.APIVersion)+".x"
+	api.Status, api.Detail = statusPass, base+"; watsagent-axi needs API "+a.Compat.MinAPI+" to "+strconv.Itoa(contract.APIVersion)+".x"
 	var problems []string
 	for _, cmd := range a.Compat.CommandNames() {
 		if err := a.Compat.Check(cmd, *v); err != nil {
@@ -581,7 +582,7 @@ func (a *App) compatibilityChecks(d detection) []doctorCheck {
 	}
 	if len(problems) == 0 {
 		feat.Status = statusPass
-		feat.Detail = "wasync has every feature wasync-axi uses (" + strconv.Itoa(len(a.Compat.Commands)) + " commands checked)"
+		feat.Detail = "wasync has every feature watsagent-axi uses (" + strconv.Itoa(len(a.Compat.Commands)) + " commands checked)"
 	} else {
 		feat.Status, feat.Fix = statusWarn, upgradeWasyncFix
 		feat.Detail = strings.Join(problems, "; ")
@@ -591,7 +592,7 @@ func (a *App) compatibilityChecks(d detection) []doctorCheck {
 
 func (a *App) writeDoctor(r doctorReport) error {
 	o := output.New(a.Out)
-	o.Field(0, "wasync-axi", r.WasyncAXIVersion)
+	o.Field(0, "watsagent-axi", r.WasyncAXIVersion)
 	o.Field(0, "transport", r.Transport)
 	o.Field(0, "transport_note", r.TransportNote)
 	if r.Wasync.Version != nil {

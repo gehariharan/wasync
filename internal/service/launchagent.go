@@ -37,6 +37,10 @@ func (l launchAgent) path() string {
 	return filepath.Join(l.Home, "Library", "LaunchAgents", Label+".plist")
 }
 
+func (l launchAgent) legacyPath() string {
+	return filepath.Join(l.Home, "Library", "LaunchAgents", LegacyLabel+".plist")
+}
+
 func escape(s string) string {
 	var b bytes.Buffer
 	_ = xml.EscapeText(&b, []byte(s))
@@ -80,7 +84,7 @@ func (l launchAgent) Install(s Spec) error {
 // removeLegacy deletes the previous login item. A missing one is not an error.
 // It only touches the file under this Home, which tests set to a temporary folder.
 func (l launchAgent) removeLegacy() error {
-	path := filepath.Join(l.Home, "Library", "LaunchAgents", LegacyLabel+".plist")
+	path := l.legacyPath()
 	if _, err := os.Lstat(path); err != nil {
 		return nil
 	}
@@ -101,7 +105,7 @@ func (l launchAgent) Uninstall() error {
 	if err := os.Remove(l.path()); err != nil && !os.IsNotExist(err) {
 		return err
 	}
-	return nil
+	return l.removeLegacy()
 }
 
 // Start loads the login item now, replacing a loaded copy, so launchd starts
@@ -125,7 +129,7 @@ func (l launchAgent) Start(Spec) error {
 	return err
 }
 
-func (l launchAgent) Installed() (bool, error) { return exists(l.path()) }
+func (l launchAgent) Installed() (bool, error) { return existsEither(l.path(), l.legacyPath()) }
 
 func runCommand(name string, args ...string) error {
 	out, err := exec.Command(name, args...).CombinedOutput()

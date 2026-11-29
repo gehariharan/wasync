@@ -30,38 +30,50 @@ for architecture in arm64 amd64; do
   mkdir "$work/$architecture" "$work/axi-$architecture"
   tar -xzf "$archive" -C "$work/$architecture"
   tar -xzf "$assets/$axi_name.tar.gz" -C "$work/axi-$architecture"
-  binary="$work/$architecture/wasync"
-  axi_binary="$work/axi-$architecture/wasync-axi"
+  core_dir="$work/$architecture"
+  axi_dir="$work/axi-$architecture"
   expected_cpu="$architecture"
   if [[ "$architecture" == amd64 ]]; then expected_cpu=x86_64; fi
-  if [[ "$(lipo -archs "$binary")" != "$expected_cpu" ]]; then
-    echo "Unexpected executable architecture: $name" >&2; exit 1
-  fi
-  [[ "$(lipo -archs "$axi_binary")" == "$expected_cpu" ]]
-  # The installer is a product archive with two components, wasync and
-  # wasync-axi, both always installed.
+  for program in watsagent wasync; do
+    if [[ "$(lipo -archs "$core_dir/$program")" != "$expected_cpu" ]]; then
+      echo "Unexpected executable architecture: $name/$program" >&2; exit 1
+    fi
+  done
+  for program in watsagent-axi wasync-axi; do
+    [[ "$(lipo -archs "$axi_dir/$program")" == "$expected_cpu" ]]
+  done
+  # The installer is a product archive with two components, watsagent and
+  # watsagent-axi (each with its older name), both always installed.
   expanded="$work/$architecture-pkg"
   pkgutil --expand-full "$package" "$expanded"
   payload="$expanded/wasync.pkg/Payload"
   axi_payload="$expanded/wasync-axi.pkg/Payload"
-  # Confirm archive and installer contain identical original wasync executables.
-  cmp "$binary" "$payload/usr/local/bin/wasync"
+  # Confirm archive and installer contain identical original executables.
+  for program in watsagent wasync; do
+    cmp "$core_dir/$program" "$payload/usr/local/bin/$program"
+  done
   # The installer's AXI was built beside the standalone one but not necessarily
   # byte for byte; require the same CPU and release version, then ship the one
   # signed standalone executable in both places so the two cannot differ.
-  [[ "$(lipo -archs "$axi_payload/usr/local/bin/wasync-axi")" == "$expected_cpu" ]]
-  grep -qF "$version" "$axi_payload/usr/local/bin/wasync-axi"
-  grep -qF "$version" "$axi_binary"
-  codesign --force --options runtime --timestamp \
-    --keychain "$WASYNC_SIGNING_KEYCHAIN" \
-    --identifier com.gehariharan.wasynctuicli \
-    --sign "$WASYNC_CODESIGN_IDENTITY" "$binary"
-  codesign --force --options runtime --timestamp \
-    --keychain "$WASYNC_SIGNING_KEYCHAIN" \
-    --identifier com.gehariharan.wasynctuicli.axi \
-    --sign "$WASYNC_CODESIGN_IDENTITY" "$axi_binary"
-  install -m 755 "$binary" "$payload/usr/local/bin/wasync"
-  install -m 755 "$axi_binary" "$axi_payload/usr/local/bin/wasync-axi"
+  for program in watsagent-axi wasync-axi; do
+    [[ "$(lipo -archs "$axi_payload/usr/local/bin/$program")" == "$expected_cpu" ]]
+    grep -qF "$version" "$axi_payload/usr/local/bin/$program"
+    grep -qF "$version" "$axi_dir/$program"
+  done
+  for program in watsagent wasync; do
+    codesign --force --options runtime --timestamp \
+      --keychain "$WASYNC_SIGNING_KEYCHAIN" \
+      --identifier com.gehariharan.wasynctuicli \
+      --sign "$WASYNC_CODESIGN_IDENTITY" "$core_dir/$program"
+    install -m 755 "$core_dir/$program" "$payload/usr/local/bin/$program"
+  done
+  for program in watsagent-axi wasync-axi; do
+    codesign --force --options runtime --timestamp \
+      --keychain "$WASYNC_SIGNING_KEYCHAIN" \
+      --identifier com.gehariharan.wasynctuicli.axi \
+      --sign "$WASYNC_CODESIGN_IDENTITY" "$axi_dir/$program"
+    install -m 755 "$axi_dir/$program" "$axi_payload/usr/local/bin/$program"
+  done
   components="$work/$architecture-components"
   mkdir "$components"
   pkgbuild --root "$payload" --scripts "$expanded/wasync.pkg/Scripts" \
@@ -74,24 +86,29 @@ for architecture in arm64 amd64; do
     --package-path "$components" \
     --keychain "$WASYNC_SIGNING_KEYCHAIN" \
     --sign "$WASYNC_INSTALLER_IDENTITY" --timestamp "$work/$name.pkg"
-  bash "$scripts_dir/notarize.sh" "$WASYNC_NOTARY_PROFILE" "$binary" "$work/$name.pkg"
+  bash "$scripts_dir/notarize.sh" "$WASYNC_NOTARY_PROFILE" "$core_dir/watsagent" "$core_dir/wasync" "$work/$name.pkg"
   # spctl's execute assessment expects an app bundle and rejects standalone
   # Mach-O tools even when notarized. Require Apple's ticket for the CLI itself.
-  codesign --verify --strict --verbose=2 -R='notarized' --check-notarization "$binary"
-  archive_files=(wasync README.md THIRD_PARTY_LICENSES)
-  if [[ -f "$work/$architecture/LICENSE" ]]; then archive_files+=(LICENSE); fi
-  tar -czf "$work/$name.tar.gz" -C "$work/$architecture" "${archive_files[@]}"
+  for program in watsagent wasync; do
+    codesign --verify --strict --verbose=2 -R='notarized' --check-notarization "$core_dir/$program"
+  done
+  archive_files=(watsagent wasync README.md THIRD_PARTY_LICENSES)
+  if [[ -f "$core_dir/LICENSE" ]]; then archive_files+=(LICENSE); fi
+  tar -czf "$work/$name.tar.gz" -C "$core_dir" "${archive_files[@]}"
 
-  # The standalone AXI executable is notarized by its own submission; the same
-  # bytes inside the installer are covered by the installer's submission.
-  bash "$scripts_dir/notarize.sh" "$WASYNC_NOTARY_PROFILE" "$axi_binary"
-  codesign --verify --strict --verbose=2 -R='notarized' --check-notarization "$axi_binary"
-  tar -czf "$work/$axi_name.tar.gz" -C "$work/axi-$architecture" wasync-axi whatsapp-axi README.md LICENSE
+  # The standalone AXI executables are notarized by their own submissions; the
+  # same bytes inside the installer are covered by the installer's submission.
+  bash "$scripts_dir/notarize.sh" "$WASYNC_NOTARY_PROFILE" "$axi_dir/watsagent-axi" "$axi_dir/wasync-axi"
+  for program in watsagent-axi wasync-axi; do
+    codesign --verify --strict --verbose=2 -R='notarized' --check-notarization "$axi_dir/$program"
+  done
+  tar -czf "$work/$axi_name.tar.gz" -C "$axi_dir" watsagent-axi wasync-axi whatsapp-axi README.md LICENSE
 
-  # The wasync app's disk image. Its window layout is kept: the image is made
+  # The app's disk image. Its window layout is kept: the image is made
   # writable, the app inside is signed and stapled in place, and it is
-  # compressed again. The app carries the very wasync and wasync-axi signed and
-  # notarized above, so only its own program and seal are new.
+  # compressed again. The app carries the very watsagent, watsagent-axi and
+  # older-name commands signed and notarized above, so only its own program and
+  # seal are new.
   rw="$work/$architecture-app.dmg"
   hdiutil convert "$assets/$name.dmg" -format UDRW -o "$rw" -quiet
   hdiutil resize -size "$(( $(stat -f %z "$rw") / 1048576 + 64 ))m" "$rw"
@@ -99,12 +116,16 @@ for architecture in arm64 amd64; do
   mkdir "$mnt"
   hdiutil attach "$rw" -nobrowse -noautoopen -mountpoint "$mnt" -quiet
   app="$mnt/wasync.app"
-  for program in wasync-desktop wasync wasync-axi; do
+  for program in wasync-desktop watsagent wasync watsagent-axi wasync-axi; do
     [[ "$(lipo -archs "$app/Contents/MacOS/$program")" == "$expected_cpu" ]]
   done
   grep -qF "$version" "$app/Contents/MacOS/wasync-desktop"
-  install -m 755 "$binary" "$app/Contents/MacOS/wasync"
-  install -m 755 "$axi_binary" "$app/Contents/MacOS/wasync-axi"
+  for program in watsagent wasync; do
+    install -m 755 "$core_dir/$program" "$app/Contents/MacOS/$program"
+  done
+  for program in watsagent-axi wasync-axi; do
+    install -m 755 "$axi_dir/$program" "$app/Contents/MacOS/$program"
+  done
   codesign --force --options runtime --timestamp \
     --keychain "$WASYNC_SIGNING_KEYCHAIN" \
     --sign "$WASYNC_CODESIGN_IDENTITY" "$app"

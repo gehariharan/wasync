@@ -45,7 +45,7 @@ func TestSetupOpenCodeConfigResolutionAndDoctor(t *testing.T) {
 				filepath.Join(synthetic, ".config", "opencode", "plugins", "other.js"),
 				filepath.Join(xdg, "opencode", "plugins", "other.js"),
 				filepath.Join(project, ".opencode", "skills", "other", "SKILL.md"),
-				filepath.Join(configDir, "skills", "wasync-axi", "notes.md"),
+				filepath.Join(configDir, "skills", "watsagent-axi", "notes.md"),
 			}
 			for _, path := range neighbors {
 				writeFile(t, path, "unrelated file\n")
@@ -69,10 +69,10 @@ func TestSetupOpenCodeConfigResolutionAndDoctor(t *testing.T) {
 			}
 			before := snapshot()
 			for _, what := range []string{"hooks", "skill"} {
-				path := filepath.Join(configDir, "plugins", "wasync-axi.js")
+				path := filepath.Join(configDir, "plugins", "watsagent-axi.js")
 				content := agentsetup.OpenCodePlugin(harnessBin)
 				if what == "skill" {
-					path = filepath.Join(configDir, "skills", "wasync-axi", "SKILL.md")
+					path = filepath.Join(configDir, "skills", "watsagent-axi", "SKILL.md")
 					content = skills.WasyncAXI
 				}
 				args := append([]string{what}, flags...)
@@ -149,7 +149,7 @@ func TestSetupOpenCodeUsesNativeGlobalAndProjectPaths(t *testing.T) {
 			relative = ".opencode"
 			args = append(args, "--dir", root)
 		}
-		plugin := filepath.Join(root, relative, "plugins", "wasync-axi.js")
+		plugin := filepath.Join(root, relative, "plugins", "watsagent-axi.js")
 		r, code := setupJSONRun(t, h, append(args, "--dry-run")...)
 		if code != ExitOK || r.Written != 0 || len(r.Changes) != 1 {
 			t.Fatalf("dry run: %d %+v", code, r)
@@ -187,7 +187,7 @@ func TestSetupPlansOpenCodeBeforeWritingAnyAgent(t *testing.T) {
 	if code != ExitError {
 		t.Fatalf("%d %s", code, out)
 	}
-	plugin := filepath.Join(root, ".config", "opencode", "plugins", "wasync-axi.js")
+	plugin := filepath.Join(root, ".config", "opencode", "plugins", "watsagent-axi.js")
 	if _, err := os.Stat(plugin); !os.IsNotExist(err) {
 		t.Fatal("partial plugin install", err)
 	}

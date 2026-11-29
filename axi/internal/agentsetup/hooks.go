@@ -7,27 +7,32 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
+	"github.com/gehariharan/wasync/axi/internal/brand"
 	"github.com/gehariharan/wasync/axi/internal/contract"
 )
 
-// The managed session-start hook runs `wasync-axi --brief`, the compact
-// home view, and the managed session-end hook runs `wasync-axi
+// The managed session-start hook runs `watsagent-axi --brief`, the compact
+// home view, and the managed session-end hook runs `watsagent-axi
 // session-end`, which records command names and counts; both have a timeout.
-// A hook entry is wasync-axi's when its command runs a binary named
-// wasync-axi (or its old name, LegacyName) with HookFlag (start) or EndWord
-// (end), wherever that binary lives, so setup can repair the path after a
-// reinstall and moves old-name hooks to the new name.
+// A hook entry is watsagent-axi's when its command runs a binary named
+// watsagent-axi (or one of its older names, LegacyNames) with HookFlag (start)
+// or EndWord (end), wherever that binary lives, so setup can repair the path
+// after a reinstall and moves old-name hooks to the new name.
 const (
-	BinaryName  = "wasync-axi"
-	LegacyName  = "whatsapp-axi"
+	BinaryName  = brand.AxiCommand
 	HookFlag    = "--brief"
 	EndWord     = "session-end"
 	HookTimeout = 10 // seconds
-	SkillName   = "wasync-axi"
+	SkillName   = brand.AxiCommand
 )
+
+// LegacyNames are the older names of BinaryName, newest first. Hooks, skills
+// and plugins installed under them are moved to the new name.
+var LegacyNames = brand.LegacyAxiCommands
 
 // hookKind is one managed hook event: its key in the agent's settings and
 // the argument that marks a command as wasync-axi's.
@@ -52,7 +57,7 @@ type Agent struct {
 var Agents = []Agent{
 	{Name: "claude", Label: "Claude Code", Dir: ".claude", HookFile: "settings.json"},
 	{Name: "codex", Label: "Codex", Dir: ".codex", HookFile: "hooks.json"},
-	{Name: "opencode", Label: "OpenCode", Dir: ".config/opencode", HookFile: "plugins/wasync-axi.js"},
+	{Name: "opencode", Label: "OpenCode", Dir: ".config/opencode", HookFile: "plugins/" + BinaryName + ".js"},
 }
 
 // AgentsAt distinguishes OpenCode's global config from project-local config.
@@ -195,9 +200,9 @@ func shellQuote(s string) string {
 	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
 }
 
-// IsManagedCommand reports whether a hook command runs wasync-axi's
-// session-start view: its program is named wasync-axi or whatsapp-axi (any
-// directory, optional .exe) and its arguments include HookFlag. The session-end hook is
+// IsManagedCommand reports whether a hook command runs watsagent-axi's
+// session-start view: its program is named watsagent-axi or one of
+// LegacyNames (any directory, optional .exe) and its arguments include HookFlag. The session-end hook is
 // recognized the same way by EndWord.
 func IsManagedCommand(cmd string) bool { return isManagedCommand(startKind, cmd) }
 
@@ -210,7 +215,7 @@ func isManagedCommand(kind hookKind, cmd string) bool {
 	if strings.EqualFold(filepath.Ext(base), ".exe") {
 		base = base[:len(base)-4]
 	}
-	if base != BinaryName && base != LegacyName {
+	if base != BinaryName && !slices.Contains(LegacyNames, base) {
 		return false
 	}
 	for _, f := range strings.Fields(rest) {
@@ -388,7 +393,7 @@ func installHook(path string, src []byte, command string, kind hookKind) ([]byte
 			return e.replace(t.managed[0].entry, desiredEntry(command))
 		}
 	}
-	return nil, shapeErr(path, "it holds too many wasync-axi hooks")
+	return nil, shapeErr(path, "it holds too many watsagent-axi hooks")
 }
 
 // uninstallHook returns src without any managed hook.
@@ -403,7 +408,7 @@ func uninstallHook(path string, src []byte, kind hookKind) ([]byte, error) {
 		}
 		src = removeHook(src, t, t.managed[0], kind)
 	}
-	return nil, shapeErr(path, "it holds too many wasync-axi hooks")
+	return nil, shapeErr(path, "it holds too many watsagent-axi hooks")
 }
 
 // PlanHook plans installing (or, with remove, removing) the managed
@@ -521,12 +526,12 @@ func invalidJSON(path string, src []byte) error {
 		where = " (line " + strconv.Itoa(line) + ", column " + strconv.Itoa(col) + ": " + se.Error() + ")"
 	}
 	return &contract.Error{Code: CodeConfigInvalid, Message: path + " is not valid JSON" + where,
-		Help: "fix the JSON by hand (comments and trailing commas are not allowed) or move the file away, then rerun; wasync-axi never rewrites a file it cannot parse"}
+		Help: "fix the JSON by hand (comments and trailing commas are not allowed) or move the file away, then rerun; watsagent-axi never rewrites a file it cannot parse"}
 }
 
 func shapeErr(path, why string) error {
 	return &contract.Error{Code: CodeConfigInvalid, Message: path + " cannot be edited safely: " + why,
-		Help: "fix the file by hand or move it away, then rerun; wasync-axi never rewrites settings it does not understand"}
+		Help: "fix the file by hand or move it away, then rerun; watsagent-axi never rewrites settings it does not understand"}
 }
 
 func lineCol(src []byte, offset int) (int, int) {

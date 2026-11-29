@@ -12,13 +12,14 @@ import (
 	"strings"
 	"time"
 
+	"github.com/gehariharan/wasync/axi/internal/brand"
 	"github.com/gehariharan/wasync/axi/internal/config"
 	"github.com/gehariharan/wasync/axi/internal/contract"
 	"github.com/gehariharan/wasync/axi/internal/installhint"
 )
 
-// InstallHelp tells a human how to install wasync.
-var InstallHelp = "install wasync (" + installhint.InstallCore() + ") or set " + config.EnvBin + " to its path"
+// InstallHelp tells a human how to install the core.
+var InstallHelp = "install " + brand.DisplayName + " (" + installhint.InstallCore() + ") or set " + config.EnvBin + " to its path"
 
 // QueryRoute maps one read-only /api/v1 path pattern to a `wasync query`
 // command. Patterns use {name} for one path segment, like wasync's router.
@@ -164,20 +165,22 @@ func QueryArgs(dataDir, path string, query url.Values) ([]string, error) {
 	return args, nil
 }
 
-// ResolveBin finds wasync: bin when set, otherwise `wasync` on PATH.
+// ResolveBin finds the core: bin when set, otherwise `watsagent` on PATH, or
+// the older `wasync` when only that is installed.
 func ResolveBin(bin string) (string, error) {
 	if bin != "" {
 		info, err := os.Stat(bin)
 		if err != nil || info.IsDir() {
-			return "", contract.Errorf(contract.CodeWasyncNotFound, InstallHelp, "%s=%s does not point at a wasync binary", config.EnvBin, bin)
+			return "", contract.Errorf(contract.CodeWasyncNotFound, InstallHelp, "%s=%s does not point at a %s binary", config.EnvBin, bin, brand.Command)
 		}
 		return bin, nil
 	}
-	p, err := exec.LookPath("wasync")
-	if err != nil {
-		return "", contract.Errorf(contract.CodeWasyncNotFound, InstallHelp, "wasync is not on PATH")
+	for _, name := range []string{brand.Command, brand.LegacyCommand} {
+		if p, err := exec.LookPath(name); err == nil {
+			return p, nil
+		}
 	}
-	return p, nil
+	return "", contract.Errorf(contract.CodeWasyncNotFound, InstallHelp, "%s is not on PATH", brand.Command)
 }
 
 // QueryConfig configures the subprocess transport.

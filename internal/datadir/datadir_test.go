@@ -24,19 +24,19 @@ func TestStandardPerOperatingSystem(t *testing.T) {
 		want                     Location
 	}{
 		{"macOS keeps Application Support and moves the old folder", "darwin", "standalone", map[string]string{"HOME": home},
-			Location{Dir: filepath.Join(home, "Library", "Application Support", Name), Legacy: filepath.Join(home, "Library", "Application Support", LegacyName)}},
+			Location{Dir: filepath.Join(home, "Library", "Application Support", "watsagent"), Legacy: filepath.Join(home, "Library", "Application Support", "wasync")}},
 		{"Windows uses local app data and moves the old local and roaming folders", "windows", "standalone", map[string]string{"LOCALAPPDATA": local, "APPDATA": roaming},
-			Location{Dir: filepath.Join(local, Name), Legacy: filepath.Join(local, LegacyName), Legacy2: filepath.Join(roaming, LegacyName), KeepIn: local}},
+			Location{Dir: filepath.Join(local, "watsagent"), Legacy: filepath.Join(local, "wasync"), Legacy2: filepath.Join(roaming, "wasync"), KeepIn: local}},
 		{"Windows Store keeps its profile folder and moves the old one", "windows", "msix", map[string]string{"USERPROFILE": profile, "LOCALAPPDATA": local, "APPDATA": roaming},
-			Location{Dir: filepath.Join(profile, "."+Name), Legacy: filepath.Join(profile, "."+LegacyName)}},
+			Location{Dir: filepath.Join(profile, ".watsagent"), Legacy: filepath.Join(profile, ".wasync")}},
 		{"Linux uses the XDG data folder and moves the old data and config folders", "linux", "standalone", map[string]string{"HOME": home},
-			Location{Dir: filepath.Join(home, ".local", "share", Name), Legacy: filepath.Join(home, ".local", "share", LegacyName), Legacy2: filepath.Join(home, ".config", LegacyName)}},
+			Location{Dir: filepath.Join(home, ".local", "share", "watsagent"), Legacy: filepath.Join(home, ".local", "share", "wasync"), Legacy2: filepath.Join(home, ".config", "wasync")}},
 		{"Linux follows XDG variables", "linux", "standalone", map[string]string{"HOME": home, "XDG_DATA_HOME": xdgData, "XDG_CONFIG_HOME": xdgConfig},
-			Location{Dir: filepath.Join(xdgData, Name), Legacy: filepath.Join(xdgData, LegacyName), Legacy2: filepath.Join(xdgConfig, LegacyName)}},
+			Location{Dir: filepath.Join(xdgData, "watsagent"), Legacy: filepath.Join(xdgData, "wasync"), Legacy2: filepath.Join(xdgConfig, "wasync")}},
 		{"Linux ignores relative XDG variables", "linux", "standalone", map[string]string{"HOME": home, "XDG_DATA_HOME": "data", "XDG_CONFIG_HOME": "config"},
-			Location{Dir: filepath.Join(home, ".local", "share", Name), Legacy: filepath.Join(home, ".local", "share", LegacyName)}},
+			Location{Dir: filepath.Join(home, ".local", "share", "watsagent"), Legacy: filepath.Join(home, ".local", "share", "wasync")}},
 		{"one XDG folder for both still moves the old data folder", "linux", "standalone", map[string]string{"HOME": home, "XDG_DATA_HOME": xdgData, "XDG_CONFIG_HOME": xdgData},
-			Location{Dir: filepath.Join(xdgData, Name), Legacy: filepath.Join(xdgData, LegacyName)}},
+			Location{Dir: filepath.Join(xdgData, "watsagent"), Legacy: filepath.Join(xdgData, "wasync")}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			got, err := Standard(tc.goos, tc.distribution, env(tc.vars))
