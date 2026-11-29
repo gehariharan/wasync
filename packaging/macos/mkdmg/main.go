@@ -38,7 +38,7 @@ func main() {
 		os.Exit(1)
 	}
 	err := dmg.Build(dmg.Options{
-		VolumeName:             "wasync",
+		VolumeName:             "Watsagent",
 		OutputPath:             *out,
 		Files:                  map[string]string{"wasync.app": *app},
 		AddApplicationsSymlink: true,
