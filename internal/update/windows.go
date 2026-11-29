@@ -64,7 +64,7 @@ func (w Windows) Probe(ctx context.Context, ch *Channel) {
 	}
 	status, subject, err := w.signature(ctx, ch.Target)
 	if err != nil {
-		ch.OneClick, ch.Note = false, "wasync could not read its own signature, so it cannot check an update. Download the new Setup from "+releasePage+"."
+		ch.OneClick, ch.Note = false, "Watsagent could not read its own signature, so it cannot check an update. Download the new Setup from "+releasePage+"."
 		return
 	}
 	switch {
@@ -72,7 +72,7 @@ func (w Windows) Probe(ctx context.Context, ch *Channel) {
 	case status == "Valid" && subject != "":
 		ch.Signer = subject
 	default:
-		ch.OneClick, ch.Note = false, "Windows cannot check wasync's own signature ("+status+"), so wasync cannot check an update. Download the new Setup from "+releasePage+"."
+		ch.OneClick, ch.Note = false, "Windows cannot check Watsagent's own signature ("+status+"), so Watsagent cannot check an update. Download the new Setup from "+releasePage+"."
 	}
 }
 
@@ -86,7 +86,7 @@ func (w Windows) checkSigner(ctx context.Context, path, signer string) error {
 		return fmt.Errorf("could not read the update's signature: %w", err)
 	}
 	if status != "Valid" || subject != signer {
-		return fmt.Errorf("the update is not signed by wasync's publisher (%s, %q), so it was not installed", status, subject)
+		return fmt.Errorf("the update is not signed by Watsagent's publisher (%s, %q), so it was not installed", status, subject)
 	}
 	return nil
 }

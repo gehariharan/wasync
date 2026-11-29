@@ -5,6 +5,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"github.com/gehariharan/wasync/internal/brand"
 
 	"github.com/gehariharan/wasync/internal/config"
 	"github.com/gehariharan/wasync/internal/storage"
@@ -25,7 +26,7 @@ func (a *App) runReact(ctx context.Context, cfg config.Config, args []string) er
 		return err
 	}
 	if fs.NArg() != 0 {
-		return fmt.Errorf("usage: wasync react --chat CHAT_ID --message-id MESSAGE_ID (--emoji EMOJI|--remove)")
+		return fmt.Errorf("usage: " + brand.Command + " react --chat CHAT_ID --message-id MESSAGE_ID (--emoji EMOJI|--remove)")
 	}
 	if err := req.Validate(); err != nil {
 		return err

@@ -193,7 +193,7 @@ func TestAgentGrantAndRevokeWaitForThePerson(t *testing.T) {
 	if _, statErr := os.Stat(filepath.Join(dir, agentauth.FileName)); !os.IsNotExist(statErr) {
 		t.Fatal("registry written without the person")
 	}
-	if len(stub.asked) != 1 || !strings.Contains(stub.asked[0], `"axi"`) || !strings.Contains(stub.asked[0], "every chat you sync in wasync") || !strings.Contains(stub.asked[0], "720h") {
+	if len(stub.asked) != 1 || !strings.Contains(stub.asked[0], `"axi"`) || !strings.Contains(stub.asked[0], "every chat you sync in Watsagent") || !strings.Contains(stub.asked[0], "720h") {
 		t.Fatalf("prompt: %q", stub.asked)
 	}
 

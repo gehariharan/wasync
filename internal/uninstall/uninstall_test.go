@@ -74,7 +74,7 @@ func TestStartWritesAPrivateRequestOutsideTheDataDirectoryAndMarksTheRemoval(t *
 		t.Fatal(err)
 	}
 	if !Pending(dir) {
-		t.Fatal("the wasync app must see that wasync is stopping to be removed")
+		t.Fatal("the Watsagent app must see that Watsagent is stopping to be removed")
 	}
 	if len(got.args) != 2 || got.args[0] != ApplyCommand {
 		t.Fatalf("helper started as %q", got.args)
@@ -262,7 +262,7 @@ func TestKeepingTheDataRemovesTheLoginItemsAndMovesTheAppToTheBin(t *testing.T) 
 		t.Fatalf("both login items must go: app %d, legacy %d", w.app.removed, w.legacy.removed)
 	}
 	if len(w.waited) != 1 || w.waited[0] != 4242 {
-		t.Fatalf("the helper must wait for the wasync app to quit: %v", w.waited)
+		t.Fatalf("the helper must wait for the Watsagent app to quit: %v", w.waited)
 	}
 	if len(w.trashed) != 1 || w.trashed[0] != app {
 		t.Fatalf("trashed %v, want the app", w.trashed)
@@ -371,12 +371,12 @@ func TestNothingIsRemovedWhileWasyncOrTheAppStillRuns(t *testing.T) {
 		stuck func(w *world)
 		why   string
 	}{
-		{"wasync does not stop", func(w *world) {
+		{"Watsagent does not stop", func(w *world) {
 			w.sys.WaitOwner = func(context.Context, string) (func(), error) { return nil, context.DeadlineExceeded }
-		}, "wasync did not stop"},
+		}, "Watsagent did not stop"},
 		{"the app does not quit", func(w *world) {
 			w.sys.WaitExit = func(context.Context, int) error { return context.DeadlineExceeded }
-		}, "The wasync app (process 7) did not quit"},
+		}, "The Watsagent app (process 7) did not quit"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			w := newWorld(t)
@@ -388,13 +388,13 @@ func TestNothingIsRemovedWhileWasyncOrTheAppStillRuns(t *testing.T) {
 				t.Fatal("a removal that was given up must be reported")
 			}
 			if _, err := os.Stat(dir); err != nil {
-				t.Fatalf("data a running wasync may use must not be deleted: %v", err)
+				t.Fatalf("data a running Watsagent may use must not be deleted: %v", err)
 			}
 			if w.app.removed+w.legacy.removed != 0 || len(w.forgot) != 0 || len(w.trashed) != 0 || len(w.launched) != 0 || len(w.ran) != 0 {
 				t.Fatalf("nothing may change: items %d/%d, keys %v, trashed %v, launched %v, ran %v", w.app.removed, w.legacy.removed, w.forgot, w.trashed, w.launched, w.ran)
 			}
 			if Pending(dir) {
-				t.Fatal("the marker must be cleared, so the app and a later wasync start normally")
+				t.Fatal("the marker must be cleared, so the app and a later Watsagent start normally")
 			}
 			logged, _ := os.ReadFile(LogPath(dir))
 			if !strings.Contains(string(logged), tc.why) || !strings.Contains(string(logged), "Nothing was removed") {
@@ -522,7 +522,7 @@ func TestThePackagesWasyncAxiIsRemovedWithTheSystemsOwnPasswordDialog(t *testing
 				return
 			}
 			script := adminArgs[len(adminArgs)-2]
-			for _, want := range []string{"rm -f " + axiCommand, "[ ! -L " + axiCommand + " ]", "pkgutil --forget " + axiReceipt} {
+			for _, want := range []string{"rm -f /usr/local/bin/wasync-axi", "[ ! -L /usr/local/bin/wasync-axi ]", "rm -f /usr/local/bin/watsagent-axi", "[ ! -L /usr/local/bin/watsagent-axi ]", "pkgutil --forget " + axiReceipt} {
 				if !strings.Contains(script, want) {
 					t.Errorf("script lacks %q:\n%s", want, script)
 				}
@@ -544,15 +544,15 @@ func TestEachInstallIsRemovedTheWayItWasInstalled(t *testing.T) {
 		note   string
 	}{
 		{update.Channel{Kind: update.KindMacApp, OneClick: true, Target: "/Applications/wasync.app"}, "/Applications/wasync.app/Contents/MacOS/wasync", "darwin", KindMacApp, "/Applications/wasync.app", ""},
-		{update.Channel{Kind: update.KindMacApp}, "/Applications/wasync.app/Contents/MacOS/wasync", "darwin", KindManual, "", "Drag wasync from there to the Bin"},
+		{update.Channel{Kind: update.KindMacApp}, "/Applications/wasync.app/Contents/MacOS/wasync", "darwin", KindManual, "", "Drag the Watsagent app (wasync.app) from there to the Bin"},
 		{update.Channel{Kind: update.KindMacApp}, "/private/var/folders/x/AppTranslocation/1/d/wasync.app/Contents/MacOS/wasync", "darwin", KindManual, "", "temporary copy"},
 		{update.Channel{Kind: update.KindWindowsSetup, OneClick: true, Target: filepath.Join("C:", "wasync", "wasync.exe")}, filepath.Join("C:", "wasync", "wasync.exe"), "windows", KindWindowsSetup, filepath.Join("C:", "wasync", "unins000.exe"), ""},
-		{update.Channel{Kind: update.KindHomebrew}, "/opt/homebrew/Caskroom/wasync/1/wasync.app/Contents/MacOS/wasync", "darwin", KindManual, "", "brew uninstall --cask gehariharan/tap/wasync"},
-		{update.Channel{Kind: update.KindHomebrew}, "/home/linuxbrew/.linuxbrew/bin/wasync", "linux", KindManual, "", "brew uninstall gehariharan/tap/wasync-axi gehariharan/tap/wasync"},
-		{update.Channel{Kind: update.KindLinux}, "/home/a/.local/bin/wasync", "linux", KindManual, "", "install.sh"},
+		{update.Channel{Kind: update.KindHomebrew}, "/opt/homebrew/Caskroom/wasync/1/wasync.app/Contents/MacOS/wasync", "darwin", KindManual, "", "brew uninstall --cask gehariharan/tap/watsagent"},
+		{update.Channel{Kind: update.KindHomebrew}, "/home/linuxbrew/.linuxbrew/bin/wasync", "linux", KindManual, "", "brew uninstall gehariharan/tap/watsagent-axi; brew uninstall gehariharan/tap/wasync; brew uninstall gehariharan/tap/watsagent"},
+		{update.Channel{Kind: update.KindLinux}, "/home/a/.local/bin/wasync", "linux", KindManual, "", "Delete watsagent, watsagent-axi, wasync and wasync-axi"},
 		{update.Channel{Kind: update.KindStore}, `C:\Program Files\WindowsApps\wasync.exe`, "windows", KindManual, "", "Microsoft Store"},
 		{update.Channel{Kind: update.KindWindowsZIP}, `C:\tools\wasync\wasync.exe`, "windows", KindManual, "", "ZIP"},
-		{update.Channel{Kind: update.KindMacCommand}, "/usr/local/bin/wasync", "darwin", KindManual, "", "macOS package"},
+		{update.Channel{Kind: update.KindMacCommand}, "/usr/local/bin/wasync", "darwin", KindManual, "", "sudo rm -f /usr/local/bin/watsagent /usr/local/bin/watsagent-axi /usr/local/bin/wasync"},
 		{update.Channel{Kind: update.KindDevelopment}, "/src/wasync", "darwin", KindManual, "", "development build"},
 	} {
 		h := handoffFor(tc.ch, tc.exe, tc.goos)

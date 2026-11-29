@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Maintainer tool: build the native wasync and wasync-axi binaries, the archive,
-# and on macOS the installer and the wasync app's disk image. Every program
-# carries the same VERSION. The macOS installer always installs both tools, and
-# the app always carries wasync-axi, unused until an agent is connected.
+# Maintainer tool: build the native watsagent and watsagent-axi binaries, their
+# older names wasync and wasync-axi, the archive, and on macOS the installer and
+# the app's disk image. Every program carries the same VERSION. The macOS
+# installer always installs both tools, and the app always carries watsagent-axi,
+# unused until an agent is connected.
 set -euo pipefail
 
 version="${1:-}"
@@ -32,38 +33,47 @@ if [[ "$platform" == darwin ]]; then
     exit 1
   fi
 fi
-CGO_ENABLED=1 GOOS="$platform" GOARCH="$architecture" go build -trimpath -tags sqlite_fts5 \
-  -ldflags "-s -w -X github.com/gehariharan/wasync/internal/buildinfo.Version=$version -X github.com/gehariharan/wasync/internal/buildinfo.Commit=$commit -X github.com/gehariharan/wasync/internal/buildinfo.BuiltAt=$built_at" \
-  -o "$stage/wasync" ./cmd/wasync
+for command in watsagent wasync; do
+  CGO_ENABLED=1 GOOS="$platform" GOARCH="$architecture" go build -trimpath -tags sqlite_fts5 \
+    -ldflags "-s -w -X github.com/gehariharan/wasync/internal/buildinfo.Version=$version -X github.com/gehariharan/wasync/internal/buildinfo.Commit=$commit -X github.com/gehariharan/wasync/internal/buildinfo.BuiltAt=$built_at" \
+    -o "$stage/$command" "./cmd/$command"
+done
 axi_buildinfo=github.com/gehariharan/wasync/axi/internal/buildinfo
-(cd axi && CGO_ENABLED=0 GOOS="$platform" GOARCH="$architecture" go build -trimpath \
-  -ldflags "-s -w -X $axi_buildinfo.Version=$version -X $axi_buildinfo.Commit=$commit -X $axi_buildinfo.Date=$built_at" \
-  -o "$stage/wasync-axi" ./cmd/wasync-axi)
+for command in watsagent-axi wasync-axi; do
+  (cd axi && CGO_ENABLED=0 GOOS="$platform" GOARCH="$architecture" go build -trimpath \
+    -ldflags "-s -w -X $axi_buildinfo.Version=$version -X $axi_buildinfo.Commit=$commit -X $axi_buildinfo.Date=$built_at" \
+    -o "$stage/$command" "./cmd/$command")
+done
 if [[ "$platform" == darwin ]]; then
-  if [[ -n "${WASYNC_CODESIGN_IDENTITY:-}" ]]; then
-    codesign --force --options runtime --timestamp --identifier com.gehariharan.wasynctuicli --sign "$WASYNC_CODESIGN_IDENTITY" "$stage/wasync"
-    codesign --force --options runtime --timestamp --identifier com.gehariharan.wasynctuicli.axi --sign "$WASYNC_CODESIGN_IDENTITY" "$stage/wasync-axi"
-  else
-    codesign --force --sign - "$stage/wasync"
-    codesign --force --sign - "$stage/wasync-axi"
-  fi
+  for command in watsagent wasync watsagent-axi wasync-axi; do
+    identifier=com.gehariharan.wasynctuicli
+    if [[ "$command" == *-axi ]]; then identifier=com.gehariharan.wasynctuicli.axi; fi
+    if [[ -n "${WASYNC_CODESIGN_IDENTITY:-}" ]]; then
+      codesign --force --options runtime --timestamp --identifier "$identifier" --sign "$WASYNC_CODESIGN_IDENTITY" "$stage/$command"
+    else
+      codesign --force --sign - "$stage/$command"
+    fi
+  done
 fi
+"$stage/watsagent" version
 "$stage/wasync" version
-if [[ "$("$stage/wasync-axi" --version)" != "$version" ]]; then
-  echo "wasync-axi does not report version $version; both tools must ship from one release." >&2
-  exit 1
-fi
+for command in watsagent-axi wasync-axi; do
+  if [[ "$("$stage/$command" --version)" != "$version" ]]; then
+    echo "$command does not report version $version; every tool must ship from one release." >&2
+    exit 1
+  fi
+done
 cp README.md "$stage/README.md"
 cp LICENSE "$stage/LICENSE"
 python3 scripts/collect-licenses.py "$stage/THIRD_PARTY_LICENSES"
 name="wasync_${version}_${platform}_${architecture}"
 if [[ "$platform" == darwin ]]; then
-  # The signing step and the Homebrew cask expect wasync alone in the Mac archive.
-  tar -czf "$out/$name.tar.gz" -C "$stage" wasync README.md LICENSE THIRD_PARTY_LICENSES
+  # The signing step and the Homebrew cask expect watsagent and wasync alone in the Mac archive.
+  tar -czf "$out/$name.tar.gz" -C "$stage" watsagent wasync README.md LICENSE THIRD_PARTY_LICENSES
 else
   # Linux: install.sh installs both tools; extracting installs nothing.
   install -m 755 packaging/linux/install.sh "$stage/install.sh"
-  tar -czf "$out/$name.tar.gz" -C "$stage" wasync wasync-axi install.sh README.md LICENSE THIRD_PARTY_LICENSES
+  tar -czf "$out/$name.tar.gz" -C "$stage" watsagent watsagent-axi wasync wasync-axi install.sh README.md LICENSE THIRD_PARTY_LICENSES
 fi
 
 if [[ "$platform" == darwin ]]; then
@@ -73,7 +83,9 @@ if [[ "$platform" == darwin ]]; then
     "$stage/axi-payload/usr/local/bin" "$stage/axi-hooks" "$stage/components"
   cp -R "$stage/THIRD_PARTY_LICENSES" "$stage/payload/usr/local/share/wasync/"
   cp LICENSE "$stage/payload/usr/local/share/wasync/LICENSE"
+  install -m 755 "$stage/watsagent" "$stage/payload/usr/local/bin/watsagent"
   install -m 755 "$stage/wasync" "$stage/payload/usr/local/bin/wasync"
+  install -m 755 "$stage/watsagent-axi" "$stage/axi-payload/usr/local/bin/watsagent-axi"
   install -m 755 "$stage/wasync-axi" "$stage/axi-payload/usr/local/bin/wasync-axi"
   install -m 755 packaging/macos/scripts/axi-preinstall "$stage/axi-hooks/preinstall"
   install -m 755 packaging/macos/scripts/axi-postinstall "$stage/axi-hooks/postinstall"
@@ -83,18 +95,20 @@ if [[ "$platform" == darwin ]]; then
 #!/bin/sh
 set -eu
 if [ "\$(uname -m)" != "$expected_cpu" ]; then
-  echo "Download the wasync installer matching this Mac's CPU ($expected_cpu required)." >&2
+  echo "Download the Watsagent installer matching this Mac's CPU ($expected_cpu required)." >&2
   exit 1
 fi
 major="\$(sw_vers -productVersion | cut -d. -f1)"
 if [ "\$major" -lt 15 ]; then
-  echo "This wasync package requires macOS 15 or later." >&2
+  echo "This Watsagent package requires macOS 15 or later." >&2
   exit 1
 fi
-if [ -L /usr/local/bin/wasync ]; then
-  echo "A symlink already owns /usr/local/bin/wasync. Uninstall that installation before using this package." >&2
-  exit 1
-fi
+for command in watsagent wasync; do
+  if [ -L "/usr/local/bin/\$command" ]; then
+    echo "A symlink already owns /usr/local/bin/\$command. Uninstall that installation before using this package." >&2
+    exit 1
+  fi
+done
 HOOK
   chmod 755 "$stage/hooks/preinstall"
   component_args=(--install-location / --ownership recommended --version "${version%%-*}")
@@ -108,13 +122,13 @@ HOOK
   if [[ -n "${WASYNC_INSTALLER_IDENTITY:-}" ]]; then product_args+=(--sign "$WASYNC_INSTALLER_IDENTITY" --timestamp); fi
   productbuild "${product_args[@]}" "$out/$name.pkg"
   if [[ -n "${WASYNC_NOTARY_PROFILE:-}" ]]; then
-    bash scripts/notarize.sh "$WASYNC_NOTARY_PROFILE" "$stage/wasync" "$out/$name.pkg"
+    bash scripts/notarize.sh "$WASYNC_NOTARY_PROFILE" "$stage/watsagent" "$stage/wasync" "$out/$name.pkg"
   fi
 fi
 
 if [[ "$platform" == darwin ]]; then
-  # The wasync app (cmd/wasync-desktop): its window and menu-bar icon, with
-  # wasync and wasync-axi beside it, in a drag-to-Applications disk image.
+  # The app (cmd/wasync-desktop): its window and menu-bar icon, with watsagent,
+  # watsagent-axi and their older names beside it, in a drag-to-Applications disk image.
   CGO_ENABLED=1 GOOS="$platform" GOARCH="$architecture" go build -trimpath -tags sqlite_fts5 \
     -ldflags "-s -w -X github.com/gehariharan/wasync/internal/buildinfo.Version=$version -X github.com/gehariharan/wasync/internal/buildinfo.Commit=$commit -X github.com/gehariharan/wasync/internal/buildinfo.BuiltAt=$built_at" \
     -o "$stage/wasync-desktop" ./cmd/wasync-desktop
@@ -127,7 +141,7 @@ if [[ "$platform" == darwin ]]; then
   sed -e "s/@VERSION@/$version/" -e "s/@BUNDLE_VERSION@/$bundle_version/" packaging/macos/app/Info.plist > "$app/Contents/Info.plist"
   plutil -lint "$app/Contents/Info.plist" >/dev/null
   cp packaging/macos/app/wasync.icns "$app/Contents/Resources/wasync.icns"
-  install -m 755 "$stage/wasync-desktop" "$stage/wasync" "$stage/wasync-axi" "$app/Contents/MacOS/"
+  install -m 755 "$stage/wasync-desktop" "$stage/watsagent" "$stage/wasync" "$stage/watsagent-axi" "$stage/wasync-axi" "$app/Contents/MacOS/"
   bash scripts/sign-app-macos.sh "$app" "${WASYNC_CODESIGN_IDENTITY:-}"
   if [[ -n "${WASYNC_NOTARY_PROFILE:-}" ]]; then
     bash scripts/notarize.sh "$WASYNC_NOTARY_PROFILE" "$app"

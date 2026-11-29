@@ -9,7 +9,7 @@ import (
 )
 
 const (
-	openCodeMarkerPrefix = "// Managed by wasync-axi: OpenCode "
+	openCodeMarkerPrefix = "// Managed by " + BinaryName + ": OpenCode "
 	openCodeMarker       = openCodeMarkerPrefix + "ambient context v2\n"
 )
 
@@ -23,8 +23,8 @@ func OpenCodePlugin(executable string) []byte {
 	return []byte(openCodeMarker + `import { execFile } from "node:child_process";
 
 const binary = ` + string(binary) + `;
-const marker = "[wasync-axi ambient context]";
-const invocation = /(?:^|[\s"'\/\\;&|(])(?:wasync|whatsapp)-axi(?:\.exe)?["']?\s+([a-z][a-z-]*)/g;
+const marker = "[watsagent-axi ambient context]";
+const invocation = /(?:^|[\s"'\/\\;&|(])(?:watsagent|wasync|whatsapp)-axi(?:\.exe)?["']?\s+([a-z][a-z-]*)/g;
 
 export const WasyncAXI = async ({ directory }) => {
   const sessions = new Map();
@@ -34,7 +34,7 @@ export const WasyncAXI = async ({ directory }) => {
       cwd: directory, timeout: 10000, maxBuffer: 8192, windowsHide: true,
     }, (error, stdout) => {
       resolve(error
-        ? "wasync-axi: ambient context unavailable\nhelp: Run wasync-axi doctor"
+        ? "watsagent-axi: ambient context unavailable\nhelp: Run watsagent-axi doctor"
         : stdout.trim());
     });
   });
@@ -87,7 +87,7 @@ export const WasyncAXI = async ({ directory }) => {
 func openCodeFile(agent Agent, root string) (file, error) {
 	f, err := readFile(agent.HookPath(root))
 	if err == nil && f.Exists && !bytes.HasPrefix(f.Data, []byte(openCodeMarkerPrefix)) {
-		return f, &contract.Error{Code: CodeConfigInvalid, Message: f.Path + " exists but is not the managed wasync-axi plugin", Help: "move the file away, then rerun setup; wasync-axi only edits its own plugin"}
+		return f, &contract.Error{Code: CodeConfigInvalid, Message: f.Path + " exists but is not the managed watsagent-axi plugin", Help: "move the file away, then rerun setup; watsagent-axi only edits its own plugin"}
 	}
 	return f, err
 }
@@ -121,16 +121,21 @@ func InspectOpenCodeHook(agent Agent, root, executable string) HookStatus {
 	s.Exists, s.Installed = f.Exists, f.Exists
 	if f.Exists {
 		s.Current = bytes.Equal(f.Data, OpenCodePlugin(executable))
-		s.Command = "managed wasync-axi plugin"
+		s.Command = "managed watsagent-axi plugin"
 	}
 	return s
 }
 
-// PlanLegacyOpenCodeHook plans removing the OpenCode plugin from before the
-// rename (plugins/whatsapp-axi.js), when it is a plain file with its marker.
-func PlanLegacyOpenCodeHook(agent Agent, root string) Change {
-	path := filepath.Join(agent.configDir(root), "plugins", LegacyName+".js")
-	f, err := readFile(path)
-	ours := err == nil && f.Exists && f.Target == path && bytes.HasPrefix(f.Data, []byte("// Managed by "+LegacyName+": OpenCode "))
-	return legacyRemoval(agent, ItemHook, path, ours)
+// PlanLegacyOpenCodeHooks plans removing the OpenCode plugins from before
+// the renames (plugins/<old name>.js), each when it is a plain file with its
+// marker.
+func PlanLegacyOpenCodeHooks(agent Agent, root string) []Change {
+	var out []Change
+	for _, name := range LegacyNames {
+		path := filepath.Join(agent.configDir(root), "plugins", name+".js")
+		f, err := readFile(path)
+		ours := err == nil && f.Exists && f.Target == path && bytes.HasPrefix(f.Data, []byte("// Managed by "+name+": OpenCode "))
+		out = append(out, legacyRemoval(agent, ItemHook, path, ours))
+	}
+	return out
 }

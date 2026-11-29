@@ -18,7 +18,7 @@ import (
 
 // tuiRetirement is said when the terminal screen closes, so it is still on the
 // screen afterwards. The screen keeps working while the browser app takes over.
-const tuiRetirement = "The terminal screen is being retired. Chats, sent messages, agents and approvals now live in the browser: run `wasync web`. Setting up and syncing run without it too: `wasync serve`."
+const tuiRetirement = "The terminal screen is being retired. Chats, sent messages, agents and approvals now live in the browser: run `watsagent web`. Setting up and syncing run without it too: `watsagent serve`."
 
 func (a *App) tuiAction(offline bool) action {
 	return func(ctx context.Context, cfg config.Config, store *storage.Store, _ *slog.Logger) (result error) {
@@ -28,7 +28,7 @@ func (a *App) tuiAction(offline bool) action {
 			}
 		}()
 		if !a.Interactive {
-			return fmt.Errorf("the TUI requires an interactive terminal; use wasync help for scriptable commands")
+			return fmt.Errorf("the TUI requires an interactive terminal; use watsagent help for scriptable commands")
 		}
 		a.MediaDownload = nil
 		a.ownerClient = nil

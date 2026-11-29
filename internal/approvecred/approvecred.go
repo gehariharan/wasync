@@ -232,9 +232,9 @@ func removeFile(path string) {
 func readFailure(acct string, err error, owner bool) error {
 	switch {
 	case errors.Is(err, ErrForeignItem) && owner:
-		return fmt.Errorf("%w; delete the %q item in Keychain Access and start wasync again", err, acct)
+		return fmt.Errorf("%w; delete the %q item in Keychain Access and start Watsagent again", err, acct)
 	case errors.Is(err, ErrForeignItem):
-		return fmt.Errorf("%w: the wasync that owns this data directory is a different build from this one, so this one cannot read its approval credential without macOS asking for your password; use the wasync that came with the running app or service, or start this one instead", err)
+		return fmt.Errorf("%w: the Watsagent that owns this data directory is a different build from this one, so this one cannot read its approval credential without macOS asking for your password; use the Watsagent that came with the running app or service, or start this one instead", err)
 	case errors.Is(err, ErrLocked):
 		return fmt.Errorf("%w: unlock the login Keychain (Keychain Access) and try again", err)
 	}

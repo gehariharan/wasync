@@ -7,12 +7,12 @@ import (
 	"github.com/gehariharan/wasync/axi/internal/contract"
 )
 
-const reactUsage = "wasync-axi react REF (EMOJI | --remove) [--json]"
+const reactUsage = "watsagent-axi react REF (EMOJI | --remove) [--json]"
 
 var reactCommand = &command{
 	name:        "react",
 	usage:       reactUsage,
-	description: "React to the message REF with an emoji, or clear your reaction (running wasync, scope react, in a chat synced in wasync); sends once, never retries",
+	description: "React to the message REF with an emoji, or clear your reaction (running Watsagent, scope react, in a chat synced in Watsagent); sends once, never retries",
 	flags: []flagSpec{
 		{name: "--remove", description: "clear your reaction instead of setting one"},
 		jsonFlag,
@@ -20,7 +20,7 @@ var reactCommand = &command{
 	minArgs:  1,
 	maxArgs:  2,
 	argsName: "REF",
-	examples: []string{"wasync-axi react m1_... 👍", "wasync-axi react m1_... --remove"},
+	examples: []string{"watsagent-axi react m1_... 👍", "watsagent-axi react m1_... --remove"},
 	run:      (*App).runReact,
 }
 

@@ -53,7 +53,7 @@ func (a *App) runQueryJournal(ctx context.Context, cfg config.Config, command st
 		return queryErr(query.CodeInvalidArgument, err)
 	}
 	if fs.NArg() != 0 || !*jsonOutput {
-		return queryErr(query.CodeInvalidArgument, fmt.Errorf("unexpected arguments; use wasync query %s --help", command))
+		return queryErr(query.CodeInvalidArgument, fmt.Errorf("unexpected arguments; use watsagent query %s --help", command))
 	}
 	if command == "changes" && (limit < 1 || limit > query.MaxChangeLimit) {
 		return queryErr(query.CodeInvalidArgument, fmt.Errorf("--limit must be between 1 and %d", query.MaxChangeLimit))
@@ -80,7 +80,7 @@ func (a *App) runQueryJournal(ctx context.Context, cfg config.Config, command st
 		return fmt.Errorf("read archive account: %w", err)
 	}
 	if account == nil {
-		return queryErr(query.CodeNoAccount, fmt.Errorf("no account in the archive; start wasync and pair first"))
+		return queryErr(query.CodeNoAccount, fmt.Errorf("no account in the archive; start Watsagent and pair first"))
 	}
 	if command == "checkpoint" {
 		cp, err := query.ReadCheckpoint(ctx, store, account, consumer)

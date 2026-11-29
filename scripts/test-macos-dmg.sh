@@ -5,8 +5,10 @@
 #
 # Always: the image opens read-only and shows wasync.app beside a link to
 # Applications on the background picture; the app carries wasync-desktop,
-# wasync and wasync-axi at VERSION for this CPU, with a valid signature. With
-# SIGNED_AXI_BINARY, the app's wasync-axi must be byte-identical to it.
+# watsagent, wasync, watsagent-axi and wasync-axi at VERSION for this CPU, with
+# a valid signature. With SIGNED_AXI_BINARY (the signed standalone wasync-axi,
+# with watsagent-axi beside it), the app's AXI commands must be byte-identical
+# to them.
 #
 # On a disposable GitHub-hosted runner, or with WASYNC_TEST_APP_LAUNCH=1, it
 # also starts the app from the image as it starts at login (no window), with
@@ -49,20 +51,26 @@ plist="$app/Contents/Info.plist"
 [[ "$(plutil -extract CFBundleIdentifier raw "$plist")" == com.gehariharan.wasynctuicli ]] || fail "unexpected bundle identifier"
 [[ "$(plutil -extract CFBundleExecutable raw "$plist")" == wasync-desktop ]] || fail "unexpected main program"
 [[ "$(plutil -extract CFBundleShortVersionString raw "$plist")" == "$version" ]] || fail "the app is not version $version"
-for program in wasync-desktop wasync wasync-axi; do
+for program in wasync-desktop watsagent wasync watsagent-axi wasync-axi; do
   [[ -x "$app/Contents/MacOS/$program" ]] || fail "the app is missing $program"
   [[ "$(lipo -archs "$app/Contents/MacOS/$program")" == "$cpu" ]] || fail "$program is not built for $cpu"
 done
-"$app/Contents/MacOS/wasync-desktop" --version | grep -qF "wasync $version " || fail "wasync-desktop is not version $version"
-"$app/Contents/MacOS/wasync" version | grep -qF "wasync $version " || fail "the app's wasync is not version $version"
-[[ "$("$app/Contents/MacOS/wasync-axi" --version)" == "$version" ]] || fail "the app's wasync-axi is not version $version"
+"$app/Contents/MacOS/wasync-desktop" --version | grep -qF "watsagent $version " || fail "wasync-desktop is not version $version"
+for program in watsagent wasync; do
+  "$app/Contents/MacOS/$program" version 2>/dev/null | grep -qF "watsagent $version " || fail "the app's $program is not version $version"
+done
+for program in watsagent-axi wasync-axi; do
+  [[ "$("$app/Contents/MacOS/$program" --version 2>/dev/null)" == "$version" ]] || fail "the app's $program is not version $version"
+done
 codesign --verify --strict --deep "$app" || fail "the app's signature is not valid"
 [[ -f "$app/Contents/Resources/wasync.icns" ]] || fail "the app has no icon"
-pass "wasync.app carries wasync-desktop, wasync and wasync-axi at $version for $cpu, validly signed"
+pass "wasync.app carries wasync-desktop, watsagent, wasync, watsagent-axi and wasync-axi at $version for $cpu, validly signed"
 
 if [[ -n "$signed_axi" ]]; then
-  cmp "$signed_axi" "$app/Contents/MacOS/wasync-axi" || fail "the app's wasync-axi differs from the standalone signed one"
-  pass "the app's wasync-axi is byte-identical to the standalone one"
+  for program in watsagent-axi wasync-axi; do
+    cmp "$(dirname "$signed_axi")/$program" "$app/Contents/MacOS/$program" || fail "the app's $program differs from the standalone signed one"
+  done
+  pass "the app's watsagent-axi and wasync-axi are byte-identical to the standalone ones"
 fi
 
 if [[ ( "${GITHUB_ACTIONS:-}" == true && "${RUNNER_ENVIRONMENT:-}" == github-hosted ) || "${WASYNC_TEST_APP_LAUNCH:-}" == 1 ]]; then
@@ -87,7 +95,7 @@ if [[ ( "${GITHUB_ACTIONS:-}" == true && "${RUNNER_ENVIRONMENT:-}" == github-hos
   named=0
   for _ in $(seq 60); do
     status_code=0
-    status="$("$app/Contents/MacOS/wasync" --data-dir "$data" status 2>&1)" || status_code=$?
+    status="$("$app/Contents/MacOS/watsagent" --data-dir "$data" status 2>&1)" || status_code=$?
     if [[ "$status_code" == 0 ]] && grep -qF 'started by the wasync app' <<<"$status"; then named=1; break; fi
     kill -0 "$desktop_pid" 2>/dev/null || { cat "$data/desktop.log" >&2 2>/dev/null || true; fail "the app quit before wasync said the app started it"; }
     sleep 0.5

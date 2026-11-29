@@ -92,55 +92,63 @@ end
 work, version, checksum, commit = ARGV
 [:linux, :macos].each do |platform|
   Formula.platform = platform
-  {"wasync-axi.rb" => ["WasyncAxi", "axi", "wasync-axi", commit],
-   "no-commit.rb" => ["WasyncAxi", "axi", "wasync-axi", nil],
-   "combined/wasync-axi.rb" => ["WasyncAxi", "axi", "wasync-axi", commit],
-   "combined/wasync-formula.rb" => ["Wasync", ".", "wasync", commit]}.each do |file, (name, directory, binary, revision)|
+  {"watsagent-axi.rb" => ["WatsagentAxi", "axi", "watsagent-axi", commit],
+   "no-commit.rb" => ["WatsagentAxi", "axi", "watsagent-axi", nil],
+   "combined/watsagent-axi.rb" => ["WatsagentAxi", "axi", "watsagent-axi", commit],
+   "combined/watsagent-formula.rb" => ["Watsagent", ".", "watsagent", commit]}.each do |file, (name, directory, binary, revision)|
     Object.send(:remove_const, name) if Object.const_defined?(name)
     load File.join(work, file)
     klass = Object.const_get(name)
     metadata = klass.metadata
     expected_url = "https://api.github.com/repos/gehariharan/wasync/tarball/v#{version}"
     raise "wrong release metadata: #{file}" unless metadata.values_at(:url, :version, :sha256, :license) == [expected_url, version, checksum, "MIT"]
-    if binary == "wasync-axi"
+    raise "#{file} is deprecated" if metadata[:deprecate]
+    axi = binary == "watsagent-axi"
+    if axi
       raise "wrong livecheck configuration" unless metadata[:livecheck] == {url: "https://github.com/gehariharan/wasync", strategy: :github_latest}
     end
     expected_deps = [{"go" => :build}]
-    if binary == "wasync"
+    if !axi
       expected_deps.unshift(:linux)
     elsif platform == :linux
-      expected_deps << "gehariharan/tap/wasync"
+      expected_deps << "gehariharan/tap/watsagent"
     end
     raise "wrong #{platform} dependencies: #{klass.dependencies.inspect}" unless klass.dependencies == expected_deps
     formula = klass.new
     ENV["GOTOOLCHAIN"] = "local"
     formula.install
-    if binary == "wasync-axi"
+    if axi
       caveat = formula.caveats
       raise "Linux caveat recommends a Mac cask" if platform == :linux && caveat.include?("--cask")
-      raise "Mac caveat omitted signed cask" if platform == :macos && !caveat.include?("brew install --cask gehariharan/tap/wasync")
+      raise "Mac caveat omitted signed cask" if platform == :macos && !caveat.include?("brew install --cask gehariharan/tap/watsagent")
     end
-    prefix = "github.com/gehariharan/wasync/#{binary == 'wasync-axi' ? 'axi/' : ''}internal/buildinfo"
+    prefix = "github.com/gehariharan/wasync/#{axi ? 'axi/' : ''}internal/buildinfo"
     flags = ["-s", "-w", "-X", "#{prefix}.Version=#{version}"]
     flags += ["-X", "#{prefix}.Commit=#{revision}"] if revision
-    flags += ["-X", "#{prefix}.#{binary == 'wasync-axi' ? 'Date' : 'BuiltAt'}=2026-10-20T00:00:00Z"]
+    flags += ["-X", "#{prefix}.#{axi ? 'Date' : 'BuiltAt'}=2026-10-20T00:00:00Z"]
     raise "wrong build metadata: #{formula.ldflags.inspect}" unless formula.ldflags == flags
     args = ["go", "build", "-ldflags", flags.join(" ")]
-    args += ["-tags", "sqlite_fts5"] if binary == "wasync"
+    args += ["-tags", "sqlite_fts5"] unless axi
     args << "./cmd/#{binary}"
     raise "wrong build invocation: #{formula.commands.inspect}" unless formula.commands == [[directory, args]]
-    raise "wrong build environment" unless ENV["CGO_ENABLED"] == (binary == "wasync" ? "1" : "0") && ENV["GOWORK"] == "off" && ENV["GOTOOLCHAIN"] == "auto"
+    raise "wrong build environment" unless ENV["CGO_ENABLED"] == (axi ? "0" : "1") && ENV["GOWORK"] == "off" && ENV["GOTOOLCHAIN"] == "auto"
   end
 end
 
-# The old name, whatsapp-axi, builds nothing: it is deprecated, depends on
-# wasync-axi and links the old command to it.
-Object.send(:remove_const, "WhatsappAxi") if Object.const_defined?("WhatsappAxi")
-load File.join(work, "combined/whatsapp-axi.rb")
-legacy = WhatsappAxi
-raise "wrong old-name release metadata" unless legacy.metadata.values_at(:url, :version, :sha256, :license) == ["https://api.github.com/repos/gehariharan/wasync/tarball/v#{version}", version, checksum, "MIT"]
-raise "old name is not deprecated toward wasync-axi" unless legacy.metadata[:deprecate] && legacy.metadata[:deprecate][:because].include?("wasync-axi")
-raise "wrong old-name dependencies: #{legacy.dependencies.inspect}" unless legacy.dependencies == ["gehariharan/tap/wasync-axi"]
-formula = legacy.new
-formula.install
-raise "wrong old-name install: #{formula.commands.inspect}" unless formula.commands == [[:link, {Pathname("/brew/opt/wasync-axi/bin/wasync-axi") => "whatsapp-axi"}]]
+# The older names build nothing: each is deprecated toward its new name,
+# depends on it and links the old command to it.
+Formula.platform = :linux
+{"wasync-formula.rb" => ["Wasync", "watsagent", "wasync", [:linux]],
+ "wasync-axi.rb" => ["WasyncAxi", "watsagent-axi", "wasync-axi", []],
+ "whatsapp-axi.rb" => ["WhatsappAxi", "watsagent-axi", "whatsapp-axi", []]}.each do |file, (name, target, command, platform_deps)|
+  Object.send(:remove_const, name) if Object.const_defined?(name)
+  load File.join(work, "combined", file)
+  legacy = Object.const_get(name)
+  raise "wrong #{command} release metadata" unless legacy.metadata.values_at(:url, :version, :sha256, :license) == ["https://api.github.com/repos/gehariharan/wasync/tarball/v#{version}", version, checksum, "MIT"]
+  because = legacy.metadata.dig(:deprecate, :because).to_s
+  raise "#{command} is not deprecated toward #{target}" unless because.include?("brew install gehariharan/tap/#{target}")
+  raise "wrong #{command} dependencies: #{legacy.dependencies.inspect}" unless legacy.dependencies == platform_deps + ["gehariharan/tap/#{target}"]
+  formula = legacy.new
+  formula.install
+  raise "wrong #{command} install: #{formula.commands.inspect}" unless formula.commands == [[:link, {Pathname("/brew/opt/#{target}/bin/#{target}") => command}]]
+end

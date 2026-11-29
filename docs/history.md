@@ -1,13 +1,13 @@
 # History and capture
 
-This page explains what wasync stores, how it asks your phone for older messages, and the
-limits of both. In short: wasync keeps only the chats you turn on, captures new messages while
+This page explains what Watsagent stores, how it asks your phone for older messages, and the
+limits of both. In short: Watsagent keeps only the chats you turn on, captures new messages while
 it runs, and asks for older ones on a best-effort basis.
 
 ## What is captured
 
 Only explicitly enabled chats are archived. You choose them on the web app's chat picker
-(`wasync web`, then the ☑ icon), on the setup page, with `wasync chats enable`, or when you
+(`watsagent web`, then the ☑ icon), on the setup page, with `watsagent chats enable`, or when you
 approve an agent's request for a chat. The one exception is a send to an agent's approved-list
 number, which switches that number's chat on (see [The Sent page and log](agents.md#the-sent-page-and-log)). Disabling a chat takes effect at
 the database transaction boundary and retains existing records. Purge disables
@@ -43,20 +43,20 @@ discovered and named.
 
 ## Automatic historical download
 
-Whenever you enable a chat, wasync automatically queues its historical download.
+Whenever you enable a chat, Watsagent automatically queues its historical download.
 Chats already enabled when upgrading are queued on the next launch too.
 
-1. Keep the chat enabled and wasync running (`wasync serve`, the setup page or the terminal UI).
+1. Keep the chat enabled and Watsagent running (`watsagent serve`, the setup page or the terminal UI).
    Keep your phone connected to the internet so it can respond; opening WhatsApp may help it
    process the request.
 2. Received messages enter the archive automatically. A background worker checks the local
    queue every two seconds and asks the phone for the next 50 older messages while the
    returned cursor advances. It sends one request at a time, with a pause between pages.
-3. To retry after a timeout or failure, use `wasync sync --chat CHAT_ID --history`,
+3. To retry after a timeout or failure, use `watsagent sync --chat CHAT_ID --history`,
    `POST /api/chats/{id}/history`, or **h** in the [terminal UI](tui.md#history-in-the-terminal-ui).
    When you approve an agent's request with **full history sync**, the same request is queued.
 
-The request requires a genuine known message ID and timestamp. wasync uses its
+The request requires a genuine known message ID and timestamp. Watsagent uses its
 oldest local message, or a metadata-only cursor previously supplied by WhatsApp. For an empty
 chat with no known cursor, history waits for a known message. Once a new message is observed in
 that chat, historical requests start automatically. A single newly captured message is enough
@@ -85,19 +85,19 @@ restart. Reported upstream progress, even 100%, does not mean the archive is
 complete. Neither enabling nor reconnecting guarantees complete history or recovery of
 downtime messages. Do not re-pair simply to obtain history: replay is not guaranteed.
 
-The earliest versions of wasync counted the history WhatsApp delivered at pairing without
+The earliest versions of Watsagent counted the history WhatsApp delivered at pairing without
 storing it. That history was discarded and cannot be imported from those counters. The
 current capture path imports any history WhatsApp delivers again; it neither assumes nor
 promises that the phone will replay the old batch.
 
 The pinned library handles ordinary network reconnects and the special reconnect
 after pairing. Its ordinary retry delay is currently linear. A custom exponential
-supervisor remains future hardening work. Reconnects and periods when wasync was
+supervisor remains future hardening work. Reconnects and periods when Watsagent was
 stopped create uncertain account intervals; ending an interval means observation
 resumed, not that all missed messages were recovered. Decryption failures for an
-enabled chat also mark uncertainty. wasync asks the phone to resend a message it could not
+enabled chat also mark uncertainty. Watsagent asks the phone to resend a message it could not
 decrypt or that arrived as unavailable, and captures the copy if the phone sends one; the
-uncertainty mark stays either way. `wasync query status`, `query groups` and the terminal UI
+uncertainty mark stays either way. `watsagent query status`, `query groups` and the terminal UI
 report these potential gaps.
 
 Selected live messages are written synchronously before our handler reports
@@ -107,19 +107,19 @@ delivery and a durable commit, but does not guarantee complete delivery or repla
 after every failure. The library's optional decrypted-event buffer is not enabled
 because it could retain plaintext for unselected chats.
 
-## When the phone unlinks wasync
+## When the phone unlinks Watsagent
 
-If the phone unlinks wasync (WhatsApp → Linked Devices → remove), WhatsApp
-rejects the saved login from then on. Run `wasync login`, or press `c` in the
-terminal UI. wasync notices the rejection, clears only the dead login from `session.db`
-and shows a new QR code in the same run; `wasync login` also prints a note
+If the phone unlinks Watsagent (WhatsApp → Linked Devices → remove), WhatsApp
+rejects the saved login from then on. Run `watsagent login`, or press `c` in the
+terminal UI. Watsagent notices the rejection, clears only the dead login from `session.db`
+and shows a new QR code in the same run; `watsagent login` also prints a note
 saying the login was cleared. Your archive, chat choices and settings are not
 touched, and no file needs to be moved by hand.
 
 Other session errors do not clear the saved login. If WhatsApp reports
 that the session was replaced by another client, that this client version is too
 old, or that the account is temporarily restricted, fix that cause and restart
-wasync.
+Watsagent.
 
 ## Pairing-time history options verified in upstream source
 
@@ -132,12 +132,12 @@ The pinned [whatsmeow](https://github.com/tulir/whatsmeow) implementation suppor
    a specific history notification already delivered; these do not list arbitrary
    server history or remove the cursor requirement.
 4. The upstream `store.DeviceProps.RequireFullSync` pairing hint. To request it
-   when linking a new device, start wasync with `--pairing-full-history` (for example
-   `wasync --pairing-full-history setup`, or set `WASYNC_PAIRING_FULL_HISTORY=1`). It is an
+   when linking a new device, start Watsagent with `--pairing-full-history` (for example
+   `watsagent --pairing-full-history setup`, or set `WASYNC_PAIRING_FULL_HISTORY=1`). It is an
    experimental best-effort request, not a completeness guarantee. It does not replay history
    for an existing link.
 
-Pair with `wasync setup`, the terminal UI or an interactive `wasync login` to seed persistent
+Pair with `watsagent setup`, the terminal UI or an interactive `watsagent login` to seed persistent
 chat cursor metadata when WhatsApp delivers history; these can archive enabled chats during
 pairing. The diagnostic forms of `login` (see [the command line](cli.md#diagnostic-login-and-status))
 discard bodies even for already-enabled chats. Changing pairing hints
@@ -145,9 +145,9 @@ never automatically logs you out or deletes your existing archive.
 
 ## Archive schema
 
-The archive migrates automatically when a newer wasync starts (`wasync serve`, the setup page or
+The archive migrates automatically when a newer Watsagent starts (`watsagent serve`, the setup page or
 the terminal UI); do not delete your existing data directory. Schema version 4 added cursor
 metadata and version 5 persistent media policies. Read-only `query` commands never migrate, so
-start the updated wasync once before querying an older archive with it. Group and direct chats
+start the updated Watsagent once before querying an older archive with it. Group and direct chats
 share the archive while preserving legacy `group_id` keys and group-only listing commands; use
 `chat_id` and the `chats` commands for both.

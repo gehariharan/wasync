@@ -11,7 +11,7 @@ import (
 
 // Spec says what to start at login.
 type Spec struct {
-	Exe     string // absolute path to wasync
+	Exe     string // absolute path to Watsagent
 	DataDir string // absolute path to the data directory
 }
 
@@ -23,10 +23,10 @@ func (s Spec) validate() error {
 }
 
 // ErrUnsupported means this operating system has no per-user login item here.
-var ErrUnsupported = errors.New("starting wasync at login is only set up for macOS and Windows")
+var ErrUnsupported = errors.New("starting Watsagent at login is only set up for macOS and Windows")
 
 // ErrNotInstalled means there is no login item to start.
-var ErrNotInstalled = errors.New("wasync does not start at login yet; run wasync service install")
+var ErrNotInstalled = errors.New("Watsagent does not start at login yet; run watsagent service install")
 
 // Manager installs or removes the login item.
 type Manager interface {

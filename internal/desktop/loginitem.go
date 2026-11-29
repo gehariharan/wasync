@@ -44,14 +44,14 @@ type loginItemMove struct {
 func (m loginItemMove) run() (bool, error) {
 	on, err := m.legacy.Installed()
 	if err != nil {
-		return false, fmt.Errorf("check the wasync serve login item: %w", err)
+		return false, fmt.Errorf("check the watsagent serve login item: %w", err)
 	}
 	if !on {
 		return false, nil
 	}
 	old, err := service.Read(m.legacy)
 	if err != nil {
-		return false, fmt.Errorf("read the wasync serve login item: %w", err)
+		return false, fmt.Errorf("read the watsagent serve login item: %w", err)
 	}
 	if !sameDataDir(old.DataDir, m.spec.DataDir) {
 		m.log.Info("left the wasync serve login item alone: it is for another data directory", "its_data_dir", old.DataDir, "data_dir", m.spec.DataDir)
@@ -63,12 +63,12 @@ func (m loginItemMove) run() (bool, error) {
 	}
 	if !have {
 		if err := m.app.Install(m.spec); err != nil {
-			return false, fmt.Errorf("install the app's login item, so the wasync serve one was kept: %w", err)
+			return false, fmt.Errorf("install the app's login item, so the watsagent serve one was kept: %w", err)
 		}
 		m.log.Info("the wasync app now starts at login in place of the wasync serve login item", "app", m.spec.Exe)
 	}
 	if err := m.legacy.Uninstall(); err != nil {
-		return false, fmt.Errorf("remove the wasync serve login item: %w", err)
+		return false, fmt.Errorf("remove the watsagent serve login item: %w", err)
 	}
 	m.log.Info("removed the wasync serve login item", "program", old.Exe, "data_dir", old.DataDir)
 	if m.stop != nil {

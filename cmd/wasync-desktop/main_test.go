@@ -69,7 +69,7 @@ func windowsFolders(t *testing.T) (local, dir, legacy string) {
 	t.Setenv("WASYNC_DATA_DIR", "")
 	t.Setenv("LOCALAPPDATA", local)
 	t.Setenv("APPDATA", roaming)
-	legacy, dir = filepath.Join(roaming, "wasync"), filepath.Join(local, "wasync")
+	legacy, dir = filepath.Join(roaming, "wasync"), filepath.Join(local, "watsagent")
 	if err := localfs.EnsureDir(legacy); err != nil {
 		t.Fatal(err)
 	}
@@ -89,7 +89,7 @@ func TestStartupMovesTheOldFolderBeforeItsLog(t *testing.T) {
 	if cfg.DataDir != dir {
 		t.Fatalf("the app must use the new folder, not %s", cfg.DataDir)
 	}
-	if !strings.HasPrefix(log, "earlier\n") || !strings.Contains(log, "wasync moved your data to "+dir) || !strings.Contains(log, "wasync app starting") {
+	if !strings.HasPrefix(log, "earlier\n") || !strings.Contains(log, "Watsagent moved your data to "+dir) || !strings.Contains(log, "wasync app starting") {
 		t.Fatalf("the moved log must go on, noting the move: %q", log)
 	}
 	if b, err := os.ReadFile(filepath.Join(dir, "api.token")); err != nil || string(b) != "kept" {

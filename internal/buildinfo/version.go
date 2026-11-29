@@ -4,6 +4,8 @@ package buildinfo
 import (
 	"fmt"
 	"runtime"
+
+	"github.com/gehariharan/wasync/internal/brand"
 )
 
 var (
@@ -14,5 +16,5 @@ var (
 )
 
 func String() string {
-	return fmt.Sprintf("wasync %s (%s/%s; distribution %s; commit %s; built %s)", Version, runtime.GOOS, runtime.GOARCH, Distribution, Commit, BuiltAt)
+	return fmt.Sprintf("%s %s (%s/%s; distribution %s; commit %s; built %s)", brand.Command, Version, runtime.GOOS, runtime.GOARCH, Distribution, Commit, BuiltAt)
 }

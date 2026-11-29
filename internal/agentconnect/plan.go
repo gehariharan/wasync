@@ -150,11 +150,11 @@ func (e Env) edit(a Agent, path string, set *Entry, restore string) (Plan, error
 	p := Plan{Agent: a, Path: path, set: set, restore: restore}
 	f, err := readFile(p.Path)
 	if err != nil {
-		return p, fmt.Errorf("wasync cannot read %s: %w", p.Path, err)
+		return p, fmt.Errorf("Watsagent cannot read %s: %w", p.Path, err)
 	}
 	p.file, p.Exists = f, f.Exists
 	fail := func(err error) (Plan, error) {
-		return p, fmt.Errorf("wasync cannot change %s safely: %w", p.Path, err)
+		return p, fmt.Errorf("Watsagent cannot change %s safely: %w", p.Path, err)
 	}
 	switch a.Kind {
 	case Codex:
@@ -239,7 +239,7 @@ func (e Env) PlanDisconnect(c Connection) (p Plan, kept bool, err error) {
 	}
 	cur, err := current(a, c.ConfigPath)
 	if err != nil {
-		return Plan{Agent: a, Path: c.ConfigPath}, false, fmt.Errorf("wasync cannot read %s: %w", c.ConfigPath, err)
+		return Plan{Agent: a, Path: c.ConfigPath}, false, fmt.Errorf("Watsagent cannot read %s: %w", c.ConfigPath, err)
 	}
 	if !c.Entry.matches(cur) {
 		f, err := readFile(c.ConfigPath)

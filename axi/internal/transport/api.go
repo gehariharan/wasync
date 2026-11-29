@@ -97,7 +97,7 @@ func (a *API) Get(ctx context.Context, path string, query url.Values, out any) e
 		return err
 	}
 	if a.cred == nil {
-		return &contract.Error{Code: contract.CodeCredentialAbsent, Message: "no wasync-axi agent credential is configured", Help: config.GrantHelp, Transport: NameAPI}
+		return &contract.Error{Code: contract.CodeCredentialAbsent, Message: "no watsagent-axi agent credential is configured", Help: config.GrantHelp, Transport: NameAPI}
 	}
 	return a.do(ctx, path, query, true, out)
 }
@@ -129,27 +129,27 @@ func (a *API) send(ctx context.Context, client *http.Client, method, path string
 	}
 	resp, err := client.Do(req)
 	if err != nil {
-		return &contract.Error{Code: contract.CodeOwnerOffline, Message: "wasync API is not reachable: " + describeNetErr(err), Help: "start wasync (TUI or `wasync serve`) for live reads, or keep using offline reads", Transport: NameAPI}
+		return &contract.Error{Code: contract.CodeOwnerOffline, Message: "Watsagent API is not reachable: " + describeNetErr(err), Help: "start Watsagent (TUI or `watsagent serve`) for live reads, or keep using offline reads", Transport: NameAPI}
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode >= 300 && resp.StatusCode < 400 {
-		return &contract.Error{Code: contract.CodeTransport, Message: fmt.Sprintf("wasync API answered with a redirect (%d); redirects are never followed", resp.StatusCode), Help: "check that " + config.EnvAPIAddr + " points at wasync", Transport: NameAPI}
+		return &contract.Error{Code: contract.CodeTransport, Message: fmt.Sprintf("Watsagent API answered with a redirect (%d); redirects are never followed", resp.StatusCode), Help: "check that " + config.EnvAPIAddr + " points at Watsagent", Transport: NameAPI}
 	}
 	body, err := io.ReadAll(io.LimitReader(resp.Body, maxBody+1))
 	if err != nil {
-		return &contract.Error{Code: contract.CodeTransport, Message: "reading the wasync API response failed: " + describeNetErr(err), Transport: NameAPI}
+		return &contract.Error{Code: contract.CodeTransport, Message: "reading the Watsagent API response failed: " + describeNetErr(err), Transport: NameAPI}
 	}
 	if len(body) > maxBody {
-		return &contract.Error{Code: contract.CodeInvalidResponse, Message: "wasync API response is too large", Transport: NameAPI}
+		return &contract.Error{Code: contract.CodeInvalidResponse, Message: "Watsagent API response is too large", Transport: NameAPI}
 	}
 	err = decodeEnvelope(body, NameAPI, out)
 	var ce *contract.Error
 	if errors.As(err, &ce) && ce.Code == contract.CodeInvalidResponse && resp.StatusCode == http.StatusNotFound && path == "/version" {
 		// A wasync without /api/v1 answers 404 without an envelope.
-		return &contract.Error{Code: contract.CodeWasyncTooOld, Message: "wasync API has no /api/v1", Help: "upgrade wasync: " + installhint.UpgradeCore(), Transport: NameAPI}
+		return &contract.Error{Code: contract.CodeWasyncTooOld, Message: "Watsagent API has no /api/v1", Help: installhint.UpgradeHelp(installhint.UpgradeCore()), Transport: NameAPI}
 	}
 	if err == nil && resp.StatusCode >= 400 {
-		return &contract.Error{Code: contract.CodeInvalidResponse, Message: fmt.Sprintf("wasync API answered HTTP %d without an error envelope", resp.StatusCode), Transport: NameAPI}
+		return &contract.Error{Code: contract.CodeInvalidResponse, Message: fmt.Sprintf("Watsagent API answered HTTP %d without an error envelope", resp.StatusCode), Transport: NameAPI}
 	}
 	return err
 }

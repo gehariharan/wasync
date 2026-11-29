@@ -50,7 +50,7 @@ func decodeEnvelope(body []byte, transportName string, out any) error {
 	var env contract.Envelope
 	dec := json.NewDecoder(bytes.NewReader(body))
 	if err := dec.Decode(&env); err != nil {
-		return &contract.Error{Code: contract.CodeInvalidResponse, Message: "wasync returned a response that is not a v1 envelope", Help: "check that wasync is up to date: " + installhint.UpgradeCore(), Transport: transportName}
+		return &contract.Error{Code: contract.CodeInvalidResponse, Message: "Watsagent returned a response that is not a v1 envelope", Help: "check that Watsagent is up to date: " + installhint.Noted(installhint.UpgradeCore()), Transport: transportName}
 	}
 	if env.IsError() {
 		e := env.Err()
@@ -65,10 +65,10 @@ func decodeEnvelope(body []byte, transportName string, out any) error {
 		return nil
 	}
 	if len(env.Data) == 0 {
-		return &contract.Error{RequestID: env.RequestID, Code: contract.CodeInvalidResponse, Message: "wasync response has no data", Transport: transportName}
+		return &contract.Error{RequestID: env.RequestID, Code: contract.CodeInvalidResponse, Message: "Watsagent response has no data", Transport: transportName}
 	}
 	if err := json.Unmarshal(env.Data, out); err != nil {
-		return &contract.Error{RequestID: env.RequestID, Code: contract.CodeInvalidResponse, Message: fmt.Sprintf("wasync response data has an unexpected shape: %v", err), Transport: transportName}
+		return &contract.Error{RequestID: env.RequestID, Code: contract.CodeInvalidResponse, Message: fmt.Sprintf("Watsagent response data has an unexpected shape: %v", err), Transport: transportName}
 	}
 	return nil
 }

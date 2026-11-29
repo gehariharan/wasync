@@ -201,10 +201,10 @@ func TestDetectTellsInstallsApart(t *testing.T) {
 	if mac.Target != filepath.FromSlash("/Applications/wasync.app") {
 		t.Fatalf("mac target %q", mac.Target)
 	}
-	if got := mac.AssetNames("1.0.0"); got[0] != "wasync_1.0.0_darwin_arm64.dmg" {
+	if got := mac.AssetNames("1.0.0"); got[0] != "watsagent_1.0.0_darwin_arm64.dmg" || got[2] != "wasync_1.0.0_darwin_arm64.dmg" {
 		t.Fatalf("mac asset %v", got)
 	}
-	if got := Detect(cases[8].host).AssetNames("1.0.0"); got[0] != "wasync_1.0.0_windows_amd64-setup.exe" {
+	if got := Detect(cases[8].host).AssetNames("1.0.0"); got[0] != "watsagent_1.0.0_windows_amd64-setup.exe" || got[1] != "wasync_1.0.0_windows_amd64-setup.exe" {
 		t.Fatalf("windows asset %v", got)
 	}
 }
@@ -391,7 +391,7 @@ func TestAFailedSignatureCheckInstallsNothing(t *testing.T) {
 	payload := []byte("setup program")
 	rel, files := releaseWith(payload, sha(payload))
 	f := newManagerFixture(t, &fakeSource{release: rel, files: files}, windowsChannel)
-	f.platform.prepareErr = errors.New("the update is not signed by wasync's publisher")
+	f.platform.prepareErr = errors.New("the update is not signed by Watsagent's publisher")
 	f.m.Check(context.Background())
 	if _, err := f.m.Start("1.1.0"); err != nil {
 		t.Fatal(err)
@@ -400,7 +400,7 @@ func TestAFailedSignatureCheckInstallsNothing(t *testing.T) {
 		t.Fatalf("error %q", s.Error)
 	}
 	if len(f.launched) != 0 || len(f.stopped) != 0 {
-		t.Fatal("a refused update must not stop wasync")
+		t.Fatal("a refused update must not stop Watsagent")
 	}
 }
 
@@ -552,5 +552,17 @@ func TestTheHelperRefusesAPlanOutsideItsDownloads(t *testing.T) {
 	err := Apply(context.Background(), dir, ApplyDeps{Platform: platform, WaitOwner: func(context.Context) (func(), error) { return func() {}, nil }, Start: func(Relaunch) error { return nil }})
 	if err == nil || len(platform.installed) != 0 {
 		t.Fatalf("err %v, installed %d", err, len(platform.installed))
+	}
+}
+
+func TestHomebrewUpdateNoteNamesOnlyThisProductsPackages(t *testing.T) {
+	for goos, want := range map[string]string{
+		"darwin": "brew upgrade --cask gehariharan/tap/watsagent; brew upgrade --cask gehariharan/tap/wasync (a line that says a package is not installed is fine)",
+		"linux":  "brew upgrade gehariharan/tap/watsagent; brew upgrade gehariharan/tap/wasync (a line that says a package is not installed is fine)",
+	} {
+		ch := Detect(Host{GOOS: goos, Version: "1.0.0", Exe: "/home/linuxbrew/.linuxbrew/Cellar/wasync/1.0.0/bin/wasync"})
+		if ch.Kind != KindHomebrew || !strings.HasSuffix(ch.Note, "Update it with: "+want) {
+			t.Errorf("%s: %+v", goos, ch)
+		}
 	}
 }

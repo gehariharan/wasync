@@ -77,7 +77,7 @@ type agentsData struct {
 }
 
 func (h *handler) agentsPage(w http.ResponseWriter, r *http.Request, sess uiSession) {
-	d := &agentsData{uiData: uiData{CSRF: sess.csrf, Title: "Agents · wasync", Wide: true, Remote: remoteLogin(r) != ""}}
+	d := &agentsData{uiData: uiData{CSRF: sess.csrf, Title: "Agents · Watsagent", Wide: true, Remote: remoteLogin(r) != ""}}
 	if n, ok := notices[r.URL.Query().Get("n")]; ok {
 		d.Notice, d.NoticeOK = n.text, n.ok
 	}
@@ -262,7 +262,7 @@ func (h *handler) agentsAct(w http.ResponseWriter, r *http.Request, sess uiSessi
 		}
 		where := fmt.Sprintf("the %d chat(s) it can already reach", len(target.AllowedChats()))
 		if target.SyncedChats {
-			where = fmt.Sprintf("every chat you sync in wasync (%d now) and any you sync later", len(target.Chats))
+			where = fmt.Sprintf("every chat you sync in Watsagent (%d now) and any you sync later", len(target.Chats))
 		}
 		if err := h.confirmError(r.Context(), "Approve: let the agent "+agentauth.QuotedName(name)+" send messages in "+where); err != nil {
 			h.uiRefused(w, r, err, back)
@@ -500,7 +500,7 @@ var agentsTemplate = template.Must(template.New("agents").Funcs(uiFuncs).Parse(u
 <form method="post" action="/ui/agents"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="agent" value="{{.Name}}"><button name="action" value="revoke">{{if .Kind}}Disconnect{{else}}Remove{{end}}</button></form></div>
 {{else}}<div class="item"><div class="grow mut">No agent is connected yet.</div></div>{{end}}</div>
 <p class="btn-row"><a class="btn go" href="/ui/agents/connect">Connect another agent</a> <a class="btn" href="/ui/sent">What was sent</a></p>
-{{range .Cards}}{{if and .Waiting .Next}}<p class="notice warn">{{.Title}} has never called wasync. {{.Next}}</p>{{end}}{{end}}
+{{range .Cards}}{{if and .Waiting .Next}}<p class="notice warn">{{.Title}} has never called Watsagent. {{.Next}}</p>{{end}}{{end}}
 {{if not .Open.Gate}}{{if .Remote}}<p class="notice bad">To give agents more power from this device, <a href="/ui/settings#devices">set it up with a passkey</a> once. Turning off an agent's sending or open sending, and pausing or removing a list, work without it; removing an agent does not.</p>{{else}}<p class="notice bad">This computer cannot show a system confirmation, so this page is read-only for anything that gives an agent more power or removes an agent. Turning off an agent's sending or open sending, and pausing or removing a list, still can.</p>{{end}}{{end}}
 
 <h2>Open sending</h2>

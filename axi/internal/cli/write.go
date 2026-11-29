@@ -29,8 +29,8 @@ const writeRetryHint = "A server acknowledgement is not proof of delivery; if th
 
 // writeNeedsOwner explains that WhatsApp writes need the running API.
 func writeNeedsOwner(action string) error {
-	return &contract.Error{Code: contract.CodeOwnerOffline, Message: action + " needs the running wasync API; offline reads never write",
-		Help: "ask the user to start wasync (the TUI or `wasync serve`); wasync-axi never starts it or connects to WhatsApp", Transport: transport.NameQuery}
+	return &contract.Error{Code: contract.CodeOwnerOffline, Message: action + " needs the running Watsagent API; offline reads never write",
+		Help: "ask the user to start Watsagent (the TUI or `watsagent serve`); watsagent-axi never starts it or connects to WhatsApp", Transport: transport.NameQuery}
 }
 
 // writeTransport selects the API transport for a write, or explains why there is none.
@@ -53,7 +53,7 @@ func ack(t transport.Transport, out any, call func(*contract.Response) error) (c
 		return resp, err
 	}
 	if err := json.Unmarshal(resp.Data, out); err != nil {
-		return resp, &contract.Error{RequestID: resp.RequestID, Code: contract.CodeInvalidResponse, Message: "wasync response data has an unexpected shape: " + err.Error(), Transport: t.Name()}
+		return resp, &contract.Error{RequestID: resp.RequestID, Code: contract.CodeInvalidResponse, Message: "Watsagent response data has an unexpected shape: " + err.Error(), Transport: t.Name()}
 	}
 	return resp, nil
 }
@@ -70,7 +70,7 @@ func writeExplain(err error, scope string) error {
 		return err
 	}
 	e := *ce
-	e.Help = "ask a human to connect this agent in wasync, or to run `wasync agents grant <name> --scope read.chats,read.messages," + scope + " --synced-chats`; the agent then uses every chat synced in wasync" + config.SaveHelp
+	e.Help = "ask a human to connect this agent in Watsagent, or to run `watsagent agents grant <name> --scope read.chats,read.messages," + scope + " --synced-chats`; the agent then uses every chat synced in Watsagent" + config.SaveHelp
 	return &e
 }
 
@@ -96,12 +96,12 @@ func (a *App) writeResult(inv invocation, t transport.Transport, ref, label stri
 	return o.Err()
 }
 
-const replyUsage = "wasync-axi reply REF --text TEXT [--mentions JID,JID] [--json]"
+const replyUsage = "watsagent-axi reply REF --text TEXT [--mentions JID,JID] [--json]"
 
 var replyCommand = &command{
 	name:        "reply",
 	usage:       replyUsage,
-	description: "Quote the message REF in a reply (running wasync, scope send, in a chat synced in wasync); sends once, never retries",
+	description: "Quote the message REF in a reply (running Watsagent, scope send, in a chat synced in Watsagent); sends once, never retries",
 	flags: []flagSpec{
 		{name: "--text", value: "TEXT", description: "the reply text; WhatsApp text, at most 16000 bytes"},
 		{name: "--mentions", value: "JID,JID", description: "user JIDs to mention (up to 20); the text must contain @NUMBER for each so the mention is visible"},
@@ -110,7 +110,7 @@ var replyCommand = &command{
 	minArgs:  1,
 	maxArgs:  1,
 	argsName: "REF",
-	examples: []string{`wasync-axi reply m1_... --text "On my way"`, `wasync-axi reply m1_... --text "@15551234567 can you check?" --mentions 15551234567@s.whatsapp.net`},
+	examples: []string{`watsagent-axi reply m1_... --text "On my way"`, `watsagent-axi reply m1_... --text "@15551234567 can you check?" --mentions 15551234567@s.whatsapp.net`},
 	run:      (*App).runReply,
 }
 
@@ -143,21 +143,21 @@ func (a *App) runReply(ctx context.Context, inv invocation) error {
 	return a.writeResult(inv, t, ref, "reply", resp, res)
 }
 
-const sendUsage = "wasync-axi send (--chat CHAT_JID | --to PHONE_NUMBER) (--text TEXT | --image FILE [--text CAPTION] | --video FILE.mp4 [--text CAPTION]) [--json]"
+const sendUsage = "watsagent-axi send (--chat CHAT_JID | --to PHONE_NUMBER) (--text TEXT | --image FILE [--text CAPTION] | --video FILE.mp4 [--text CAPTION]) [--json]"
 
 var sendCommand = &command{
 	name:        "send",
 	usage:       sendUsage,
-	description: "Send a new message, an image or a video to a chat, or to a phone number (running wasync, scope send; a chat synced in wasync, or a number on the list the person approved for you or while open sending is on; for anything else use `send-request`); sends once, never retries",
+	description: "Send a new message, an image or a video to a chat, or to a phone number (running Watsagent, scope send; a chat synced in Watsagent, or a number on the list the person approved for you or while open sending is on; for anything else use `send-request`); sends once, never retries",
 	flags: []flagSpec{
-		{name: "--chat", value: "CHAT_JID", description: "the chat to send to, as listed by `chats`; it must be synced in wasync, unless open sending is on"},
-		{name: "--to", value: "PHONE_NUMBER", description: "a phone number with its country code, such as +15551230000; wasync refuses it unless it is on the list the person approved for you (paced: new numbers at random intervals, so retry at the time wasync gives; one message until it replies) or open sending is on"},
+		{name: "--chat", value: "CHAT_JID", description: "the chat to send to, as listed by `chats`; it must be synced in Watsagent, unless open sending is on"},
+		{name: "--to", value: "PHONE_NUMBER", description: "a phone number with its country code, such as +15551230000; Watsagent refuses it unless it is on the list the person approved for you (paced: new numbers at random intervals, so retry at the time Watsagent gives; one message until it replies) or open sending is on"},
 		{name: "--text", value: "TEXT", description: "the message text, or the image or video's caption; WhatsApp text, at most 16000 bytes"},
 		{name: "--image", value: "FILE", description: "a JPEG or PNG image (up to 16 MiB) to send as a photo; the same approval and pacing as text apply"},
 		{name: "--video", value: "FILE", description: "an MP4 video (H.264 video, AAC audio, up to 64 MiB) to send as a playable video; its preview is a frame taken with ffmpeg when it is installed, otherwise a plain one; the same approval and pacing as text apply"},
 		jsonFlag,
 	},
-	examples: []string{`wasync-axi send --chat 120363000000000001@g.us --text "Rent sent today"`, `wasync-axi send --to +15551230000 --text "Hi, it is Sam from the flat"`, `wasync-axi send --to +15551230000 --image compare.png --text "How the compare screen looks"`, `wasync-axi send --to +15551230000 --video explainer.mp4 --text "A 75-second look at how it works"`},
+	examples: []string{`watsagent-axi send --chat 120363000000000001@g.us --text "Rent sent today"`, `watsagent-axi send --to +15551230000 --text "Hi, it is Sam from the flat"`, `watsagent-axi send --to +15551230000 --image compare.png --text "How the compare screen looks"`, `watsagent-axi send --to +15551230000 --video explainer.mp4 --text "A 75-second look at how it works"`},
 	run:      (*App).runSend,
 }
 

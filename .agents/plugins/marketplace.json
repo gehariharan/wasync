@@ -1,7 +1,7 @@
 {
   "name": "wasync",
   "interface": {
-    "displayName": "wasync"
+    "displayName": "Watsagent"
   },
   "plugins": [
     {

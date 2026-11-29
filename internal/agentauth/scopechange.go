@@ -110,7 +110,7 @@ func (a *Authorizer) AuthorizeListSend(c *Client, chatJID, requestID string) err
 
 func (a *Authorizer) authorizeWideSend(c *Client, chatJID, requestID, event string) error {
 	entry := AuditEntry{Event: event, Scope: ScopeSend, Chat: chatJID, RequestID: requestID}
-	return a.authorizeWide(c, entry, "send", "Ask the person to allow sending for this agent on the Agents page of the wasync web app (wasync web).")
+	return a.authorizeWide(c, entry, "send", "Ask the person to allow sending for this agent on the Agents page of the Watsagent web app (watsagent web).")
 }
 
 // authorizeWide checks a request the caller allowed by something other than

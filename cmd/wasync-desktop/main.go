@@ -27,6 +27,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/gehariharan/wasync/internal/brand"
 	"github.com/gehariharan/wasync/internal/buildinfo"
 	"github.com/gehariharan/wasync/internal/cli"
 	"github.com/gehariharan/wasync/internal/config"
@@ -54,11 +55,11 @@ const singleInstanceID = "com.gehariharan.wasync.app"
 const stopWait = 20 * time.Second
 
 // starting is what the window shows until wasync gives a page.
-const starting = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>wasync</title></head><body><p>Starting wasync…</p></body></html>`
+const starting = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Watsagent</title></head><body><p>Starting Watsagent…</p></body></html>`
 
 func main() {
 	if err := run(); err != nil {
-		fmt.Fprintln(os.Stderr, "wasync:", err)
+		fmt.Fprintln(os.Stderr, "Watsagent:", err)
 		os.Exit(1)
 	}
 }
@@ -71,8 +72,8 @@ func run() error {
 	flags := flag.NewFlagSet("wasync-desktop", flag.ContinueOnError)
 	background := flags.Bool(service.BackgroundFlag[2:], false, "start in the menu bar or notification area only, as at login")
 	flags.StringVar(&cfg.DataDir, "data-dir", cfg.DataDir, "dedicated private data directory")
-	flags.StringVar(&cfg.APIAddr, "api-addr", cfg.APIAddr, "local API loopback address for the wasync the app starts")
-	wasync := flags.String("wasync", "", "the wasync command to start (default: the one beside this app)")
+	flags.StringVar(&cfg.APIAddr, "api-addr", cfg.APIAddr, "local API loopback address for the Watsagent the app starts")
+	wasync := flags.String("wasync", "", "the watsagent command to start (default: the one beside this app)")
 	version := flags.Bool("version", false, "show installed build information")
 	if err = flags.Parse(os.Args[1:]); err != nil {
 		return err
@@ -89,7 +90,7 @@ func run() error {
 		return err
 	}
 	if *wasync == "" {
-		*wasync = filepath.Join(filepath.Dir(self), wasyncName())
+		*wasync = besideApp(filepath.Dir(self))
 	}
 	cfg, logFile, err := openData(context.Background(), cfg)
 	if err != nil {
@@ -207,8 +208,8 @@ func (d *desktopApp) run(background bool) error {
 		policy = application.ActivationPolicyAccessory
 	}
 	d.app = application.New(application.Options{
-		Name:        "wasync",
-		Description: "wasync keeps the WhatsApp chats you choose on this computer for you and your AI agents.",
+		Name:        "Watsagent",
+		Description: "Watsagent keeps the WhatsApp chats you choose on this computer for you and your AI agents.",
 		Icon:        appIcon,
 		Logger:      d.log,
 		Mac: application.MacOptions{
@@ -310,12 +311,12 @@ func (d *desktopApp) trayIcon() {
 	} else {
 		tray.SetIcon(trayIcon)
 	}
-	tray.SetTooltip("wasync")
+	tray.SetTooltip("Watsagent")
 	menu := d.app.NewMenu()
-	menu.Add("Open wasync").OnClick(func(*application.Context) { d.openWindow() })
+	menu.Add("Open Watsagent").OnClick(func(*application.Context) { d.openWindow() })
 	d.status = menu.Add("Starting…").SetEnabled(false)
 	menu.AddSeparator()
-	menu.Add("Quit wasync").OnClick(func(*application.Context) { d.app.Quit() })
+	menu.Add("Quit Watsagent").OnClick(func(*application.Context) { d.app.Quit() })
 	tray.SetMenu(menu)
 	if runtime.GOOS == "windows" {
 		// A click opens the window; the menu is on the right button.
@@ -352,7 +353,7 @@ func (d *desktopApp) openWindow() {
 	}
 	w := d.app.Window.NewWithOptions(application.WebviewWindowOptions{
 		Name:      "wasync",
-		Title:     "wasync",
+		Title:     "Watsagent",
 		Width:     1100,
 		Height:    760,
 		MinWidth:  720,
@@ -397,6 +398,19 @@ func (d *desktopApp) load(w *application.WebviewWindow) {
 }
 
 func problemPage(err error) string {
-	return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>wasync</title></head><body><h1>wasync could not start</h1><p>` +
-		html.EscapeString(err.Error()) + `</p><p>Close this window and open wasync again from its icon to try again.</p></body></html>`
+	return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Watsagent</title></head><body><h1>Watsagent could not start</h1><p>` +
+		html.EscapeString(err.Error()) + `</p><p>Close this window and open Watsagent again from its icon to try again.</p></body></html>`
+}
+
+// besideApp is the core command in dir: watsagent, or the older wasync when
+// only that one is there.
+func besideApp(dir string) string {
+	path := filepath.Join(dir, wasyncName(brand.Command))
+	if _, err := os.Stat(path); err != nil {
+		legacy := filepath.Join(dir, wasyncName(brand.LegacyCommand))
+		if _, err := os.Stat(legacy); err == nil {
+			return legacy
+		}
+	}
+	return path
 }

@@ -143,7 +143,7 @@ func (h *handler) authorizeSend(w http.ResponseWriter, r *http.Request, id strin
 		err := h.agents.AuthorizeAndAudit(c, agentauth.ScopeSend, target, "", id, true)
 		var denied *agentauth.Error
 		if numberGiven && errors.As(err, &denied) && denied.Code == agentauth.CodeForbidden {
-			denied.Help = "Sending to a number you were not given needs the person to approve it. For this one message, run `wasync-axi send-request --to " + approval.PhoneNumber(target) + " --text TEXT` (or POST /api/v1/send-requests) and wait until they approve it in wasync. For many numbers, the person can approve a list for you, or switch on Open sending, on the Agents page of the wasync web app (wasync web). Do not try another route."
+			denied.Help = "Sending to a number you were not given needs the person to approve it. For this one message, run `watsagent-axi send-request --to " + approval.PhoneNumber(target) + " --text TEXT` (or POST /api/v1/send-requests) and wait until they approve it in Watsagent. For many numbers, the person can approve a list for you, or switch on Open sending, on the Agents page of the Watsagent web app (watsagent web). Do not try another route."
 		}
 		return err
 	})
@@ -273,11 +273,11 @@ func (h *handler) openSendCheck(ctx context.Context, chat string) (newNumber boo
 		return false, &sendRefusal{status: 403, code: query.CodeForbidden, message: "open sending has just been switched off", help: "ask the person to approve this chat or switch open sending on again"}
 	}
 	if h.sent == nil {
-		return false, &sendRefusal{status: 503, code: query.CodeInternal, message: "the sent log is unavailable, so open sending is refused", help: "restart wasync"}
+		return false, &sendRefusal{status: 503, code: query.CodeInternal, message: "the sent log is unavailable, so open sending is refused", help: "restart Watsagent"}
 	}
 	recent, err := h.sent.Recent(1000)
 	if err != nil {
-		return false, &sendRefusal{status: 503, code: query.CodeInternal, message: "the sent log cannot be read, so open sending is refused", help: "check the permissions of the wasync data directory"}
+		return false, &sendRefusal{status: 503, code: query.CodeInternal, message: "the sent log cannot be read, so open sending is refused", help: "check the permissions of the Watsagent data directory"}
 	}
 	since := time.Now().Add(-opensend.Window)
 	messages, fresh := 0, map[string]bool{}

@@ -1,4 +1,4 @@
-// Package agentsetup installs and inspects wasync-axi's opt-in agent
+// Package agentsetup installs and inspects watsagent-axi's opt-in agent
 // integrations: a session-start hook in each agent's settings (AXI
 // principle 7, ambient context) and the wasync-axi agent skill. It edits
 // only what it owns, preserves every other byte of the user's files, writes
@@ -71,7 +71,7 @@ func readFile(path string) (file, error) {
 		return f, ioErr(path, "cannot read", err)
 	}
 	if len(data) > maxFileSize {
-		return f, &contract.Error{Code: CodeConfigInvalid, Message: path + " is larger than 4 MiB", Help: "wasync-axi does not edit files this large; add the hook by hand"}
+		return f, &contract.Error{Code: CodeConfigInvalid, Message: path + " is larger than 4 MiB", Help: "watsagent-axi does not edit files this large; add the hook by hand"}
 	}
 	f.Exists, f.Data = true, data
 	return f, nil
@@ -85,7 +85,7 @@ func writeAtomic(target string, data []byte) error {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return ioErr(dir, "cannot create", err)
 	}
-	tmp, err := os.CreateTemp(dir, ".wasync-axi-*.tmp")
+	tmp, err := os.CreateTemp(dir, ".watsagent-axi-*.tmp")
 	if err != nil {
 		return ioErr(target, "cannot write", err)
 	}

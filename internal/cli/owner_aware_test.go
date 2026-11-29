@@ -176,9 +176,9 @@ func TestStatusAndLogoutWorkFromAnyFolderWhileServeOwnsTheDirectory(t *testing.T
 	if err := app.Run(ctx, append(append([]string{}, global...), "status")); err != nil {
 		t.Fatalf("status was refused: %v", err)
 	}
-	for _, want := range []string{"wasync serve", "PID", owner.dir} {
+	for _, want := range []string{"watsagent serve", "PID", owner.dir} {
 		if !strings.Contains(out.String(), want) {
-			t.Fatalf("status does not say which wasync it asked (%q missing):\n%s", want, out.String())
+			t.Fatalf("status does not say which Watsagent it asked (%q missing):\n%s", want, out.String())
 		}
 	}
 
@@ -188,7 +188,7 @@ func TestStatusAndLogoutWorkFromAnyFolderWhileServeOwnsTheDirectory(t *testing.T
 	if err := app.Run(ctx, append(append([]string{}, global...), "logout")); err != nil {
 		t.Fatalf("logout was refused: %v", err)
 	}
-	for _, want := range []string{"wasync serve", "PID", owner.dir, "Device unlinked", "setup", "login"} {
+	for _, want := range []string{"watsagent serve", "PID", owner.dir, "Device unlinked", "setup", "login"} {
 		if !strings.Contains(out.String(), want) {
 			t.Fatalf("logout output is missing %q:\n%s", want, out.String())
 		}

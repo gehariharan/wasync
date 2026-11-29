@@ -26,44 +26,44 @@ const (
 	homeChatLimit     = 5   // recent chats in the home view
 	listTextLimit     = 200 // characters of message text in lists
 	offlineNote       = "offline read of the local archive; not scoped by an agent grant"
-	fullTextHintFmt   = "Text over %d chars is cut and ends in …; run `wasync-axi message <ref> --full` for a whole message"
-	threadHint        = "Run `wasync-axi thread <ref>` to read a message with its neighbours"
+	fullTextHintFmt   = "Text over %d chars is cut and ends in …; run `watsagent-axi message <ref> --full` for a whole message"
+	threadHint        = "Run `watsagent-axi thread <ref>` to read a message with its neighbours"
 	ambiguityHelpText = "Several chats match; rerun with one candidate id, e.g. "
 )
 
 var (
-	limitFlag  = flagSpec{name: "--limit", value: "N", description: "results per page (default 20); wasync enforces its own maximum"}
+	limitFlag  = flagSpec{name: "--limit", value: "N", description: "results per page (default 20); Watsagent enforces its own maximum"}
 	cursorFlag = flagSpec{name: "--cursor", value: "CURSOR", description: "continue from the next_cursor of a previous page with the same filters"}
 )
 
 var chatsCommand = &command{
 	name:        "chats",
-	usage:       "wasync-axi chats [--match TEXT] [--limit N] [--fields LIST] [--json]",
+	usage:       "watsagent-axi chats [--match TEXT] [--limit N] [--fields LIST] [--json]",
 	description: "List archived chats, or find one by JID or name",
 	flags: []flagSpec{
-		{name: "--match", value: "TEXT", description: "find chats by JID or name (wasync matches exact id, then exact name, name prefix, substring)"},
+		{name: "--match", value: "TEXT", description: "find chats by JID or name (Watsagent matches exact id, then exact name, name prefix, substring)"},
 		{name: "--limit", value: "N", description: "chats to print (default 50, 0 prints all); --json always returns every chat"},
 		listFieldsFlag(chatFields, defaultChatFields), jsonFlag,
 	},
-	examples: []string{"wasync-axi chats", "wasync-axi chats --match family", "wasync-axi chats --json"},
+	examples: []string{"watsagent-axi chats", "watsagent-axi chats --match family", "watsagent-axi chats --json"},
 	run:      (*App).runChats,
 }
 
 var messagesCommand = &command{
 	name:        "messages",
-	usage:       "wasync-axi messages CHAT [--limit N] [--cursor CURSOR] [--fields LIST] [--json]",
+	usage:       "watsagent-axi messages CHAT [--limit N] [--cursor CURSOR] [--fields LIST] [--json]",
 	description: "Read a chat's messages, newest first; CHAT is a chat JID or name",
 	flags:       []flagSpec{limitFlag, cursorFlag, listFieldsFlag(messageFields, defaultMessageFields), jsonFlag},
 	minArgs:     1,
 	maxArgs:     1,
 	argsName:    "CHAT",
-	examples:    []string{"wasync-axi messages 120363000000000000@g.us", "wasync-axi messages family --limit 50"},
+	examples:    []string{"watsagent-axi messages 120363000000000000@g.us", "watsagent-axi messages family --limit 50"},
 	run:         (*App).runMessages,
 }
 
 var searchCommand = &command{
 	name:        "search",
-	usage:       "wasync-axi search TEXT [--chat CHAT] [--context N] [--limit N] [--cursor CURSOR] [--fields LIST] [--json]",
+	usage:       "watsagent-axi search TEXT [--chat CHAT] [--context N] [--limit N] [--cursor CURSOR] [--fields LIST] [--json]",
 	description: "Search message text, newest first, optionally with the messages around each hit",
 	flags: []flagSpec{
 		{name: "--chat", value: "CHAT", description: "only this chat (JID or name)"},
@@ -73,29 +73,29 @@ var searchCommand = &command{
 	minArgs:  1,
 	maxArgs:  1,
 	argsName: "TEXT",
-	examples: []string{`wasync-axi search "dinner plans"`, "wasync-axi search invoice --chat family --context 2", "wasync-axi search -- -5%"},
+	examples: []string{`watsagent-axi search "dinner plans"`, "watsagent-axi search invoice --chat family --context 2", "watsagent-axi search -- -5%"},
 	run:      (*App).runSearch,
 }
 
 var threadCommand = &command{
 	name:        "thread",
-	usage:       "wasync-axi thread REF [--before N] [--after N] [--fields LIST] [--json]",
+	usage:       "watsagent-axi thread REF [--before N] [--after N] [--fields LIST] [--json]",
 	description: "Show a message with the messages before and after it in its chat, oldest first",
 	flags: []flagSpec{
-		{name: "--before", value: "N", description: "earlier messages (wasync default 5)"},
-		{name: "--after", value: "N", description: "later messages (wasync default 5)"},
+		{name: "--before", value: "N", description: "earlier messages (Watsagent default 5)"},
+		{name: "--after", value: "N", description: "later messages (Watsagent default 5)"},
 		listFieldsFlag(append([]string{"role"}, messageFields...), []string{"role", "ref", "sender", "untrusted_text"}), jsonFlag,
 	},
 	minArgs:  1,
 	maxArgs:  1,
 	argsName: "REF",
-	examples: []string{"wasync-axi thread m1_...", "wasync-axi thread m1_... --before 10 --after 2"},
+	examples: []string{"watsagent-axi thread m1_...", "watsagent-axi thread m1_... --before 10 --after 2"},
 	run:      (*App).runThread,
 }
 
 var messageCommand = &command{
 	name:        "message",
-	usage:       "wasync-axi message REF [--full] [--json]",
+	usage:       "watsagent-axi message REF [--full] [--json]",
 	description: "Show one message by its ref (m1_...)",
 	flags: []flagSpec{
 		{name: "--full", description: "print the whole text and media metadata instead of the first 1000 chars"},
@@ -104,7 +104,7 @@ var messageCommand = &command{
 	minArgs:  1,
 	maxArgs:  1,
 	argsName: "REF",
-	examples: []string{"wasync-axi message m1_...", "wasync-axi message m1_... --full"},
+	examples: []string{"watsagent-axi message m1_...", "watsagent-axi message m1_... --full"},
 	run:      (*App).runMessage,
 }
 
@@ -116,11 +116,11 @@ func (d detection) readTransport() (transport.Transport, error) {
 		case d.compatErr != nil:
 			return nil, d.compatErr
 		case d.state == StateNotInstalled:
-			return nil, contract.Errorf(contract.CodeWasyncNotFound, transport.InstallHelp, "wasync is not running and is not installed")
+			return nil, contract.Errorf(contract.CodeWasyncNotFound, transport.InstallHelp, "Watsagent is not running and is not installed")
 		case d.sel.QueryErr != nil:
 			return nil, d.sel.QueryErr
 		default:
-			return nil, contract.Errorf(contract.CodeOwnerOffline, "start wasync (TUI or `wasync serve`)", "wasync is not reachable")
+			return nil, contract.Errorf(contract.CodeOwnerOffline, "start Watsagent (TUI or `watsagent serve`)", "Watsagent is not reachable")
 		}
 	}
 	if d.compatErr != nil {
@@ -144,7 +144,7 @@ func get(ctx context.Context, t transport.Transport, path string, q url.Values, 
 	}
 	if out != nil {
 		if err := json.Unmarshal(resp.Data, out); err != nil {
-			return resp, &contract.Error{RequestID: resp.RequestID, Code: contract.CodeInvalidResponse, Message: "wasync response data has an unexpected shape: " + err.Error(), Transport: t.Name()}
+			return resp, &contract.Error{RequestID: resp.RequestID, Code: contract.CodeInvalidResponse, Message: "Watsagent response data has an unexpected shape: " + err.Error(), Transport: t.Name()}
 		}
 	}
 	return resp, nil
@@ -202,7 +202,7 @@ func commandLine(args ...string) string {
 			q[i] = shellArg(a)
 		}
 	}
-	return "`wasync-axi " + strings.Join(q, " ") + "`"
+	return "`watsagent-axi " + strings.Join(q, " ") + "`"
 }
 
 func isFlagToken(s string) bool {
@@ -263,16 +263,16 @@ func resolveChat(ctx context.Context, t transport.Transport, match string, examp
 	}
 	switch len(raw.Items) {
 	case 0:
-		return contract.Chat{}, nil, &contract.Error{RequestID: resp.RequestID, Code: contract.CodeNotFound, Message: "no chat matches " + strconv.Quote(match), Help: "run `wasync-axi chats` to list chats, or `wasync-axi chats --match <part of a name>`", Transport: t.Name()}
+		return contract.Chat{}, nil, &contract.Error{RequestID: resp.RequestID, Code: contract.CodeNotFound, Message: "no chat matches " + strconv.Quote(match), Help: "run `watsagent-axi chats` to list chats, or `watsagent-axi chats --match <part of a name>`", Transport: t.Name()}
 	case 1:
 		var c contract.Chat
 		if err := json.Unmarshal(raw.Items[0], &c); err != nil {
-			return c, nil, &contract.Error{RequestID: resp.RequestID, Code: contract.CodeInvalidResponse, Message: "wasync chat has an unexpected shape: " + err.Error(), Transport: t.Name()}
+			return c, nil, &contract.Error{RequestID: resp.RequestID, Code: contract.CodeInvalidResponse, Message: "Watsagent chat has an unexpected shape: " + err.Error(), Transport: t.Name()}
 		}
 		return c, raw.Items[0], nil
 	default:
 		// wasync answers chat_ambiguous instead; never pick one here.
-		return contract.Chat{}, nil, &contract.Error{RequestID: resp.RequestID, Code: contract.CodeInvalidResponse, Message: "wasync returned several chats for one match without chat_ambiguous", Transport: t.Name()}
+		return contract.Chat{}, nil, &contract.Error{RequestID: resp.RequestID, Code: contract.CodeInvalidResponse, Message: "Watsagent returned several chats for one match without chat_ambiguous", Transport: t.Name()}
 	}
 }
 
@@ -330,14 +330,14 @@ func (a *App) runChats(ctx context.Context, inv invocation) error {
 	var hints []string
 	switch {
 	case len(list.Items) == 0 && hasMatch:
-		hints = append(hints, "No chat matches "+strconv.Quote(match)+"; run `wasync-axi chats` to list every chat")
+		hints = append(hints, "No chat matches "+strconv.Quote(match)+"; run `watsagent-axi chats` to list every chat")
 	case len(list.Items) == 0:
-		hints = append(hints, "The archive has no chats yet; ask the user to pair wasync and enable capture for some chats")
+		hints = append(hints, "The archive has no chats yet; ask the user to pair Watsagent and enable capture for some chats")
 	default:
 		if len(shown) < len(list.Items) {
-			hints = append(hints, "Showing "+strconv.Itoa(len(shown))+" of "+strconv.Itoa(len(list.Items))+" chats; run `wasync-axi chats --limit 0` for all, or `wasync-axi chats --match <name>` to narrow")
+			hints = append(hints, "Showing "+strconv.Itoa(len(shown))+" of "+strconv.Itoa(len(list.Items))+" chats; run `watsagent-axi chats --limit 0` for all, or `watsagent-axi chats --match <name>` to narrow")
 		}
-		hints = append(hints, "Run `wasync-axi messages <id>` to read a chat, `wasync-axi search <text>` to search")
+		hints = append(hints, "Run `watsagent-axi messages <id>` to read a chat, `watsagent-axi search <text>` to search")
 	}
 	o.Help(hints...)
 	return o.Err()
@@ -589,7 +589,7 @@ func (a *App) runSearch(ctx context.Context, inv invocation) error {
 func refArg(inv invocation) (string, error) {
 	ref := inv.args[0]
 	if !contract.IsMessageRef(ref) {
-		return "", usageErr("pass the ref column (m1_...) from `wasync-axi messages` or `wasync-axi search`", "%q is not a message ref", ref)
+		return "", usageErr("pass the ref column (m1_...) from `watsagent-axi messages` or `watsagent-axi search`", "%q is not a message ref", ref)
 	}
 	return ref, nil
 }

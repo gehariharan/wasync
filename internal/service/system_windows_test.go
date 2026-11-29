@@ -31,13 +31,33 @@ func TestWindowsStartupItemIsWrittenReadAndRemoved(t *testing.T) {
 	}
 	t.Run("test-only name", func(t *testing.T) {
 		name := "wasync-test-" + strings.ReplaceAll(t.Name(), "/", "-")
-		valueName = name
-		t.Cleanup(func() { _ = deleteRunValue(name); valueName = RunName })
+		legacy := name + "-legacy"
+		valueName, legacyValueName = name, legacy
+		t.Cleanup(func() {
+			_ = deleteRunValue(name)
+			_ = deleteRunValue(legacy)
+			valueName, legacyValueName = RunName, LegacyRunName
+		})
 		m := System()
 		if on, err := m.Installed(); err != nil || on {
 			t.Fatalf("before: %v %v", on, err)
 		}
 		spec := Spec{Exe: `C:\Users\Test User\AppData\Local\Programs\wasync\wasync.exe`, DataDir: `C:\Users\Test User\AppData\Roaming\wasync`}
+		if err := writeRunValue(legacy, RunCommand(spec)); err != nil {
+			t.Fatal(err)
+		}
+		if on, err := m.Installed(); err != nil || !on {
+			t.Fatalf("an item under the previous name is installed: %v %v", on, err)
+		}
+		if err := m.Uninstall(); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := readRunValue(legacy); !errors.Is(err, registry.ErrNotExist) {
+			t.Fatalf("uninstall left the item under the previous name: %v", err)
+		}
+		if err := writeRunValue(legacy, RunCommand(spec)); err != nil {
+			t.Fatal(err)
+		}
 		if err := m.Install(spec); err != nil {
 			t.Fatal(err)
 		}
@@ -46,6 +66,9 @@ func TestWindowsStartupItemIsWrittenReadAndRemoved(t *testing.T) {
 		}
 		if got, err := readRunValue(name); err != nil || got != RunCommand(spec) {
 			t.Fatalf("stored command %q, want %q (%v)", got, RunCommand(spec), err)
+		}
+		if _, err := readRunValue(legacy); !errors.Is(err, registry.ErrNotExist) {
+			t.Fatalf("install left the item under the previous name: %v", err)
 		}
 		if err := m.Install(spec); err != nil {
 			t.Fatalf("a second install should replace the first: %v", err)
@@ -98,8 +121,13 @@ func deleteRunValue(name string) error {
 
 func TestWindowsAppStartupItemIsWrittenReadAndRemoved(t *testing.T) {
 	name := "wasync-test-" + t.Name()
-	appValueName = name
-	t.Cleanup(func() { _ = deleteRunValue(name); appValueName = AppRunName })
+	legacy := name + "-legacy"
+	appValueName, legacyAppValueName = name, legacy
+	t.Cleanup(func() {
+		_ = deleteRunValue(name)
+		_ = deleteRunValue(legacy)
+		appValueName, legacyAppValueName = AppRunName, LegacyAppRunName
+	})
 	m := App()
 	if _, starts := m.(Starter); starts {
 		t.Fatal("the app item must not start anything now: the app is already running")

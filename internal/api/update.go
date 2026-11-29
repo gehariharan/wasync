@@ -75,7 +75,7 @@ func (h *handler) uiPostToken(w http.ResponseWriter, r *http.Request, sess uiSes
 
 func (h *handler) noUpdater(w http.ResponseWriter) bool {
 	if h.update == nil {
-		fail(w, http.StatusServiceUnavailable, "this wasync cannot check for updates")
+		fail(w, http.StatusServiceUnavailable, "this Watsagent cannot check for updates")
 		return true
 	}
 	return false
@@ -117,15 +117,15 @@ func (h *handler) updateStart(w http.ResponseWriter, r *http.Request, sess uiSes
 func (h *handler) startUpdate(r *http.Request) (update.Status, error) {
 	status := h.update.Status()
 	if remoteLogin(r) != "" {
-		return status, statusError{code: http.StatusForbidden, msg: "update wasync on the computer running it", notice: "updhere"}
+		return status, statusError{code: http.StatusForbidden, msg: "update Watsagent on the computer running it", notice: "updhere"}
 	}
 	if !status.CanInstall || status.Latest == nil {
 		return status, statusError{code: http.StatusConflict, msg: update.ErrNotReady.Error(), notice: "updnone"}
 	}
 	if !h.canConfirm(r) {
-		return status, statusError{code: http.StatusServiceUnavailable, msg: "this computer cannot show a system confirmation, so wasync cannot update itself from here", notice: "nogate"}
+		return status, statusError{code: http.StatusServiceUnavailable, msg: "this computer cannot show a system confirmation, so Watsagent cannot update itself from here", notice: "nogate"}
 	}
-	prompt := "Approve: update wasync from " + humancheck.Clean(status.Current, 60) + " to " + humancheck.Clean(status.Latest.Version, 60) + ". wasync downloads it from GitHub, checks it, installs it and restarts."
+	prompt := "Approve: update Watsagent from " + humancheck.Clean(status.Current, 60) + " to " + humancheck.Clean(status.Latest.Version, 60) + ". Watsagent downloads it from GitHub, checks it, installs it and restarts."
 	if err := h.confirmError(r.Context(), prompt); err != nil {
 		return status, err
 	}
@@ -165,17 +165,17 @@ func (h *handler) setupUpdate(w http.ResponseWriter, r *http.Request, sess uiSes
 
 // uiUpdateSection is Settings' Updates section. Nothing checks by itself:
 // each check is a request to GitHub the person asked for.
-const uiUpdateSection = `{{define "update"}}{{with .Update}}
+var uiUpdateSection = `{{define "update"}}{{with .Update}}
 <p class="label" id="update">Updates</p>
 <section class="card">
-<div class="settings-row"><span class="grow"><strong>This is wasync {{.Current}}.</strong>{{if .CheckedAt}} <span class="sub">Last checked {{.CheckedAt.Local.Format "2 Jan 15:04"}}.</span>{{end}}</span>
+<div class="settings-row"><span class="grow"><strong>This is Watsagent {{.Current}}.</strong>{{if .CheckedAt}} <span class="sub">Last checked {{.CheckedAt.Local.Format "2 Jan 15:04"}}.</span>{{end}}</span>
 <form method="post" action="/ui/setup/update"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button name="action" value="check">Check for updates</button></form></div>
 {{with .LastResult}}{{if .OK}}<p class="notice ok">Updated from {{.From}} to {{.To}}. {{.Restart}}</p>{{else}}<p class="notice bad">The update to {{.To}} was not installed: {{.Error}} {{.Restart}}</p>{{end}}{{end}}
-{{if eq .State "downloading" "verifying" "installing"}}<p class="waiting" role="status">{{if eq .State "downloading"}}Downloading wasync {{.Latest.Version}}{{with .Progress}}{{if .Total}} ({{.Percent}}%){{end}}{{end}}…{{else if eq .State "verifying"}}Checking the download…{{else}}Installing. wasync restarts in a moment, and this page stops answering until it is back.{{end}}</p>
+{{if eq .State "downloading" "verifying" "installing"}}<p class="waiting" role="status">{{if eq .State "downloading"}}Downloading Watsagent {{.Latest.Version}}{{with .Progress}}{{if .Total}} ({{.Percent}}%){{end}}{{end}}…{{else if eq .State "verifying"}}Checking the download…{{else}}Installing. Watsagent restarts in a moment, and this page stops answering until it is back.{{end}}</p>
 {{else}}{{if eq .State "up-to-date"}}<p class="ok">You have the newest version.</p>{{else if eq .State "failed"}}<p class="bad">{{.Error}}</p>{{end}}
-{{if and .Latest (eq .State "available")}}<div class="settings-row"><span class="grow"><strong>wasync {{.Latest.Version}} is available.</strong>{{if .Latest.Page}} <a href="{{.Latest.Page}}" target="_blank" rel="noopener">What is new</a>{{end}}</span>
-{{if .CanInstall}}{{if $.Remote}}<span class="mut">Update wasync on the computer running it.</span>{{else if $.Gate}}<form method="post" action="/ui/setup/update"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="go" name="action" value="install">Update and restart</button></form>{{else}}<span class="bad">This computer cannot show a system confirmation, so wasync cannot update itself here.</span>{{end}}{{end}}</div>
-{{if and .CanInstall $.Gate (not $.Remote)}}<p class="sub">Asks for {{$.Gate}}, then downloads, checks and installs it and restarts wasync.</p>{{end}}{{end}}
+{{if and .Latest (eq .State "available")}}<div class="settings-row"><span class="grow"><strong>Watsagent {{.Latest.Version}} is available.</strong>{{if .Latest.Page}} <a href="{{.Latest.Page}}" target="_blank" rel="noopener">What is new</a>{{end}}</span>
+{{if .CanInstall}}{{if $.Remote}}<span class="mut">Update Watsagent on the computer running it.</span>{{else if $.Gate}}<form method="post" action="/ui/setup/update"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="go" name="action" value="install">Update and restart</button></form>{{else}}<span class="bad">This computer cannot show a system confirmation, so Watsagent cannot update itself here.</span>{{end}}{{end}}</div>
+{{if and .CanInstall $.Gate (not $.Remote)}}<p class="sub">Asks for {{$.Gate}}, then downloads, checks and installs it and restarts Watsagent.</p>{{end}}{{end}}
 {{if .Note}}<p class="mut">{{.Note}}</p>{{end}}{{end}}
 </section>{{end}}{{end}}`
 

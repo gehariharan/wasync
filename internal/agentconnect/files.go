@@ -40,7 +40,7 @@ func readFile(path string) (file, error) {
 	if info.Mode()&fs.ModeSymlink != 0 {
 		target, err := filepath.EvalSymlinks(path)
 		if err != nil {
-			return f, fmt.Errorf("%s is a symlink wasync cannot follow: %w", path, err)
+			return f, fmt.Errorf("%s is a symlink Watsagent cannot follow: %w", path, err)
 		}
 		f.Target = target
 		if info, err = os.Stat(target); err != nil {

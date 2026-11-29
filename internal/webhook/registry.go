@@ -216,7 +216,7 @@ func Add(dir string, req AddRequest, now time.Time) (secret string, ep Endpoint,
 			if r.Active() {
 				active++
 				if r.Name == req.Name {
-					return fmt.Errorf("endpoint %s already exists; remove it first with wasync webhooks remove %s", req.Name, req.Name)
+					return fmt.Errorf("endpoint %s already exists; remove it first with watsagent webhooks remove %s", req.Name, req.Name)
 				}
 			}
 		}
@@ -321,7 +321,7 @@ func load(dir string) (*registry, error) {
 		return nil, fmt.Errorf("invalid %s: %w", FileName, err)
 	}
 	if reg.Version != FileVersion {
-		return nil, fmt.Errorf("unsupported %s version %d; upgrade wasync", FileName, reg.Version)
+		return nil, fmt.Errorf("unsupported %s version %d; upgrade Watsagent", FileName, reg.Version)
 	}
 	ids := map[string]bool{}
 	active := map[string]bool{}
@@ -396,7 +396,7 @@ func acquire(path string) (*processlock.Lock, error) {
 			return lock, err
 		}
 		if time.Now().After(deadline) {
-			return nil, fmt.Errorf("another wasync process is updating webhook state; retry")
+			return nil, fmt.Errorf("another Watsagent process is updating webhook state; retry")
 		}
 		time.Sleep(20 * time.Millisecond)
 	}

@@ -176,7 +176,7 @@ func (a *App) ownerAction(offline, setupMode, appMode bool) action {
 			}
 			defer func() { result = errors.Join(result, client.Close()) }()
 			if !client.Paired() && !setupMode {
-				return fmt.Errorf("pair using wasync login first, or use serve --offline for archive queries")
+				return fmt.Errorf("pair using watsagent login first, or use serve --offline for archive queries")
 			}
 			var ok bool
 			live, ok = client.(tui.Client)
@@ -221,10 +221,10 @@ func (a *App) ownerAction(offline, setupMode, appMode bool) action {
 			// Headless there is no dialog: say who asked and which request to open,
 			// never the chat, number or text. `wasync actions list` shows the details.
 			log.Info("agent send requested", "agent", r.Send.Agent, "request_id", r.ID)
-			fmt.Fprintf(a.Out, "Agent %s asks to send a message. Review: wasync approvals (page) or wasync actions list; approve: wasync actions approve %s\n", printable(r.Send.Agent), r.ID)
-			a.announce("Agent " + printable(r.Send.Agent) + " asks to send a WhatsApp message. Run wasync approvals to review.")
+			fmt.Fprintf(a.Out, "Agent %s asks to send a message. Review: watsagent approvals (page) or watsagent actions list; approve: watsagent actions approve %s\n", printable(r.Send.Agent), r.ID)
+			a.announce("Agent " + printable(r.Send.Agent) + " asks to send a WhatsApp message. Run watsagent approvals to review.")
 		}, OnRequest: func(approval.Request) {
-			a.announce("A request to delete data is waiting for you. Run wasync approvals to review.")
+			a.announce("A request to delete data is waiting for you. Run watsagent approvals to review.")
 		}}
 		if err := a.Approvals.Persist(cfg.DataDir); err != nil {
 			log.Warn("waiting requests were not restored", "error", err)
@@ -296,7 +296,7 @@ func (a *App) ownerAction(offline, setupMode, appMode bool) action {
 		}, send)
 		// Exit cleanly in both cases so a login item does not restart into the same prompt.
 		if errors.Is(err, approvecred.ErrAccessDenied) || errors.Is(err, approvecred.ErrLocked) {
-			const msg = "Approvals are off: the Keychain did not let wasync use its approval credential (it may still be locked). Run wasync again to turn them back on."
+			const msg = "Approvals are off: the Keychain did not let Watsagent use its approval credential (it may still be locked). Run Watsagent again to turn them back on."
 			fmt.Fprintln(a.Err, msg)
 			a.announce(msg)
 			return nil
@@ -341,6 +341,6 @@ func (a *App) openSetupPage() {
 		return
 	}
 	if err := a.openLink(a.NewLink("setup")); err != nil {
-		fmt.Fprintf(a.Err, "%v; run wasync setup again in a moment to open it.\n", err)
+		fmt.Fprintf(a.Err, "%v; run watsagent setup again in a moment to open it.\n", err)
 	}
 }

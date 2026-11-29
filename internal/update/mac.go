@@ -32,7 +32,7 @@ func (m Mac) Probe(ctx context.Context, ch *Channel) {
 	if !ch.OneClick {
 		return
 	}
-	notSigned := "This copy of wasync is not signed by its developer, so it cannot check that an update is genuine. Download the new disk image from " + releasePage + " and drag wasync to Applications, eject the disk, then open wasync from Applications."
+	notSigned := "This copy of Watsagent is not signed by its developer, so it cannot check that an update is genuine. Download the new disk image from " + releasePage + " and drag the Watsagent app (wasync.app) to Applications, eject the disk, then open Watsagent from Applications."
 	stdout, stderr, err := m.Run(ctx, "codesign", []string{"-dv", "--verbose=2", ch.Target}, nil)
 	if err != nil {
 		ch.OneClick, ch.Note = false, notSigned
@@ -71,7 +71,7 @@ func (m Mac) bundleID(ctx context.Context, app string) (string, error) {
 // verify checks an app is notarized, signed by team and is the same app.
 func (m Mac) verify(ctx context.Context, app, req, bundleID string) error {
 	if _, _, err := m.Run(ctx, "codesign", []string{"--verify", "--deep", "--strict", "-R=" + req, app}, nil); err != nil {
-		return fmt.Errorf("the update is not notarized and signed by wasync's developer, so it was not installed (%v)", err)
+		return fmt.Errorf("the update is not notarized and signed by Watsagent's developer, so it was not installed (%v)", err)
 	}
 	if _, _, err := m.Run(ctx, "spctl", []string{"--assess", "--type", "execute", app}, nil); err != nil {
 		return fmt.Errorf("macOS Gatekeeper does not accept the update, so it was not installed (%v)", err)

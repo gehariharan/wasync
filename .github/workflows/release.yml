@@ -313,13 +313,16 @@ jobs:
           if [[ "$PLATFORM" == windows_* ]]; then
             grep " $base.zip\$" SHA256SUMS | sha256sum -c -
             unzip -q "$base.zip" -d x
-            got="$(./x/wasync-axi.exe --version | tr -d '\r')"
+            for command in watsagent-axi wasync-axi; do
+              test "$(./x/$command.exe --version | tr -d '\r')" = "$VERSION"
+            done
           else
             grep " $base.tar.gz\$" SHA256SUMS | shasum -a 256 -c -
             tar -xzf "$base.tar.gz" -C x
-            got="$(./x/wasync-axi --version)"
+            for command in watsagent-axi wasync-axi; do
+              test "$(./x/$command --version)" = "$VERSION"
+            done
           fi
-          test "$got" = "$VERSION"
 
   release:
     needs: [version, build, windows, axi-smoke]
@@ -363,17 +366,19 @@ jobs:
           cat > dist/release/RELEASE_NOTES.md <<'NOTES'
           Prebuilt preview packages. No Go compiler is required on the user's computer.
 
-          - macOS 15+: the wasync app is the matching darwin_arm64 (Apple Silicon) or darwin_amd64 (Intel) .dmg: open it, drag wasync to Applications, eject the "wasync" installer disk, then open wasync from Applications. The .pkg installs the wasync command instead; it always installs "AXI for agents" (wasync-axi) with wasync and changes no agent settings.
-          - Linux: download the matching linux archive, extract it and run `./install.sh`. It installs wasync and wasync-axi (AXI for agents) without asking and changes no agent settings unless you pass `--axi-skill` or `--axi-hooks`; `--without-axi` is no longer accepted. Builds target glibc 2.35 or newer.
-          - Windows: Setup installs the wasync app (Start menu) and always installs AXI for agents (wasync-axi.exe), and changes no agent settings; the portable ZIP includes wasync-desktop.exe and wasync-axi.exe. Windows executables and Setup are Authenticode signed with Microsoft Artifact Signing.
-          - Agents are connected later, from wasync's Connect an agent step.
-          - `wasync query --help` documents the agent query interface.
+          wasync is now Watsagent. The commands are `watsagent` and `watsagent-axi`; the old `wasync`, `wasync-axi` and `whatsapp-axi` commands still work for now, and your chats and WhatsApp link move over by themselves.
+
+          - macOS 15+: the Watsagent app is the matching darwin_arm64 (Apple Silicon) or darwin_amd64 (Intel) .dmg: open it, drag the Watsagent app (wasync.app) to Applications, eject the "wasync" installer disk, then open Watsagent from Applications. The .pkg installs the watsagent command instead; it always installs "AXI for agents" (watsagent-axi) with it and changes no agent settings.
+          - Linux: download the matching linux archive, extract it and run `./install.sh`. It installs watsagent and watsagent-axi (AXI for agents), with the old command names, without asking and changes no agent settings unless you pass `--axi-skill` or `--axi-hooks`; `--without-axi` is no longer accepted. Builds target glibc 2.35 or newer.
+          - Windows: Setup installs the Watsagent app (Start menu) and always installs AXI for agents (watsagent-axi.exe), and changes no agent settings; the portable ZIP includes wasync-desktop.exe and watsagent-axi.exe. Windows executables and Setup are Authenticode signed with Microsoft Artifact Signing.
+          - Agents are connected later, from Watsagent's Connect an agent step.
+          - `watsagent query --help` documents the agent query interface.
           - Verify downloads against checksums.txt.
 
           Unpublished build-stage artifacts. Mac packages must pass the signing, notarization, and signed verification stages before publication.
-          The generated wasync.rb is a binary-only Homebrew cask. Private releases use GitHub CLI authentication.
+          The generated watsagent.rb and wasync.rb are binary-only Homebrew casks. Private releases use GitHub CLI authentication.
           Installation preserves existing per-user archives and pairing credentials.
           NOTES
           gh release create "$tag" --draft --prerelease --verify-tag \
-            --title "wasync $PACKAGE_VERSION" --notes-file dist/release/RELEASE_NOTES.md \
+            --title "Watsagent $PACKAGE_VERSION" --notes-file dist/release/RELEASE_NOTES.md \
             dist/release/*.tar.gz dist/release/*.pkg dist/release/*.dmg dist/release/*.zip dist/release/*.exe dist/release/checksums.txt dist/release/*.rb

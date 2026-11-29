@@ -3,9 +3,11 @@
 #
 #   scripts/test-macos-pkg.sh PKG VERSION ARCHITECTURE [SIGNED_AXI_BINARY]
 #
-# Always (no administrator access, installs nothing): the installer holds wasync
-# and wasync-axi as separate components, and both are selected and locked. With
-# SIGNED_AXI_BINARY, the installer's wasync-axi must be byte-identical to it.
+# Always (no administrator access, installs nothing): the installer holds
+# watsagent and wasync in one component and watsagent-axi and wasync-axi in
+# another, and both are selected and locked. With SIGNED_AXI_BINARY (the signed
+# standalone wasync-axi, with watsagent-axi beside it), the installer's AXI
+# commands must be byte-identical to them.
 #
 # On a disposable GitHub-hosted runner only, it also installs the package with
 # `installer` and its default choices (both at VERSION), installs it again over
@@ -22,7 +24,7 @@ work="$(mktemp -d)"
 installed=0
 cleanup() {
   if [[ "$installed" == 1 ]]; then
-    sudo rm -f /usr/local/bin/wasync /usr/local/bin/wasync-axi /usr/local/bin/whatsapp-axi /usr/local/bin/.wasync-axi.kept
+    sudo rm -f /usr/local/bin/watsagent /usr/local/bin/wasync /usr/local/bin/watsagent-axi /usr/local/bin/wasync-axi /usr/local/bin/whatsapp-axi /usr/local/bin/.watsagent-axi.kept /usr/local/bin/.wasync-axi.kept
     sudo rm -rf /usr/local/share/wasync
     for id in com.gehariharan.wasynctuicli com.gehariharan.wasynctuicli.axi; do sudo pkgutil --forget "$id" >/dev/null 2>&1 || true; done
   fi
@@ -41,11 +43,15 @@ run_installer() {
 }
 
 pkgutil --expand-full "$package" "$work/expanded"
-[[ -x "$work/expanded/wasync.pkg/Payload/usr/local/bin/wasync" ]] || fail "wasync is not in the wasync component"
-[[ -x "$work/expanded/wasync-axi.pkg/Payload/usr/local/bin/wasync-axi" ]] || fail "wasync-axi is not in its own component"
-[[ ! -e "$work/expanded/wasync.pkg/Payload/usr/local/bin/wasync-axi" ]] || fail "wasync-axi leaked into the always-installed component"
+for command in watsagent wasync; do
+  [[ -x "$work/expanded/wasync.pkg/Payload/usr/local/bin/$command" ]] || fail "$command is not in the main component"
+done
+for command in watsagent-axi wasync-axi; do
+  [[ -x "$work/expanded/wasync-axi.pkg/Payload/usr/local/bin/$command" ]] || fail "$command is not in its own component"
+  [[ ! -e "$work/expanded/wasync.pkg/Payload/usr/local/bin/$command" ]] || fail "$command leaked into the always-installed component"
+done
 grep -q 'customize="always"' "$work/expanded/Distribution" || fail "the installer does not show the component list"
-pass "wasync and wasync-axi are separate components"
+pass "watsagent and watsagent-axi are separate components, each with its older name"
 
 # Ask Installer itself what it would preselect; this installs nothing.
 installer -pkg "$package" -target / -showChoicesXML > "$work/choices.plist"
@@ -65,18 +71,26 @@ PY
 pass "Installer preselects wasync and AXI for agents, both locked"
 
 if [[ -n "$signed_axi" ]]; then
-  cmp "$signed_axi" "$work/expanded/wasync-axi.pkg/Payload/usr/local/bin/wasync-axi" || fail "installer wasync-axi differs from the standalone signed one"
-  pass "installer wasync-axi is byte-identical to the standalone one"
+  for command in watsagent-axi wasync-axi; do
+    cmp "$(dirname "$signed_axi")/$command" "$work/expanded/wasync-axi.pkg/Payload/usr/local/bin/$command" || fail "installer $command differs from the standalone signed one"
+  done
+  pass "installer watsagent-axi and wasync-axi are byte-identical to the standalone ones"
 fi
 
 if [[ "${GITHUB_ACTIONS:-}" == true && "${RUNNER_ENVIRONMENT:-}" == github-hosted ]]; then
-  if [[ -e /usr/local/bin/wasync || -e /usr/local/bin/wasync-axi || -e /usr/local/bin/whatsapp-axi ]]; then fail "refusing to install over an existing wasync"; fi
+  for command in watsagent wasync watsagent-axi wasync-axi whatsapp-axi; do
+    if [[ -e "/usr/local/bin/$command" ]]; then fail "refusing to install over an existing $command"; fi
+  done
   installed=1
   run_installer
-  [[ "$(/usr/local/bin/wasync-axi --version)" == "$version" ]] || fail "installed wasync-axi is not version $version"
+  for command in watsagent-axi wasync-axi; do
+    [[ "$("/usr/local/bin/$command" --version 2>/dev/null)" == "$version" ]] || fail "installed $command is not version $version"
+  done
   [[ "$(readlink /usr/local/bin/whatsapp-axi)" == wasync-axi ]] || fail "the old name whatsapp-axi is not a link to wasync-axi"
-  /usr/local/bin/wasync version | grep -qF "wasync $version " || fail "installed wasync is not version $version"
-  python3 "$project_dir/scripts/smoke-installed.py" /usr/local/bin/wasync "$version" "$architecture" /usr/local/bin/wasync-axi
+  for command in watsagent wasync; do
+    "/usr/local/bin/$command" version 2>/dev/null | grep -qF "watsagent $version " || fail "installed $command is not version $version"
+  done
+  python3 "$project_dir/scripts/smoke-installed.py" /usr/local/bin/watsagent "$version" "$architecture" /usr/local/bin/watsagent-axi
   pass "default install provides both tools at $version, and they work together"
 
   other_axi="$work/other/wasync-axi"
@@ -89,7 +103,7 @@ if [[ "${GITHUB_ACTIONS:-}" == true && "${RUNNER_ENVIRONMENT:-}" == github-hoste
   [[ "$(readlink /usr/local/bin/wasync-axi)" == "$other_axi" ]] || fail "the install replaced another installation's wasync-axi symlink"
   [[ "$(/usr/local/bin/wasync-axi --version)" == other-wasync-axi ]] || fail "the install wrote through another installation's wasync-axi symlink"
   [[ ! -e /usr/local/bin/.wasync-axi.kept && ! -L /usr/local/bin/.wasync-axi.kept ]] || fail "the install left the set-aside wasync-axi link behind"
-  /usr/local/bin/wasync version | grep -qF "wasync $version " || fail "wasync is not installed when another installation owns wasync-axi"
+  /usr/local/bin/watsagent version | grep -qF "watsagent $version " || fail "watsagent is not installed when another installation owns wasync-axi"
   pass "install over another installation's wasync-axi symlink keeps it and still installs wasync"
 
   # An install that stopped after preinstall set the link aside leaves it at

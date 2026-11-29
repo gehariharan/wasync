@@ -79,7 +79,7 @@ func askAndCheck(reason string) error {
 	if err != nil {
 		return ErrDeclined
 	}
-	caption, _ := windows.UTF16PtrFromString("wasync: confirm on this computer")
+	caption, _ := windows.UTF16PtrFromString("Watsagent: confirm on this computer")
 	info := credUIInfo{message: message, caption: caption}
 	info.size = uint32(unsafe.Sizeof(info))
 	var (

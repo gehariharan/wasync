@@ -3,6 +3,7 @@ package api
 import (
 	"net/http"
 
+	"github.com/gehariharan/wasync/internal/brand"
 	"github.com/gehariharan/wasync/internal/update"
 )
 
@@ -89,5 +90,5 @@ func (h *handler) updateNote(r *http.Request) string {
 	if s.State != update.StateAvailable || s.Latest == nil || !s.CanInstall {
 		return ""
 	}
-	return "wasync " + s.Latest.Version + " is ready to install."
+	return brand.DisplayName + " " + s.Latest.Version + " is ready to install."
 }

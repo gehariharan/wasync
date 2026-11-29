@@ -5,11 +5,11 @@ instead of polling the change feed. Webhooks are off until a human registers an
 endpoint, and they never carry message text or media.
 
 ```sh
-wasync webhooks add crm --url https://hooks.example.com/wasync --chat 123456789-123@g.us
-wasync webhooks test crm        # signed ping; prints the HTTP outcome
-wasync webhooks list
-wasync webhooks deadletter crm  # events that could not be delivered
-wasync webhooks remove crm
+watsagent webhooks add crm --url https://hooks.example.com/wasync --chat 123456789-123@g.us
+watsagent webhooks test crm        # signed ping; prints the HTTP outcome
+watsagent webhooks list
+watsagent webhooks deadletter crm  # events that could not be delivered
+watsagent webhooks remove crm
 ```
 
 `add` prints a signing secret (`whsec_...`) once and asks you to type the endpoint
@@ -17,8 +17,8 @@ name; `list`, `remove`, `test` and `deadletter` need an interactive terminal too
 There is no `--yes`, no agent scope for webhooks and no API route that manages
 them. The secret is also stored in `webhooks.json`, readable only by your OS
 user, because HMAC signing needs the raw key. Delivery runs inside the running
-wasync (`serve`, the setup page or the terminal UI), picks up changes to `webhooks.json`
-within seconds, and stops when that wasync stops. `deadletter --clear` empties the
+Watsagent (`serve`, the setup page or the terminal UI), picks up changes to `webhooks.json`
+within seconds, and stops when that Watsagent stops. `deadletter --clear` empties the
 dead-letter list.
 
 Each event is one JSON POST built from a change-journal entry:
@@ -65,7 +65,7 @@ becomes unreadable, the endpoint skips to the journal head and records
 `webhook.cursor_reset` in `agent-audit.log`; use the changes feed to resnapshot.
 
 Destinations are restricted to the public internet. The URL must be `https` with
-a hostname (no credentials, fragment or local names). Whenever wasync connects it
+a hostname (no credentials, fragment or local names). Whenever Watsagent connects it
 resolves the name once, refuses the whole answer if any address is loopback,
 private, link-local (including the cloud metadata address), carrier-grade NAT,
 multicast, reserved or an IPv4-embedding IPv6 range, and connects to the address

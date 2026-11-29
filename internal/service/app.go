@@ -4,6 +4,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/gehariharan/wasync/internal/brand"
 )
 
 // The wasync app's own login item. It opens the desktop app at login with no
@@ -11,11 +13,17 @@ import (
 // then starts wasync itself. It is separate from the `wasync serve` item above,
 // so a person who set that up from a terminal keeps it.
 
-// AppLabel is the macOS login item that opens the wasync app.
-const AppLabel = "com.wasync.app"
+// AppLabel is the macOS login item that opens the app.
+var AppLabel = "com." + brand.Command + ".app"
 
-// AppRunName is the value under the current user's Run key that opens the wasync app.
-const AppRunName = "wasync-app"
+// LegacyAppLabel is the login item this release replaces.
+var LegacyAppLabel = "com." + brand.LegacyCommand + ".app"
+
+// AppRunName is the value under the current user's Run key that opens the app.
+var AppRunName = brand.Command + "-app"
+
+// LegacyAppRunName is the previous Run value, removed when the new one is written.
+var LegacyAppRunName = brand.LegacyCommand + "-app"
 
 // AppBundleID is the wasync app's bundle identifier. It is the same identifier
 // the wasync command is signed with, so the Keychain trusts the app and the
@@ -37,6 +45,10 @@ func (appAgent) Where() string { return "a macOS login item" }
 
 func (a appAgent) path() string {
 	return filepath.Join(a.Home, "Library", "LaunchAgents", AppLabel+".plist")
+}
+
+func (a appAgent) legacyPath() string {
+	return filepath.Join(a.Home, "Library", "LaunchAgents", LegacyAppLabel+".plist")
 }
 
 func appPlist(s Spec) string {
@@ -72,19 +84,30 @@ func (a appAgent) Install(s Spec) error {
 	if err := s.validate(); err != nil {
 		return err
 	}
-	return writeAtomic(a.path(), appPlist(s), 0o644)
+	if err := writeAtomic(a.path(), appPlist(s), 0o644); err != nil {
+		return err
+	}
+	return removeFile(a.legacyPath())
 }
 
 // Uninstall removes the item. It does not unload it: when the app was opened
 // by this item, unloading it would quit the app the person is using.
 func (a appAgent) Uninstall() error {
-	if err := os.Remove(a.path()); err != nil && !os.IsNotExist(err) {
+	if err := removeFile(a.path()); err != nil {
+		return err
+	}
+	return removeFile(a.legacyPath())
+}
+
+func (a appAgent) Installed() (bool, error) { return existsEither(a.path(), a.legacyPath()) }
+
+// removeFile removes path; a missing file is not an error.
+func removeFile(path string) error {
+	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
 		return err
 	}
 	return nil
 }
-
-func (a appAgent) Installed() (bool, error) { return exists(a.path()) }
 
 // AppRunCommand is the line Windows runs at login to open the app. The app is
 // a windowed program, so it needs no hidden console around it.
@@ -136,6 +159,14 @@ func exists(path string) (bool, error) {
 		return false, nil
 	}
 	return false, err
+}
+
+// existsEither reports whether a login item is at path or under its previous name.
+func existsEither(path, legacy string) (bool, error) {
+	if on, err := exists(path); on || err != nil {
+		return on, err
+	}
+	return exists(legacy)
 }
 
 // writeAtomic replaces path with content in one step, so a login item is never

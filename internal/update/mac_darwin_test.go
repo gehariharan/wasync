@@ -68,7 +68,7 @@ func refuseAdHoc(t *testing.T, dmg, app string) {
 	staging := t.TempDir()
 	ch = Channel{Kind: KindMacApp, OneClick: true, Target: "/Applications/wasync.app", Team: "ABCDE12345", BundleID: "com.example.wasync-update-test"}
 	_, err := m.Prepare(context.Background(), ch, dmg, staging)
-	if err == nil || !strings.Contains(err.Error(), "not notarized and signed by wasync's developer") {
+	if err == nil || !strings.Contains(err.Error(), "not notarized and signed by Watsagent's developer") {
 		t.Fatalf("an ad hoc signed update must be refused: %v", err)
 	}
 	if mounted(filepath.Join(staging, "mount")) {

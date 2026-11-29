@@ -58,7 +58,7 @@ func v1WriteInvalid(w http.ResponseWriter, id string, err error) {
 
 // v1WriteOffline answers when the owner has no connected WhatsApp client.
 func v1WriteOffline(w http.ResponseWriter, id, action string) {
-	v1Fail(w, id, 503, query.CodeOwnerOffline, action+" needs wasync running and connected to WhatsApp", "start wasync tui or wasync serve with a paired session")
+	v1Fail(w, id, 503, query.CodeOwnerOffline, action+" needs Watsagent running and connected to WhatsApp", "start watsagent tui or watsagent serve with a paired session")
 }
 
 // v1WriteResult reports a WhatsApp acknowledgement, or an unknown outcome as

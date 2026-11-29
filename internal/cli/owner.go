@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/gehariharan/wasync/internal/brand"
 	"io"
 	"os"
 	"path/filepath"
@@ -53,7 +54,7 @@ func (a *App) startedBy() string {
 	}
 	if runtime.GOOS == "darwin" {
 		switch name := getenv("XPC_SERVICE_NAME"); name {
-		case service.Label:
+		case service.Label, service.LegacyLabel:
 			return "login item"
 		case "", "0":
 			return "manually"
@@ -76,15 +77,15 @@ func shellWord(s string) string {
 // this data directory.
 func commandFor(cfg config.Config, args string) string {
 	if def, err := config.Default(); err != nil || def.DataDir != cfg.DataDir {
-		return "wasync --data-dir " + shellWord(cfg.DataDir) + " " + args
+		return brand.Command + " --data-dir " + shellWord(cfg.DataDir) + " " + args
 	}
-	return "wasync " + args
+	return brand.Command + " " + args
 }
 
 // describeOwner names a process in one line: what it is, its PID, how it was
 // started, where its data is and where its API listens.
 func describeOwner(o processlock.Owner) string {
-	what := "wasync " + o.Kind
+	what := brand.Command + " " + o.Kind
 	switch o.Kind {
 	case "serve":
 		what += " (background capture, no window)"
@@ -129,8 +130,8 @@ func withOwnerAPI(cfg config.Config) config.Config {
 
 // unknownOwner explains a held directory whose holder left no record.
 func unknownOwner(cfg config.Config, doing string) error {
-	return &ownerBusyError{fmt.Sprintf("another wasync is using the data directory %s but did not say which one it is, so wasync cannot %s through it. "+
-		"It is either a command that only just started (try again in a moment) or an older wasync that does not report itself: quit that wasync (close its window, or end its process) and try again", cfg.DataDir, doing)}
+	return &ownerBusyError{fmt.Sprintf("another Watsagent is using the data directory %s but did not say which one it is, so Watsagent cannot %s through it. "+
+		"It is either a command that only just started (try again in a moment) or an older Watsagent that does not report itself: quit that Watsagent (close its window, or end its process) and try again", cfg.DataDir, doing)}
 }
 
 // busyError says who holds the data directory and what to do about it for a
@@ -141,19 +142,19 @@ func (a *App) busyError(cfg config.Config, command string) error {
 		return unknownOwner(cfg, "run "+command)
 	}
 	if !owner.LongLived() {
-		return &ownerBusyError{fmt.Sprintf("wasync %s cannot start: %s is running right now and finishes by itself. Try again in a moment.", command, describeOwner(owner))}
+		return &ownerBusyError{fmt.Sprintf(brand.Command+" %s cannot start: %s is running right now and finishes by itself. Try again in a moment.", command, describeOwner(owner))}
 	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "wasync %s cannot start: %s already owns this data directory.\n", command, describeOwner(owner))
+	fmt.Fprintf(&b, brand.Command+" %s cannot start: %s already owns this data directory.\n", command, describeOwner(owner))
 	switch command {
 	case "login":
-		fmt.Fprintf(&b, "To pair a different phone, unlink this one through the running wasync with %q, which also stops it.\n", commandFor(cfg, "logout"))
+		fmt.Fprintf(&b, "To pair a different phone, unlink this one through the running "+brand.DisplayName+" with %q, which also stops it.\n", commandFor(cfg, "logout"))
 	case "serve", "tui", "run", "setup":
-		fmt.Fprintf(&b, "Use the wasync that is already running, or stop it first.\n")
+		fmt.Fprintf(&b, "Use the "+brand.DisplayName+" that is already running, or stop it first.\n")
 	}
 	fmt.Fprintf(&b, "Stop it with: %s", commandFor(cfg, "stop"))
 	if owner.StartedBy == "login item" {
-		fmt.Fprintf(&b, "\nIt was started by the login item, so it starts again at your next login; remove that with: wasync service uninstall")
+		fmt.Fprintf(&b, "\nIt was started by the login item, so it starts again at your next login; remove that with: "+brand.Command+" service uninstall")
 	}
 	return &ownerBusyError{b.String()}
 }
@@ -174,7 +175,7 @@ func (a *App) reachOwner(cfg config.Config, doing string) (channel, error) {
 		return channel{}, &ownerBusyError{fmt.Sprintf("%s is running right now and finishes by itself; try again in a moment.", describeOwner(owner))}
 	}
 	if owner.APIAddr == "" {
-		return channel{}, &ownerBusyError{fmt.Sprintf("%s has no local command channel (it runs without the API, or is still starting), so wasync cannot %s through it.\nStop it with: %s", describeOwner(owner), doing, commandFor(cfg, "stop"))}
+		return channel{}, &ownerBusyError{fmt.Sprintf("%s has no local command channel (it runs without the API, or is still starting), so Watsagent cannot %s through it.\nStop it with: %s", describeOwner(owner), doing, commandFor(cfg, "stop"))}
 	}
 	cfg.APIAddr = owner.APIAddr
 	return channel{cfg: cfg, owner: owner}, nil
@@ -246,7 +247,7 @@ func (a *App) logoutThroughOwner(ctx context.Context, cfg config.Config) error {
 	if err != nil {
 		return err
 	}
-	fmt.Fprintf(a.Out, "Another wasync owns this data directory, so logout is going through it: %s.\n", describeOwner(ch.owner))
+	fmt.Fprintf(a.Out, "Another Watsagent owns this data directory, so logout is going through it: %s.\n", describeOwner(ch.owner))
 	ctx, cancel := context.WithTimeout(ctx, cfg.Timeout)
 	defer cancel()
 	code, data, err := a.call(ctx, ch, "POST", "/api/logout", approvecred.FileName, nil)
@@ -258,13 +259,13 @@ func (a *App) logoutThroughOwner(ctx context.Context, cfg config.Config) error {
 		fmt.Fprintln(a.Out, "No saved session to unlink.")
 		return nil
 	case code != 200:
-		return fmt.Errorf("the running wasync did not unlink the device: %s", apiError(data, code))
+		return fmt.Errorf("the running Watsagent did not unlink the device: %s", apiError(data, code))
 	}
 	fmt.Fprintln(a.Out, "Device unlinked. Cached group preferences remain local.")
 	if waitReleased(ctx, cfg, ownerStopWait) {
-		fmt.Fprintf(a.Out, "That wasync has stopped, because it cannot capture without a linked phone. To pair a new phone, run %q (in your browser) or %q.\n", commandFor(cfg, "setup"), commandFor(cfg, "login"))
+		fmt.Fprintf(a.Out, "That Watsagent has stopped, because it cannot capture without a linked phone. To pair a new phone, run %q (in your browser) or %q.\n", commandFor(cfg, "setup"), commandFor(cfg, "login"))
 	} else {
-		fmt.Fprintf(a.Out, "That wasync is still shutting down. Once it has, run %q or %q to pair a new phone; if it does not stop, run %q.\n", commandFor(cfg, "setup"), commandFor(cfg, "login"), commandFor(cfg, "stop"))
+		fmt.Fprintf(a.Out, "That Watsagent is still shutting down. Once it has, run %q or %q to pair a new phone; if it does not stop, run %q.\n", commandFor(cfg, "setup"), commandFor(cfg, "login"), commandFor(cfg, "stop"))
 	}
 	return nil
 }
@@ -292,7 +293,7 @@ func (a *App) statusThroughOwner(ctx context.Context, cfg config.Config) error {
 		Paired     *bool  `json:"paired"`
 	}
 	if err = json.Unmarshal(data, &who); err != nil || who.Owner.PID != ch.owner.PID {
-		return unreachable(cfg, ch, "report status", errors.New("the address answered as a different wasync"))
+		return unreachable(cfg, ch, "report status", errors.New("the address answered as a different Watsagent"))
 	}
 	var counts struct {
 		Enabled  int   `json:"enabled_groups"`
@@ -301,9 +302,9 @@ func (a *App) statusThroughOwner(ctx context.Context, cfg config.Config) error {
 	if code, data, err = a.call(ctx, ch, "GET", "/api/status", "api.token", nil); err == nil && code == 200 {
 		_ = json.Unmarshal(data, &counts)
 	}
-	fmt.Fprintf(a.Out, "Another wasync owns this data directory, so status is read from it: %s.\n", describeOwner(ch.owner))
+	fmt.Fprintf(a.Out, "Another Watsagent owns this data directory, so status is read from it: %s.\n", describeOwner(ch.owner))
 	if who.Paired != nil {
-		fmt.Fprintf(a.Out, "Saved session: %t (reported by the running wasync)\n", *who.Paired)
+		fmt.Fprintf(a.Out, "Saved session: %t (reported by the running Watsagent)\n", *who.Paired)
 	}
 	fmt.Fprintf(a.Out, "Connection: %s\nData directory: %s\nEnabled groups: %d; archived messages: %d\n", who.Connection, cfg.DataDir, counts.Enabled, counts.Archived)
 	fmt.Fprintf(a.Out, "To stop it: %s. History completeness: unknown.\n", commandFor(cfg, "stop"))
@@ -314,14 +315,14 @@ func (a *App) statusThroughOwner(ctx context.Context, cfg config.Config) error {
 // find its process and end it by hand.
 func (a *App) runStop(ctx context.Context, cfg config.Config, args []string) error {
 	if len(args) != 0 {
-		return fmt.Errorf("usage: wasync stop")
+		return fmt.Errorf("usage: " + brand.Command + " stop")
 	}
 	owner, stopped, err := a.stopOwner(ctx, cfg)
 	if err != nil || !stopped {
 		return err
 	}
 	if owner.StartedBy == "login item" {
-		fmt.Fprintln(a.Out, "It was started by the login item. Start it again with: wasync service restart (or it starts at your next login; remove that with: wasync service uninstall)")
+		fmt.Fprintln(a.Out, "It was started by the login item. Start it again with: watsagent service restart (or it starts at your next login; remove that with: watsagent service uninstall)")
 	}
 	return nil
 }
@@ -335,7 +336,7 @@ func (a *App) stopOwner(ctx context.Context, cfg config.Config) (owner processlo
 		return owner, false, err
 	}
 	if !held {
-		fmt.Fprintf(a.Out, "No wasync is running for the data directory %s.\n", cfg.DataDir)
+		fmt.Fprintf(a.Out, "No Watsagent is running for the data directory %s.\n", cfg.DataDir)
 		return owner, false, nil
 	}
 	owner, ok := processlock.ReadOwner(cfg.DataDir)
@@ -378,7 +379,7 @@ func (a *App) stopLongLived(ctx context.Context, cfg config.Config, owner proces
 		case code/100 == 2:
 			stopped = true
 		default:
-			return fmt.Errorf("%s answered but did not stop: %s.\nwasync stop only works through an owner that accepts the approval. Quit it in its own window, or end process %d yourself (Task Manager on Windows)", describeOwner(owner), apiError(data, code), owner.PID)
+			return fmt.Errorf("%s answered but did not stop: %s.\nwatsagent stop only works through an owner that accepts the approval. Quit it in its own window, or end process %d yourself (Task Manager on Windows)", describeOwner(owner), apiError(data, code), owner.PID)
 		}
 	}
 	if !stopped && apiFailure != nil && waitReleased(ctx, cfg, time.Second) {
@@ -392,10 +393,10 @@ func (a *App) stopLongLived(ctx context.Context, cfg config.Config, owner proces
 			if noCredential != nil {
 				reason = noCredential
 			}
-			return fmt.Errorf("%s could not be stopped through its local API (%v), and wasync will not signal its own process", describeOwner(owner), reason)
+			return fmt.Errorf("%s could not be stopped through its local API (%v), and Watsagent will not signal its own process", describeOwner(owner), reason)
 		}
 		if noCredential != nil {
-			fmt.Fprintf(a.Out, "The approval credential cannot be read here (%v), so wasync is asking process %d to stop, as Ctrl-C would.\n", noCredential, owner.PID)
+			fmt.Fprintf(a.Out, "The approval credential cannot be read here (%v), so Watsagent is asking process %d to stop, as Ctrl-C would.\n", noCredential, owner.PID)
 		}
 		if err = processlock.Terminate(owner.PID); err != nil {
 			switch {

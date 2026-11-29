@@ -79,7 +79,7 @@ func TestTheManifestAndIconsNeedNoSession(t *testing.T) {
 	if err := json.Unmarshal([]byte(body), &m); err != nil {
 		t.Fatal(err)
 	}
-	if m.Name != "wasync" || m.ShortName != "wasync" || m.StartURL != "/ui/chats" || m.Scope != "/ui/" || m.Display != "standalone" {
+	if m.Name != "Watsagent" || m.ShortName != "Watsagent" || m.StartURL != "/ui/chats" || m.Scope != "/ui/" || m.Display != "standalone" {
 		t.Fatalf("manifest: %+v", m)
 	}
 	sizes := map[string]bool{}

@@ -66,7 +66,7 @@
     if (creating) {
       return navigator.credentials.create({
         publicKey: {
-          rp: { id: data.rp, name: "wasync" },
+          rp: { id: data.rp, name: "Watsagent" },
           user: { id: decode(data.user), name: data.login, displayName: data.login },
           challenge: decode(data.challenge),
           pubKeyCredParams: [
@@ -112,9 +112,9 @@
       .catch(function (error) {
         var name = error && error.name;
         if (creating && name === "InvalidStateError") {
-          say("This device already has a passkey for wasync, so it is set up. Nothing changed.", true);
+          say("This device already has a passkey for Watsagent, so it is set up. Nothing changed.", true);
         } else if (name === "NotAllowedError") {
-          say("Not confirmed: cancelled, timed out, or no passkey for wasync on this device. Nothing changed. You can try again.", true);
+          say("Not confirmed: cancelled, timed out, or no passkey for Watsagent on this device. Nothing changed. You can try again.", true);
         } else {
           say("The passkey did not work (" + (name || "error") + "). Nothing changed. You can try again.", true);
         }

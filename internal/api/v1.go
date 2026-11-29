@@ -159,7 +159,7 @@ func (h *handler) auditListReads(w http.ResponseWriter, r *http.Request, id, sco
 		return true
 	}
 	if err := h.agents.AuditListReads(c, scope, listOnly, id); err != nil {
-		v1Fail(w, id, 500, query.CodeInternal, "audit log unavailable", "check permissions of agent-audit.log in the wasync data directory")
+		v1Fail(w, id, 500, query.CodeInternal, "audit log unavailable", "check permissions of agent-audit.log in the Watsagent data directory")
 		return false
 	}
 	return true
@@ -170,7 +170,7 @@ func (h *handler) auditListReads(w http.ResponseWriter, r *http.Request, id, sco
 // unauthenticated attempt.
 func (h *handler) v1Decide(w http.ResponseWriter, r *http.Request, id, scope, chat string, check func(*agentauth.Client) error) bool {
 	if h.agents == nil {
-		v1Fail(w, id, 503, query.CodeInternal, "agent authorization unavailable", "restart wasync")
+		v1Fail(w, id, 503, query.CodeInternal, "agent authorization unavailable", "restart Watsagent")
 		return false
 	}
 	c, err := h.agents.Authenticate(r.Header.Get("Authorization"))
@@ -178,7 +178,7 @@ func (h *handler) v1Decide(w http.ResponseWriter, r *http.Request, id, scope, ch
 		// Bring its chats in step with the synced chats first (see
 		// agent_chats.go), then read the credential again with them.
 		if syncErr := h.syncAgentChats(r.Context()); syncErr != nil {
-			v1Fail(w, id, 503, query.CodeArchiveUnavailable, "the synced chats cannot be read, so this agent's chats are unknown", "check the wasync owner log")
+			v1Fail(w, id, 503, query.CodeArchiveUnavailable, "the synced chats cannot be read, so this agent's chats are unknown", "check the Watsagent owner log")
 			return false
 		}
 		c, err = h.agents.Authenticate(r.Header.Get("Authorization"))
@@ -191,7 +191,7 @@ func (h *handler) v1Decide(w http.ResponseWriter, r *http.Request, id, scope, ch
 	if err != nil {
 		var denied *agentauth.Error
 		if !errors.As(err, &denied) {
-			v1Fail(w, id, 500, query.CodeInternal, "agent registry unavailable", "check permissions of agents.json in the wasync data directory")
+			v1Fail(w, id, 500, query.CodeInternal, "agent registry unavailable", "check permissions of agents.json in the Watsagent data directory")
 			return false
 		}
 		if denied.Status == 401 {

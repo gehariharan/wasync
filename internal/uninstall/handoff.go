@@ -31,28 +31,28 @@ func handoffFor(ch update.Channel, exe, goos string) Handoff {
 			return Handoff{Kind: KindMacApp, Target: ch.Target}
 		}
 		if strings.Contains(filepath.ToSlash(exe), "/AppTranslocation/") {
-			return manual("macOS ran wasync from a temporary copy, so wasync cannot find where you keep it. Drag wasync from that folder (usually Applications) to the Bin.")
+			return manual("macOS ran Watsagent from a temporary copy, so Watsagent cannot find where you keep it. Drag the Watsagent app (wasync.app) from that folder (usually Applications) to the Bin.")
 		}
 		// Detect gives no target when this user may not change the folder the
 		// app is in; Finder asks for an administrator's password there.
-		return manual("wasync cannot move itself out of " + filepath.Dir(appBundle(exe)) + ". Drag wasync from there to the Bin; macOS asks for an administrator's password.")
+		return manual("Watsagent cannot move itself out of " + filepath.Dir(appBundle(exe)) + ". Drag the Watsagent app (wasync.app) from there to the Bin; macOS asks for an administrator's password.")
 	case update.KindHomebrew:
 		if goos == "darwin" {
-			return manual("wasync was installed with Homebrew. Remove the program in Terminal with: brew uninstall --cask gehariharan/tap/wasync (and brew uninstall gehariharan/tap/wasync-axi if you added it).")
+			return manual("Watsagent was installed with Homebrew. Remove the program in Terminal with: brew uninstall --cask gehariharan/tap/wasync; brew uninstall --cask gehariharan/tap/watsagent (and brew uninstall gehariharan/tap/wasync-axi; brew uninstall gehariharan/tap/watsagent-axi if you added it). A line that says a package is not installed is fine.")
 		}
-		return manual("wasync was installed with Homebrew. Remove the program in Terminal with: brew uninstall gehariharan/tap/wasync-axi gehariharan/tap/wasync")
+		return manual("Watsagent was installed with Homebrew. Remove the program in Terminal with: brew uninstall gehariharan/tap/wasync-axi; brew uninstall gehariharan/tap/watsagent-axi; brew uninstall gehariharan/tap/wasync; brew uninstall gehariharan/tap/watsagent (a line that says a package is not installed is fine)")
 	case update.KindLinux:
-		return manual("Delete wasync and wasync-axi from the folder install.sh put them in (~/.local/bin unless you chose another).")
+		return manual("Delete watsagent, watsagent-axi, wasync and wasync-axi from the folder install.sh put them in (~/.local/bin unless you chose another).")
 	case update.KindStore:
-		return manual("Uninstall wasync from the Start menu or Settings > Apps, like any app from the Microsoft Store.")
+		return manual("Uninstall Watsagent from the Start menu or Settings > Apps, like any app from the Microsoft Store.")
 	case update.KindWindowsZIP:
 		return manual("This copy was unpacked from a ZIP file. Delete the folder you unpacked it into (" + filepath.Dir(exe) + ").")
 	case update.KindMacCommand:
-		return manual("wasync was installed with the macOS package. Remove the program in Terminal with: sudo rm -f /usr/local/bin/wasync /usr/local/bin/wasync-axi /usr/local/bin/whatsapp-axi && sudo rm -rf /usr/local/share/wasync")
+		return manual("Watsagent was installed with the macOS package. Remove the program in Terminal with: sudo rm -f /usr/local/bin/watsagent /usr/local/bin/watsagent-axi /usr/local/bin/wasync /usr/local/bin/wasync-axi /usr/local/bin/whatsapp-axi && sudo rm -rf /usr/local/share/wasync")
 	case update.KindDevelopment:
-		return manual("This is a development build of wasync. Delete the program files you built or copied (" + exe + ").")
+		return manual("This is a development build of Watsagent. Delete the program files you built or copied (" + exe + ").")
 	}
-	return manual("Delete the wasync program files (" + exe + ").")
+	return manual("Delete the Watsagent program files (" + exe + ").")
 }
 
 func manual(note string) Handoff { return Handoff{Kind: KindManual, Note: note} }

@@ -29,7 +29,7 @@ const (
 )
 
 // Description is the one-sentence description shown in the home view.
-const Description = "Agent-friendly access to your local WhatsApp archive through wasync: reads by default, writes only with a scope a human granted"
+const Description = "Agent-friendly access to your local WhatsApp archive through Watsagent: reads by default, writes only with a scope a human granted"
 
 // App holds the process dependencies so tests can replace them.
 type App struct {
@@ -121,10 +121,10 @@ func init() {
 	commands = []*command{
 		{
 			name:        "",
-			usage:       "wasync-axi [--brief] [--fields LIST] [--json]",
-			description: "Home view: this binary, the wasync transport in use, compatibility, recent chats and next steps",
+			usage:       "watsagent-axi [--brief] [--fields LIST] [--json]",
+			description: "Home view: this binary, the Watsagent transport in use, compatibility, recent chats and next steps",
 			flags:       []flagSpec{briefFlag, listFieldsFlag(chatFields, defaultChatFields), jsonFlag},
-			examples:    []string{"wasync-axi", "wasync-axi --brief", "wasync-axi --json"},
+			examples:    []string{"watsagent-axi", "watsagent-axi --brief", "watsagent-axi --json"},
 			run:         (*App).runHome,
 		},
 		chatsCommand,
@@ -139,28 +139,28 @@ func init() {
 		sendRequestCommand,
 		{
 			name:        "version",
-			usage:       "wasync-axi version [--json]",
-			description: "Show the wasync-axi version and the detected wasync version, transport and compatibility",
+			usage:       "watsagent-axi version [--json]",
+			description: "Show the watsagent-axi version and the detected Watsagent version, transport and compatibility",
 			flags:       []flagSpec{jsonFlag},
-			examples:    []string{"wasync-axi version", "wasync-axi version --json", "wasync-axi --version"},
+			examples:    []string{"watsagent-axi version", "watsagent-axi version --json", "watsagent-axi --version"},
 			run:         (*App).runVersion,
 		},
 		{
 			name:        "doctor",
-			usage:       "wasync-axi doctor [--json]",
+			usage:       "watsagent-axi doctor [--json]",
 			description: "Check installation, pairing, service, permissions, compatibility and hooks; each problem comes with repair guidance",
 			flags:       []flagSpec{jsonFlag},
-			examples:    []string{"wasync-axi doctor", "wasync-axi doctor --json"},
+			examples:    []string{"watsagent-axi doctor", "watsagent-axi doctor --json"},
 			run:         (*App).runDoctor,
 		},
 		{
 			name:        "help",
-			usage:       "wasync-axi help [COMMAND] [--json]",
+			usage:       "watsagent-axi help [COMMAND] [--json]",
 			description: "List commands, or show flags and examples for one command",
 			flags:       []flagSpec{jsonFlag},
 			maxArgs:     1,
 			argsName:    "COMMAND",
-			examples:    []string{"wasync-axi help", "wasync-axi help version", "wasync-axi help --json"},
+			examples:    []string{"watsagent-axi help", "watsagent-axi help version", "watsagent-axi help --json"},
 			run:         (*App).runHelp,
 		},
 		observeCommand(),
@@ -191,7 +191,7 @@ func commandNames() []string {
 
 func displayName(c *command) string {
 	if c.name == "" {
-		return "wasync-axi"
+		return "watsagent-axi"
 	}
 	return c.name
 }
@@ -199,7 +199,7 @@ func displayName(c *command) string {
 // accessRemovedHelp answers an old `access` invocation. Per-chat access
 // requests are gone from wasync; only sends outside the synced chats need the
 // person, one message at a time.
-const accessRemovedHelp = "to message a chat that is not synced in wasync or a new number, use `wasync-axi send-request (--chat JID | --to PHONE) --text TEXT`; to read or reply in a chat that is not synced, ask the person to sync it in wasync"
+const accessRemovedHelp = "to message a chat that is not synced in Watsagent or a new number, use `watsagent-axi send-request (--chat JID | --to PHONE) --text TEXT`; to read or reply in a chat that is not synced, ask the person to sync it in Watsagent"
 
 func usageErr(help, format string, args ...any) *contract.Error {
 	return contract.Errorf(contract.CodeUsage, help, format, args...)
@@ -253,9 +253,9 @@ func (a *App) resolve(args []string) (*command, []string, bool, error) {
 		return c, args[1:], jsonMode, nil
 	}
 	if args[0] == "access" {
-		return nil, nil, jsonMode, usageErr(accessRemovedHelp, "`access` was removed: a connected agent already uses every chat synced in wasync, with no per-chat request")
+		return nil, nil, jsonMode, usageErr(accessRemovedHelp, "`access` was removed: a connected agent already uses every chat synced in Watsagent, with no per-chat request")
 	}
-	return nil, nil, jsonMode, usageErr("valid commands: "+strings.Join(commandNames(), ", ")+"; run `wasync-axi help`", "unknown command %q", args[0])
+	return nil, nil, jsonMode, usageErr("valid commands: "+strings.Join(commandNames(), ", ")+"; run `watsagent-axi help`", "unknown command %q", args[0])
 }
 
 func containsJSON(args []string) bool {
@@ -299,7 +299,7 @@ func parseFlags(c *command, rest []string) (invocation, bool, error) {
 		case arg == "--":
 			positionalOnly = true
 		case IsVersionFlag(arg):
-			return inv, false, usageErr("wasync-axi --version", "%s takes no other arguments", arg)
+			return inv, false, usageErr("watsagent-axi --version", "%s takes no other arguments", arg)
 		case arg == "--help" || arg == "-h":
 			wantHelp = true
 		case arg == "--json":
@@ -350,7 +350,7 @@ func validFlags(c *command) string {
 func (a *App) binPath() string {
 	exe, err := a.Executable()
 	if err != nil || exe == "" {
-		return "wasync-axi"
+		return "watsagent-axi"
 	}
 	if resolved, err := filepath.EvalSymlinks(exe); err == nil {
 		exe = resolved

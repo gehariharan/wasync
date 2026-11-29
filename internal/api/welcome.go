@@ -18,7 +18,7 @@ const welcomePath = "/ui/welcome"
 
 // notWhatsApp is the note every first-run screen shows (round 41 of the
 // setup board), drawn from the README's unofficial-client note.
-const notWhatsApp = "wasync is an independent, open-source project. It is not made by, affiliated with or endorsed by WhatsApp or Meta. It links to your account as a linked device through an unofficial method (whatsmeow), so WhatsApp could limit or ban an account that uses it. Use it at your own risk, and only keep or share chats you have permission to. WhatsApp is a trademark of Meta Platforms, Inc."
+const notWhatsApp = "Watsagent is an independent, open-source project. It is not made by, affiliated with or endorsed by WhatsApp or Meta. It links to your account as a linked device through an unofficial method (whatsmeow), so WhatsApp could limit or ban an account that uses it. Use it at your own risk, and only keep or share chats you have permission to. WhatsApp is a trademark of Meta Platforms, Inc."
 
 type welcomeData struct {
 	uiData
@@ -30,7 +30,7 @@ func (h *handler) welcomePage(w http.ResponseWriter, r *http.Request, sess uiSes
 		http.Redirect(w, r, "/ui/setup/link", http.StatusSeeOther)
 		return
 	}
-	d := &welcomeData{uiData: uiData{CSRF: sess.csrf, Title: "Welcome to wasync", Welcome: true}, Note: notWhatsApp}
+	d := &welcomeData{uiData: uiData{CSRF: sess.csrf, Title: "Welcome to Watsagent", Welcome: true}, Note: notWhatsApp}
 	h.noticeFrom(r, &d.uiData)
 	h.webRender(w, r, welcomeTemplate, d)
 }
@@ -50,7 +50,7 @@ func (h *handler) welcomeDone(w http.ResponseWriter, r *http.Request, sess uiSes
 // uiLogoAnim is logo D drawn in parts, so components.css can build it once:
 // the tile pops in, the bubble rises, its lines draw, the sync badge pops in
 // and its arrows turn into place. Reduced motion shows it still.
-const uiLogoAnim = `{{define "logoanim"}}<svg class="logo-anim" viewBox="0 0 512 512" role="img" aria-label="wasync">
+const uiLogoAnim = `{{define "logoanim"}}<svg class="logo-anim" viewBox="0 0 512 512" role="img" aria-label="Watsagent">
 <rect class="l-tile" width="512" height="512" rx="116" fill="#128254"/>
 <path class="l-bubble" d="M152 112h208a52 52 0 0 1 52 52v116a52 52 0 0 1-52 52H226l-74 58 8-58h-8a52 52 0 0 1-52-52V164a52 52 0 0 1 52-52z" fill="#fff"/>
 <rect class="l-line one" x="156" y="170" width="200" height="26" rx="13" fill="#128254"/>
@@ -64,7 +64,7 @@ var welcomeTemplate = template.Must(template.New("welcome").Funcs(uiFuncs).Parse
 <div class="welcome">
 {{template "notice" .}}
 {{template "logoanim"}}
-<h1 class="fade">Welcome to wasync</h1>
+<h1 class="fade">Welcome to Watsagent</h1>
 <p class="tagline fade">Your WhatsApp, on your computer. Agents see only what you allow.</p>
 <p class="byline fade">by <a href="https://gehariharan.com" target="_blank" rel="noopener">@gehariharan</a></p>
 <section class="card fade-late"><h2>Before you start</h2><p class="disclaimer">{{.Note}}</p></section>

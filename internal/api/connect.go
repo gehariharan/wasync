@@ -35,14 +35,14 @@ func init() {
 		"agentconnected":    {"Connected.", true},
 		"pluginfail":        {"Connected, but the WhatsApp plugin could not be added to Codex. The WhatsApp tools still work; follow the next step below.", true},
 		"agentalready":      {"That app is already connected. Disconnect it first to connect it again.", false},
-		"noaxi":             {"wasync-axi, the program agents use to reach wasync, is not installed next to wasync, so nothing changed.", false},
-		"connectfail":       {"wasync could not change that app's settings file safely, so nothing changed. The preview says why.", false},
+		"noaxi":             {"watsagent-axi, the program agents use to reach Watsagent, is not installed next to Watsagent, so nothing changed.", false},
+		"connectfail":       {"Watsagent could not change that app's settings file safely, so nothing changed. The preview says why.", false},
 		"connectchanged":    {"That app's settings changed since the preview, so nothing changed. Check the new preview and connect again.", false},
-		"agentdisconnected": {"Disconnected. Its credential no longer works and wasync's entry is out of its settings.", true},
+		"agentdisconnected": {"Disconnected. Its credential no longer works and Watsagent's entry is out of its settings.", true},
 		"pluginleft":        {"Disconnected, but the WhatsApp plugin could not be removed from Codex. Remove it there if you no longer want it.", true},
-		"disconnectleft":    {"Its credential no longer works, but wasync could not take its entry out of the app's settings file. Fix or restore that file, then press Disconnect again.", false},
+		"disconnectleft":    {"Its credential no longer works, but Watsagent could not take its entry out of the app's settings file. Fix or restore that file, then press Disconnect again.", false},
 		"notconnected":      {"That app is not connected.", false},
-		"revokefailed":      {"wasync could not revoke that agent's credential, so it still works and nothing else changed. Try again.", false},
+		"revokefailed":      {"Watsagent could not revoke that agent's credential, so it still works and nothing else changed. Try again.", false},
 		"agentremoved":      {"Removed. That agent's credential no longer works.", true},
 	} {
 		notices[k] = v
@@ -97,7 +97,7 @@ type connectPlan struct {
 }
 
 // errNoAxi means wasync-axi, the tool server, is not installed.
-var errNoAxi = errors.New("wasync-axi is not installed next to wasync")
+var errNoAxi = errors.New("watsagent-axi is not installed next to Watsagent")
 
 func (h *handler) planConnect(a agentconnect.Agent) (*connectPlan, error) {
 	env := h.connectEnv()
@@ -172,7 +172,7 @@ func (h *handler) previewFor(kind string) *connectPreview {
 
 func connectProblem(err error) string {
 	if errors.Is(err, errNoAxi) {
-		return "wasync-axi, the program agents use to reach wasync, is not installed next to wasync. Install it, then try again."
+		return "watsagent-axi, the program agents use to reach Watsagent, is not installed next to Watsagent. Install it, then try again."
 	}
 	return err.Error()
 }
@@ -207,7 +207,7 @@ func (h *handler) connectRows(now time.Time) []connectRow {
 		row := connectRow{Agent: string(a.Kind), Title: a.Title, Ask: a.Ask, Found: env.Found(a.Kind), ConfigPath: env.ConfigPath(a.Kind), Next: a.Next, Status: "Not connected."}
 		c, err := agentconnect.Find(h.dataDir, a.Kind)
 		if err != nil {
-			row.Status = "wasync cannot read its record of connected agents."
+			row.Status = "Watsagent cannot read its record of connected agents."
 		}
 		if c != nil {
 			at := c.ConnectedAt
@@ -235,7 +235,7 @@ func connectStatus(row connectRow, now time.Time) string {
 	case row.Credential != "active":
 		return "Its credential is " + row.Credential + ". Disconnect, then connect it again."
 	case !row.InSettings:
-		return "wasync's entry is no longer in " + row.Title + "'s settings. Disconnect, then connect it again."
+		return "Watsagent's entry is no longer in " + row.Title + "'s settings. Disconnect, then connect it again."
 	case row.LastCall == nil:
 		return "Ready. Ask " + row.Ask + " about your WhatsApp to try it."
 	}

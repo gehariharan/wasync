@@ -114,7 +114,7 @@ func openProbe(path string) (*sql.DB, bool, error) {
 		present++
 	}
 	if present == 1 {
-		return nil, true, fmt.Errorf("database has an incomplete write-ahead log; start wasync to recover it")
+		return nil, true, fmt.Errorf("database has an incomplete write-ahead log; start Watsagent to recover it")
 	}
 	u := url.URL{Scheme: "file", Path: sqlitePath(path)}
 	q := u.Query()

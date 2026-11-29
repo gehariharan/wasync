@@ -13,17 +13,20 @@ import (
 
 const runKey = `Software\Microsoft\Windows\CurrentVersion\Run`
 
-// valueName and appValueName are the Run values wasync owns. Tests replace
-// them so they never touch a real one.
+// valueName and appValueName are the Run values wasync owns, and the legacy
+// ones their previous names. Tests replace them so they never touch a real one.
 var (
-	valueName    = RunName
-	appValueName = AppRunName
+	valueName          = RunName
+	appValueName       = AppRunName
+	legacyValueName    = LegacyRunName
+	legacyAppValueName = LegacyAppRunName
 )
 
 // runValue is a value under the current user's Run key: name says which one,
-// command what it runs, and parse reads that back.
+// legacy its previous name, command what it runs, and parse reads that back.
 type runValue struct {
 	name    *string
+	legacy  *string
 	command func(Spec) string
 	parse   func(string) (Spec, error)
 }
@@ -32,12 +35,12 @@ type runValue struct {
 // removes one under a test-only name; starting wasync at login has not been
 // run on a real Windows computer.
 func System() Manager {
-	return serveRun{runValue{name: &valueName, command: RunCommand, parse: ParseRunCommand}}
+	return serveRun{runValue{name: &valueName, legacy: &legacyValueName, command: RunCommand, parse: ParseRunCommand}}
 }
 
 // App is the Run value that opens the wasync app, with no window, at login.
 func App() Manager {
-	return runValue{name: &appValueName, command: AppRunCommand, parse: ParseAppRunCommand}
+	return runValue{name: &appValueName, legacy: &legacyAppValueName, command: AppRunCommand, parse: ParseAppRunCommand}
 }
 
 func (runValue) Where() string { return "a Windows startup item" }
@@ -51,7 +54,12 @@ func (v runValue) Install(s Spec) error {
 		return err
 	}
 	defer k.Close()
-	return k.SetStringValue(*v.name, v.command(s))
+	if err := k.SetStringValue(*v.name, v.command(s)); err != nil {
+		return err
+	}
+	// Remove the previous name so two copies do not start. A missing value is fine.
+	_ = k.DeleteValue(*v.legacy)
+	return nil
 }
 
 func (v runValue) Uninstall() error {
@@ -63,8 +71,10 @@ func (v runValue) Uninstall() error {
 		return err
 	}
 	defer k.Close()
-	if err = k.DeleteValue(*v.name); err != nil && !errors.Is(err, registry.ErrNotExist) {
-		return err
+	for _, name := range []string{*v.name, *v.legacy} {
+		if err = k.DeleteValue(name); err != nil && !errors.Is(err, registry.ErrNotExist) {
+			return err
+		}
 	}
 	return nil
 }
@@ -78,13 +88,16 @@ func (v runValue) Installed() (bool, error) {
 		return false, err
 	}
 	defer k.Close()
-	if _, _, err = k.GetStringValue(*v.name); err != nil {
-		if errors.Is(err, registry.ErrNotExist) {
-			return false, nil
+	for _, name := range []string{*v.name, *v.legacy} {
+		_, _, err = k.GetStringValue(name)
+		if err == nil {
+			return true, nil
 		}
-		return false, err
+		if !errors.Is(err, registry.ErrNotExist) {
+			return false, err
+		}
 	}
-	return true, nil
+	return false, nil
 }
 
 // Read returns what the Run value starts, or ErrNotInstalled when there is none.
@@ -98,6 +111,9 @@ func (v runValue) Read() (Spec, error) {
 	}
 	defer k.Close()
 	line, _, err := k.GetStringValue(*v.name)
+	if errors.Is(err, registry.ErrNotExist) {
+		line, _, err = k.GetStringValue(*v.legacy)
+	}
 	if errors.Is(err, registry.ErrNotExist) {
 		return Spec{}, ErrNotInstalled
 	}

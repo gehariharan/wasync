@@ -50,7 +50,7 @@ func v1OK(w http.ResponseWriter, id string, data any, page *query.V1Page) {
 func (h *handler) v1Groups(w http.ResponseWriter, r *http.Request, id string, a *storage.Account) ([]storage.Group, bool) {
 	groups, err := h.store.GroupSummaries(r.Context(), a.ID)
 	if err != nil {
-		v1Fail(w, id, 503, query.CodeArchiveUnavailable, "archive query failed", "check wasync status")
+		v1Fail(w, id, 503, query.CodeArchiveUnavailable, "archive query failed", "check watsagent status")
 		return nil, false
 	}
 	return groups, true
@@ -208,12 +208,12 @@ func (h *handler) v1List(w http.ResponseWriter, r *http.Request, id string, a *s
 	}
 	page, err := h.store.Messages(r.Context(), a.ID, chat, q)
 	if err != nil {
-		v1Fail(w, id, 503, query.CodeArchiveUnavailable, "archive query failed", "check wasync status")
+		v1Fail(w, id, 503, query.CodeArchiveUnavailable, "archive query failed", "check watsagent status")
 		return
 	}
 	list, err := query.V1Messages(r.Context(), h.store, a, page.Items, around, v1Client(r).AllowsChat)
 	if err != nil {
-		v1Fail(w, id, 503, query.CodeArchiveUnavailable, "archive query failed", "check wasync status")
+		v1Fail(w, id, 503, query.CodeArchiveUnavailable, "archive query failed", "check watsagent status")
 		return
 	}
 	if chat == "" {
@@ -234,7 +234,7 @@ func (h *handler) v1List(w http.ResponseWriter, r *http.Request, id string, a *s
 		total, err = h.store.CountMessages(r.Context(), a.ID, chat, q, allowed)
 	}
 	if err != nil {
-		v1Fail(w, id, 503, query.CodeArchiveUnavailable, "archive count failed", "check wasync status")
+		v1Fail(w, id, 503, query.CodeArchiveUnavailable, "archive count failed", "check watsagent status")
 		return
 	}
 	list.Total = &total
@@ -262,7 +262,7 @@ func (h *handler) v1Anchor(w http.ResponseWriter, r *http.Request, id string) (*
 		return nil, nil
 	}
 	if err != nil {
-		v1Fail(w, id, 503, query.CodeArchiveUnavailable, "archive query failed", "check wasync status")
+		v1Fail(w, id, 503, query.CodeArchiveUnavailable, "archive query failed", "check watsagent status")
 		return nil, nil
 	}
 	return a, &m
@@ -290,7 +290,7 @@ func (h *handler) v1Thread(w http.ResponseWriter, r *http.Request, id string) {
 	}
 	thread, err := query.ThreadFor(r.Context(), h.store, a, *m, before, after)
 	if err != nil {
-		v1Fail(w, id, 503, query.CodeArchiveUnavailable, "archive query failed", "check wasync status")
+		v1Fail(w, id, 503, query.CodeArchiveUnavailable, "archive query failed", "check watsagent status")
 		return
 	}
 	v1OK(w, id, thread, nil)

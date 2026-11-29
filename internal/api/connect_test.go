@@ -360,7 +360,7 @@ func TestConnectNeedsWasyncAxiAndTakesAFreeName(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, _, hd := c.post("/ui/setup/connect", url.Values{"csrf": {csrf}, "agent": {"claude-desktop"}, "digest": {digest}}); !strings.Contains(hd.Get("Location"), "n=noaxi") {
-		t.Fatalf("without wasync-axi: %v", hd)
+		t.Fatalf("without watsagent-axi: %v", hd)
 	}
 	if code, _, _ := c.post("/ui/setup/connect", url.Values{"csrf": {csrf}, "agent": {"../etc"}}); code != 400 {
 		t.Fatalf("unknown agent: %d", code)

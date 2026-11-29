@@ -23,12 +23,12 @@ import (
 	waLog "go.mau.fi/whatsmeow/util/log"
 )
 
-var ErrNotPaired = errors.New("no saved WhatsApp session; run wasync login")
+var ErrNotPaired = errors.New("no saved WhatsApp session; run watsagent login")
 
 // ErrUnlinked means WhatsApp removed this device, usually because the phone
 // unlinked it. The saved login can never work again, but wasync login clears
 // it and starts a new pairing by itself, so this message may point there.
-var ErrUnlinked = errors.New("WhatsApp unlinked this device from the phone; your saved messages are kept. Run wasync login to scan a new QR code and link again")
+var ErrUnlinked = errors.New("WhatsApp unlinked this device from the phone; your saved messages are kept. Run watsagent login to scan a new QR code and link again")
 
 type Observation struct {
 	LiveEvents      int64
@@ -212,7 +212,7 @@ func (c *Client) onEvent(evt any) {
 }
 func (c *Client) Connect(ctx context.Context) error {
 	if c.capture != nil && c.capture.failed.Load() {
-		return fmt.Errorf("capture stopped after an archive failure; restart wasync before reconnecting")
+		return fmt.Errorf("capture stopped after an archive failure; restart Watsagent before reconnecting")
 	}
 	if !c.Paired() {
 		return ErrNotPaired

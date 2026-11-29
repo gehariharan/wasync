@@ -276,7 +276,7 @@ func TestEachScopeAllowedAndDenied(t *testing.T) {
 			if !errors.As(err, &e) || e.Code != CodeForbidden || e.Status != 403 {
 				t.Fatalf("%s granted %s: %v", scope, other, err)
 			}
-			if !strings.Contains(e.Help, other) || !strings.Contains(e.Help, "wasync agents grant "+name) {
+			if !strings.Contains(e.Help, other) || !strings.Contains(e.Help, "watsagent agents grant "+name) {
 				t.Fatalf("help %q", e.Help)
 			}
 		}
@@ -561,7 +561,7 @@ func TestLegacyOnDemandClientKeepsOnlyTheChatsAPersonApproved(t *testing.T) {
 		if !errors.As(err, &e) || e.Status != 403 || strings.Contains(e.Help, "access request") || strings.Contains(e.Help, "--on-demand") {
 			t.Fatalf("%s in %s: %v", check.scope, check.chat, err)
 		}
-		if check.scope == ScopeSend && !strings.Contains(e.Help, "wasync-axi send-request --chat "+check.chat) {
+		if check.scope == ScopeSend && !strings.Contains(e.Help, "watsagent-axi send-request --chat "+check.chat) {
 			t.Fatalf("send help does not point at a send request: %q", e.Help)
 		}
 	}
@@ -743,7 +743,7 @@ func fileVersion(t *testing.T, path string) int {
 
 func TestConnectEffectNamesTheAgentTheAbilitiesAndTheChats(t *testing.T) {
 	got := GrantEffect("codex", ConnectScopes, []string{chatA, chatB}, true, 0)
-	if got != `Approve: let the agent "codex" read, reply and react in every chat you sync in wasync (2 now) and any you sync later (it asks you before sending anywhere else)` {
+	if got != `Approve: let the agent "codex" read, reply and react in every chat you sync in Watsagent (2 now) and any you sync later (it asks you before sending anywhere else)` {
 		t.Fatalf("effect %q", got)
 	}
 	if got = GrantEffect("x", []string{ScopeReadChats}, nil, false, 0); !strings.Contains(got, "ALL chats") || !strings.Contains(got, "read.chats") {

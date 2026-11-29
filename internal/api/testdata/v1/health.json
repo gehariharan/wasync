@@ -50,7 +50,7 @@
     "body": {
       "error": "client observer lacks scope read.chats",
       "error_code": "forbidden",
-      "help": "Missing scope read.chats. A human must re-grant the client in an interactive terminal: wasync agents revoke observer && wasync agents grant observer --scope read.chats,observe",
+      "help": "Missing scope read.chats. A human must re-grant the client in an interactive terminal: watsagent agents revoke observer && watsagent agents grant observer --scope read.chats,observe",
       "request_id": "<request_id>"
     },
     "owner": "keepalive failing",
@@ -62,7 +62,7 @@
     "body": {
       "error": "Authorization: Bearer wsa_... credential required",
       "error_code": "unauthorized",
-      "help": "Ask a human to create an agent credential in an interactive terminal: wasync agents grant NAME --scope read.chats,read.messages. Legacy api.token, send.token and approve.token are not accepted here.",
+      "help": "Ask a human to create an agent credential in an interactive terminal: watsagent agents grant NAME --scope read.chats,read.messages. Legacy api.token, send.token and approve.token are not accepted here.",
       "request_id": "<request_id>"
     },
     "owner": "keepalive failing",
@@ -113,19 +113,19 @@
           },
           {
             "detail": "no paired WhatsApp session",
-            "fix": "wasync login",
+            "fix": "watsagent login",
             "name": "pairing",
             "status": "fail"
           },
           {
-            "detail": "a wasync process owns the data directory",
+            "detail": "a Watsagent process owns the data directory",
             "fix": "",
             "name": "owner",
             "status": "pass"
           },
           {
             "detail": "not connected to WhatsApp",
-            "fix": "wasync serve",
+            "fix": "watsagent serve",
             "name": "health",
             "status": "warn"
           },
@@ -137,7 +137,7 @@
           },
           {
             "detail": "agent lacks observe",
-            "fix": "wasync agents revoke test-agent && wasync agents grant test-agent --scope read.chats,read.messages,observe",
+            "fix": "watsagent agents revoke test-agent && watsagent agents grant test-agent --scope read.chats,read.messages,observe",
             "name": "agent",
             "status": "warn"
           },
@@ -215,7 +215,7 @@
             "status": "pass"
           },
           {
-            "detail": "a wasync process owns the data directory",
+            "detail": "a Watsagent process owns the data directory",
             "fix": "",
             "name": "owner",
             "status": "pass"
@@ -234,7 +234,7 @@
           },
           {
             "detail": "agent lacks read.chats,read.messages",
-            "fix": "wasync agents revoke observer && wasync agents grant observer --scope read.chats,read.messages,observe",
+            "fix": "watsagent agents revoke observer && watsagent agents grant observer --scope read.chats,read.messages,observe",
             "name": "agent",
             "status": "warn"
           },
@@ -267,9 +267,9 @@
   {
     "auth": "api.token",
     "body": {
-      "error": "legacy wasync tokens are not accepted; an agent credential (wsa_...) is required",
+      "error": "legacy tokens are not accepted; an agent credential (wsa_...) is required",
       "error_code": "unauthorized",
-      "help": "Ask a human to create an agent credential in an interactive terminal: wasync agents grant NAME --scope read.chats,read.messages. Legacy api.token, send.token and approve.token are not accepted here.",
+      "help": "Ask a human to create an agent credential in an interactive terminal: watsagent agents grant NAME --scope read.chats,read.messages. Legacy api.token, send.token and approve.token are not accepted here.",
       "request_id": "<request_id>"
     },
     "owner": "keepalive failing",

@@ -101,7 +101,7 @@ func (a *Authorizer) Authenticate(header string) (*Client, error) {
 	}
 	token = strings.TrimSpace(token)
 	if !strings.HasPrefix(token, CredentialPrefix) {
-		return nil, unauthorized("legacy wasync tokens are not accepted; an agent credential (wsa_...) is required")
+		return nil, unauthorized("legacy tokens are not accepted; an agent credential (wsa_...) is required")
 	}
 	id, secret, err := ParseCredential(token)
 	if err != nil {
@@ -123,7 +123,7 @@ func (a *Authorizer) Authenticate(header string) (*Client, error) {
 	switch r.Status(a.now()) {
 	case "revoked":
 		e := unauthorized("agent credential for " + r.Name + " was revoked")
-		e.Help = "A human must issue a new credential in an interactive terminal: wasync agents grant " + r.Name + " --scope " + strings.Join(r.Scopes, ",") + chatFlags(&r.Client)
+		e.Help = "A human must issue a new credential in an interactive terminal: watsagent agents grant " + r.Name + " --scope " + strings.Join(r.Scopes, ",") + chatFlags(&r.Client)
 		return nil, e
 	case "expired":
 		e := unauthorized("agent credential for " + r.Name + " expired")
@@ -161,7 +161,7 @@ func (a *Authorizer) Authorize(c *Client, scope string, chatJID string) error {
 	}
 	current := r.Client
 	if !ValidScope(scope) {
-		return &Error{Code: CodeForbidden, Status: 403, Scope: scope, Chat: chatJID, Message: fmt.Sprintf("scope %q does not exist", scope), Help: "This operation is not available to agent credentials; destructive actions require human approval in the TUI or wasync actions approve."}
+		return &Error{Code: CodeForbidden, Status: 403, Scope: scope, Chat: chatJID, Message: fmt.Sprintf("scope %q does not exist", scope), Help: "This operation is not available to agent credentials; destructive actions require human approval in the TUI or watsagent actions approve."}
 	}
 	if !current.HasScope(scope) {
 		return &Error{Code: CodeForbidden, Status: 403, Scope: scope, Chat: chatJID, Message: fmt.Sprintf("client %s lacks scope %s", current.Name, scope), Help: fmt.Sprintf("Missing scope %s. A human must re-grant the client in an interactive terminal: %s", scope, regrantCommand(&current, scope, chatJID, 0))}

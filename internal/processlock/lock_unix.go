@@ -11,7 +11,7 @@ import (
 	"os"
 )
 
-var ErrBusy = errors.New("another wasync is using this data directory")
+var ErrBusy = errors.New("another Watsagent is using this data directory")
 
 type Lock struct{ file *os.File }
 

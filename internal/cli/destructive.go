@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"github.com/gehariharan/wasync/internal/brand"
 	"io"
 	"os"
 	"path/filepath"
@@ -38,7 +39,7 @@ func (a *App) runDestructiveRequest(ctx context.Context, cfg config.Config, args
 	}
 	if args[0] == "clean" {
 		if *scope != "" || (*all == (in.Message != "")) {
-			return fmt.Errorf("usage: wasync clean --chat CHAT (--message-id ID | --all); interactive approval required")
+			return fmt.Errorf("usage: " + brand.Command + " clean --chat CHAT (--message-id ID | --all); interactive approval required")
 		}
 		in.Kind = "clear-message"
 		if *all {
@@ -65,7 +66,7 @@ func (a *App) runDestructiveRequest(ctx context.Context, cfg config.Config, args
 	}
 	path := filepath.Join(cfg.DataDir, "send.token")
 	if err := localfs.CheckPrivateFile(path); err != nil {
-		return fmt.Errorf("start wasync serve or the TUI to receive this request; no data changed")
+		return fmt.Errorf("start watsagent serve or the TUI to receive this request; no data changed")
 	}
 	token, err := os.ReadFile(path)
 	if err != nil {
@@ -84,7 +85,7 @@ func (a *App) runDestructiveRequest(ctx context.Context, cfg config.Config, args
 		return err
 	}
 	if response.StatusCode != 202 {
-		return fmt.Errorf("approval request was not accepted; start wasync serve or the TUI")
+		return fmt.Errorf("approval request was not accepted; start watsagent serve or the TUI")
 	}
 	return nil
 }
@@ -94,7 +95,7 @@ func (a *App) runActionStatus(ctx context.Context, cfg config.Config, args []str
 		return a.runActionsList(ctx, cfg)
 	}
 	if len(args) != 2 || (args[0] != "status" && args[0] != "approve") || len(args[1]) != 32 {
-		return fmt.Errorf("usage: wasync actions list | status|approve REQUEST_ID")
+		return fmt.Errorf("usage: " + brand.Command + " actions list | status|approve REQUEST_ID")
 	}
 	if _, err := hex.DecodeString(args[1]); err != nil {
 		return fmt.Errorf("invalid request ID")
@@ -163,11 +164,11 @@ func (a *App) runActionsList(ctx context.Context, cfg config.Config) error {
 	}
 	token, err := os.ReadFile(filepath.Join(cfg.DataDir, "send.token"))
 	if err != nil || localfs.CheckPrivateFile(filepath.Join(cfg.DataDir, "send.token")) != nil {
-		return fmt.Errorf("start wasync serve or the TUI to receive requests")
+		return fmt.Errorf("start watsagent serve or the TUI to receive requests")
 	}
 	response, err := commandRequest(ctx, cfg, "GET", "/api/actions", nil, token)
 	if err != nil {
-		return fmt.Errorf("command channel unavailable; start wasync serve or the TUI: %w", err)
+		return fmt.Errorf("command channel unavailable; start watsagent serve or the TUI: %w", err)
 	}
 	defer response.Body.Close()
 	var list struct {
@@ -195,7 +196,7 @@ func (a *App) runActionsList(ctx context.Context, cfg config.Config) error {
 	if err = w.Flush(); err != nil {
 		return err
 	}
-	_, err = fmt.Fprintln(a.Err, "Approve one with: wasync actions approve REQUEST_ID")
+	_, err = fmt.Fprintln(a.Err, "Approve one with: watsagent actions approve REQUEST_ID")
 	return err
 }
 

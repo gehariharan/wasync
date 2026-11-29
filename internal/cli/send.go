@@ -9,6 +9,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"github.com/gehariharan/wasync/internal/brand"
 	"io"
 	"log/slog"
 	"net/http"
@@ -40,7 +41,7 @@ func (a *App) runSend(ctx context.Context, cfg config.Config, args []string) (re
 		return err
 	}
 	if fs.NArg() != 0 {
-		return fmt.Errorf("usage: wasync send --to CHAT_ID --text TEXT [--file PATH --type image|video|document]")
+		return fmt.Errorf("usage: " + brand.Command + " send --to CHAT_ID --text TEXT [--file PATH --type image|video|document]")
 	}
 	if err := in.Validate(); err != nil {
 		return err
@@ -83,7 +84,7 @@ func (a *App) runSend(ctx context.Context, cfg config.Config, args []string) (re
 	}
 	defer func() { result = errors.Join(result, client.Close()) }()
 	if !client.Paired() {
-		return fmt.Errorf("pair using wasync first")
+		return fmt.Errorf("pair using Watsagent first")
 	}
 	sender, ok := client.(interface {
 		Send(context.Context, whatsapp.SendInput) (whatsapp.SendResult, error)

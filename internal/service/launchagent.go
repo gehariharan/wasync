@@ -3,16 +3,22 @@ package service
 import (
 	"bytes"
 	"encoding/xml"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strconv"
 	"time"
+
+	"github.com/gehariharan/wasync/internal/brand"
 )
 
 // Label is the macOS login item's name.
-const Label = "com.wasync.serve"
+var Label = "com." + brand.Command + ".serve"
+
+// LegacyLabel is the login item this release replaces, so two copies do not start.
+var LegacyLabel = "com." + brand.LegacyCommand + ".serve"
 
 // launchAgent is a macOS per-user login item: a property list in
 // ~/Library/LaunchAgents that starts `wasync serve` at login. Installing only
@@ -30,6 +36,10 @@ func (l launchAgent) Where() string { return "a macOS login item" }
 
 func (l launchAgent) path() string {
 	return filepath.Join(l.Home, "Library", "LaunchAgents", Label+".plist")
+}
+
+func (l launchAgent) legacyPath() string {
+	return filepath.Join(l.Home, "Library", "LaunchAgents", LegacyLabel+".plist")
 }
 
 func escape(s string) string {
@@ -66,7 +76,42 @@ func (l launchAgent) Install(s Spec) error {
 	if err := s.validate(); err != nil {
 		return err
 	}
-	return writeAtomic(l.path(), plist(s), 0o644)
+	if err := writeAtomic(l.path(), plist(s), 0o644); err != nil {
+		return err
+	}
+	return l.removeLegacy()
+}
+
+// removeLegacy deletes the previous login item. A missing one is not an error.
+// It only touches the file under this Home, which tests set to a temporary folder.
+func (l launchAgent) removeLegacy() error {
+	path := l.legacyPath()
+	if _, err := os.Lstat(path); err != nil {
+		return nil
+	}
+	if l.Run != nil {
+		_ = l.Run("launchctl", "bootout", "gui/"+strconv.Itoa(os.Getuid())+"/"+LegacyLabel)
+	}
+	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	return nil
+}
+
+// adoptLegacy moves an item that exists only under the previous name to the
+// current name, starting the same program for the same data directory.
+func (l launchAgent) adoptLegacy() error {
+	if on, err := exists(l.path()); on || err != nil {
+		return err
+	}
+	s, err := readPlist(l.legacyPath())
+	if errors.Is(err, ErrNotInstalled) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	return l.Install(s)
 }
 
 func (l launchAgent) Uninstall() error {
@@ -77,7 +122,7 @@ func (l launchAgent) Uninstall() error {
 	if err := os.Remove(l.path()); err != nil && !os.IsNotExist(err) {
 		return err
 	}
-	return nil
+	return l.removeLegacy()
 }
 
 // Start loads the login item now, replacing a loaded copy, so launchd starts
@@ -86,6 +131,9 @@ func (l launchAgent) Uninstall() error {
 func (l launchAgent) Start(Spec) error {
 	if l.Run == nil {
 		return ErrUnsupported
+	}
+	if err := l.adoptLegacy(); err != nil {
+		return err
 	}
 	domain := "gui/" + strconv.Itoa(os.Getuid())
 	_ = l.Run("launchctl", "bootout", domain+"/"+Label) // it may not be loaded
@@ -101,7 +149,7 @@ func (l launchAgent) Start(Spec) error {
 	return err
 }
 
-func (l launchAgent) Installed() (bool, error) { return exists(l.path()) }
+func (l launchAgent) Installed() (bool, error) { return existsEither(l.path(), l.legacyPath()) }
 
 func runCommand(name string, args ...string) error {
 	out, err := exec.Command(name, args...).CombinedOutput()

@@ -29,9 +29,19 @@ func Read(m Manager) (Spec, error) {
 	return r.Read()
 }
 
-func (l launchAgent) Read() (Spec, error) { return readPlist(l.path()) }
+func (l launchAgent) Read() (Spec, error) { return readEither(l.path(), l.legacyPath()) }
 
-func (a appAgent) Read() (Spec, error) { return readPlist(a.path()) }
+func (a appAgent) Read() (Spec, error) { return readEither(a.path(), a.legacyPath()) }
+
+// readEither reads the item at path, or the one under its previous name when
+// only that is there.
+func readEither(path, legacy string) (Spec, error) {
+	s, err := readPlist(path)
+	if errors.Is(err, ErrNotInstalled) {
+		return readPlist(legacy)
+	}
+	return s, err
+}
 
 // readPlist reads a LaunchAgent this package wrote, or one an earlier version
 // wrote: both name the program first and the data directory after --data-dir.

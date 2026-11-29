@@ -29,7 +29,7 @@ type Error struct {
 
 func (e *Error) Error() string { return e.Code + ": " + e.Message }
 
-const grantHelpDefault = "Ask a human to create an agent credential in an interactive terminal: wasync agents grant NAME --scope read.chats,read.messages. Legacy api.token, send.token and approve.token are not accepted here."
+const grantHelpDefault = "Ask a human to create an agent credential in an interactive terminal: watsagent agents grant NAME --scope read.chats,read.messages. Legacy api.token, send.token and approve.token are not accepted here."
 
 func unauthorized(message string) *Error {
 	return &Error{Code: CodeUnauthorized, Status: 401, Message: message, Help: grantHelpDefault}
@@ -42,10 +42,10 @@ func unauthorized(message string) *Error {
 func notAllowedHelp(c *Client, scope, chat string) string {
 	ask := ""
 	if scope == ScopeSend {
-		ask = fmt.Sprintf(" To send one message there, ask the person to approve it: run `wasync-axi send-request --chat %s --text TEXT` (POST /api/v1/send-requests); nothing is sent until they confirm in wasync.", chat)
+		ask = fmt.Sprintf(" To send one message there, ask the person to approve it: run `watsagent-axi send-request --chat %s --text TEXT` (POST /api/v1/send-requests); nothing is sent until they confirm in Watsagent.", chat)
 	}
 	if c.SyncedChats {
-		return fmt.Sprintf("Chat %s is not synced in wasync, so this agent cannot use it for %s.%s To read, reply or react there, the person must sync the chat in wasync.", chat, scope, ask)
+		return fmt.Sprintf("Chat %s is not synced in Watsagent, so this agent cannot use it for %s.%s To read, reply or react there, the person must sync the chat in Watsagent.", chat, scope, ask)
 	}
 	regrant := "A human must re-grant the client in an interactive terminal: "
 	if ask != "" {
@@ -57,7 +57,7 @@ func notAllowedHelp(c *Client, scope, chat string) string {
 // RegrantCommand documents the replacement policy shared by these error hints.
 func regrantCommand(c *Client, extraScope, extraChat string, rate int) string {
 	if c.ExpiresAt != nil {
-		return fmt.Sprintf("Ask a human to review wasync agents list and explicitly choose an expiry when replacing expiring agent %s (current expiry %s); retain its chat allowlist and rate limit. Do not create a permanent replacement.", c.Name, c.ExpiresAt.UTC().Format(time.RFC3339))
+		return fmt.Sprintf("Ask a human to review watsagent agents list and explicitly choose an expiry when replacing expiring agent %s (current expiry %s); retain its chat allowlist and rate limit. Do not create a permanent replacement.", c.Name, c.ExpiresAt.UTC().Format(time.RFC3339))
 	}
 	set := map[string]bool{}
 	for _, s := range c.Scopes {
@@ -85,7 +85,7 @@ func regrantCommand(c *Client, extraScope, extraChat string, rate int) string {
 		}
 	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "wasync agents revoke %s && wasync agents grant %s --scope %s", c.Name, c.Name, strings.Join(canonicalScopes(set), ","))
+	fmt.Fprintf(&b, "watsagent agents revoke %s && watsagent agents grant %s --scope %s", c.Name, c.Name, strings.Join(canonicalScopes(set), ","))
 	needChat := false
 	for s := range set {
 		needChat = needChat || RequiresAllowlist(s)

@@ -111,7 +111,7 @@ func Start(exe string, req Request) (err error) {
 		return errors.New("the data directory must be an absolute path")
 	}
 	if !filepath.IsAbs(exe) {
-		return errors.New("the wasync program must be an absolute path")
+		return errors.New("the Watsagent program must be an absolute path")
 	}
 	if err = req.Handoff.check(); err != nil {
 		return err
@@ -206,14 +206,14 @@ func (h Handoff) check() error {
 		return nil
 	case KindMacApp:
 		if !filepath.IsAbs(h.Target) || filepath.Ext(h.Target) != ".app" {
-			return errors.New("the hand-off does not name the wasync app")
+			return errors.New("the hand-off does not name the Watsagent app")
 		}
 	case KindWindowsSetup:
 		if !filepath.IsAbs(h.Target) || !equalFold(filepath.Base(h.Target), uninstallerName) {
 			return errors.New("the hand-off does not name the Setup uninstaller")
 		}
 	default:
-		return fmt.Errorf("wasync cannot hand over to %q", h.Kind)
+		return fmt.Errorf("Watsagent cannot hand over to %q", h.Kind)
 	}
 	return nil
 }

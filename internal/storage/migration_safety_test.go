@@ -296,7 +296,7 @@ func TestNewerArchiveCompatibility(t *testing.T) {
 				ro.Close()
 				return
 			}
-			want := fmt.Sprintf("archive schema %d is incompatible with query schema %d; run the matching wasync version and start the TUI to migrate older archives", next, cur)
+			want := fmt.Sprintf("archive schema %d is incompatible with query schema %d; run the matching watsagent version and start the TUI to migrate older archives", next, cur)
 			if err == nil || !strings.Contains(err.Error(), want) {
 				t.Fatalf("read-only error %v, want %q", err, want)
 			}

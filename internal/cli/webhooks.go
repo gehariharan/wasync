@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/gehariharan/wasync/internal/brand"
 	"io"
 	"net/http"
 	"strings"
@@ -63,7 +64,7 @@ agent-audit.log, never bodies or secrets.
 
 func (a *App) runWebhooks(ctx context.Context, cfg config.Config, args []string) error {
 	if len(args) == 0 || isHelpArg(args) || args[0] == "help" {
-		_, err := fmt.Fprint(a.Out, webhooksUsage)
+		_, err := fmt.Fprint(a.Out, publicText(webhooksUsage))
 		return err
 	}
 	cfg, err := cfg.Validate()
@@ -82,13 +83,13 @@ func (a *App) runWebhooks(ctx context.Context, cfg config.Config, args []string)
 	case "deadletter":
 		return a.webhooksDeadLetter(cfg, args[1:])
 	}
-	return fmt.Errorf("usage: wasync webhooks add|list|remove|test|deadletter; see wasync webhooks --help")
+	return fmt.Errorf("usage: " + brand.Command + " webhooks add|list|remove|test|deadletter; see " + brand.Command + " webhooks --help")
 }
 
 func (a *App) webhooksAdd(ctx context.Context, cfg config.Config, args []string) error {
 	name, rest := splitName(args)
 	fs := a.flags("webhooks add")
-	fs.Usage = func() { fmt.Fprint(fs.Output(), webhooksUsage) }
+	fs.Usage = func() { fmt.Fprint(fs.Output(), publicText(webhooksUsage)) }
 	target := fs.String("url", "", "https endpoint URL")
 	var chats, ops stringList
 	fs.Var(&chats, "chat", "only events of this chat JID (repeatable)")
@@ -99,7 +100,7 @@ func (a *App) webhooksAdd(ctx context.Context, cfg config.Config, args []string)
 	if name == "" && fs.NArg() == 1 {
 		name = fs.Arg(0)
 	} else if fs.NArg() != 0 || name == "" || *target == "" {
-		return fmt.Errorf("usage: wasync webhooks add NAME --url https://HOST/PATH [--chat CHAT_JID ...] [--op OP,OP]")
+		return fmt.Errorf("usage: " + brand.Command + " webhooks add NAME --url https://HOST/PATH [--chat CHAT_JID ...] [--op OP,OP]")
 	}
 	req := webhook.AddRequest{Name: name, URL: *target, Chats: chats, Ops: ops}
 	if err := webhook.ValidateAdd(req); err != nil {
@@ -111,7 +112,7 @@ func (a *App) webhooksAdd(ctx context.Context, cfg config.Config, args []string)
 	if existing, err := webhook.ActiveByName(cfg.DataDir, name); err != nil {
 		return err
 	} else if existing != nil {
-		return fmt.Errorf("endpoint %s already exists; remove it first with wasync webhooks remove %s", name, name)
+		return fmt.Errorf("endpoint %s already exists; remove it first with watsagent webhooks remove %s", name, name)
 	}
 	fmt.Fprintf(a.Err, "Add webhook endpoint %s\nURL: %s\n", name, *target)
 	if len(chats) > 0 {
@@ -137,7 +138,7 @@ func (a *App) webhooksAdd(ctx context.Context, cfg config.Config, args []string)
 		return err
 	}
 	auditErr := agentauth.NewAuditLog(cfg.DataDir).Append(agentauth.AuditEntry{Event: "webhook.add", ClientID: ep.ID, ClientName: ep.Name, Outcome: agentauth.OutcomeAllowed})
-	fmt.Fprintf(a.Err, "WARNING: the signing secret is shown once here; it is also stored in %s, readable only by you. Give it to the receiver and verify signatures. Remove with: wasync webhooks remove %s\n", webhook.FileName, ep.Name)
+	fmt.Fprintf(a.Err, "WARNING: the signing secret is shown once here; it is also stored in %s, readable only by you. Give it to the receiver and verify signatures. Remove with: watsagent webhooks remove %s\n", webhook.FileName, ep.Name)
 	if _, err = fmt.Fprintln(a.Out, secret); err != nil {
 		return err
 	}
@@ -149,7 +150,7 @@ func (a *App) webhooksAdd(ctx context.Context, cfg config.Config, args []string)
 
 func (a *App) webhooksRemove(ctx context.Context, cfg config.Config, args []string) error {
 	if len(args) != 1 || strings.HasPrefix(args[0], "-") {
-		return fmt.Errorf("usage: wasync webhooks remove NAME")
+		return fmt.Errorf("usage: " + brand.Command + " webhooks remove NAME")
 	}
 	name := args[0]
 	if err := agentauth.ValidName(name); err != nil {
@@ -197,13 +198,13 @@ type webhookView struct {
 
 func (a *App) webhooksList(cfg config.Config, args []string) error {
 	fs := a.flags("webhooks list")
-	fs.Usage = func() { fmt.Fprint(fs.Output(), webhooksUsage) }
+	fs.Usage = func() { fmt.Fprint(fs.Output(), publicText(webhooksUsage)) }
 	asJSON := fs.Bool("json", false, "print JSON")
 	if err := a.parseFlags(fs, args); err != nil {
 		return err
 	}
 	if fs.NArg() != 0 {
-		return fmt.Errorf("usage: wasync webhooks list [--json]")
+		return fmt.Errorf("usage: " + brand.Command + " webhooks list [--json]")
 	}
 	if !a.Interactive {
 		return fmt.Errorf("webhooks list requires an interactive terminal; endpoint URLs may carry tokens")
@@ -253,7 +254,7 @@ func nonNil(s []string) []string {
 
 func (a *App) webhooksTest(ctx context.Context, cfg config.Config, args []string) error {
 	if len(args) != 1 || strings.HasPrefix(args[0], "-") {
-		return fmt.Errorf("usage: wasync webhooks test NAME")
+		return fmt.Errorf("usage: " + brand.Command + " webhooks test NAME")
 	}
 	if !a.Interactive {
 		return fmt.Errorf("webhooks test requires an interactive terminal; nothing sent")
@@ -295,7 +296,7 @@ func (a *App) webhooksTest(ctx context.Context, cfg config.Config, args []string
 func (a *App) webhooksDeadLetter(cfg config.Config, args []string) error {
 	name, rest := splitName(args)
 	fs := a.flags("webhooks deadletter")
-	fs.Usage = func() { fmt.Fprint(fs.Output(), webhooksUsage) }
+	fs.Usage = func() { fmt.Fprint(fs.Output(), publicText(webhooksUsage)) }
 	asJSON := fs.Bool("json", false, "print JSON")
 	clear := fs.Bool("clear", false, "empty the dead-letter list")
 	if err := a.parseFlags(fs, rest); err != nil {
@@ -304,7 +305,7 @@ func (a *App) webhooksDeadLetter(cfg config.Config, args []string) error {
 	if name == "" && fs.NArg() == 1 {
 		name = fs.Arg(0)
 	} else if fs.NArg() != 0 {
-		return fmt.Errorf("usage: wasync webhooks deadletter [NAME] [--json] [--clear]")
+		return fmt.Errorf("usage: " + brand.Command + " webhooks deadletter [NAME] [--json] [--clear]")
 	}
 	if *clear {
 		if name != "" {

@@ -45,14 +45,14 @@ func TestEditReportsWasyncRefusalsWithoutRetrying(t *testing.T) {
 		code   string
 		help   string
 	}{
-		{"missing scope", 403, "forbidden", "Missing scope edit.own. A human must re-grant the client in an interactive terminal: wasync agents grant writer --scope edit.own"},
+		{"missing scope", 403, "forbidden", "Missing scope edit.own. A human must re-grant the client in an interactive terminal: watsagent agents grant writer --scope edit.own"},
 		{"chat not allowed", 403, "forbidden", "Chat one@g.us is not in the allowlist for scope edit.own."},
 		{"rate limited", 429, "rate_limited", "Retry after 3s."},
 		{"unknown message", 404, "not_found", "it may have expired"},
 		{"someone else's message", 409, "not_editable", "only your own text messages can be edited"},
 		{"window passed", 409, "edit_window_expired", "send a new message instead; an expired edit cannot be retried"},
 		{"unknown outcome", 502, "send_failed", "do not retry automatically"},
-		{"owner offline", 503, "owner_offline", "start wasync tui or wasync serve"},
+		{"owner offline", 503, "owner_offline", "start watsagent tui or watsagent serve"},
 	} {
 		h, srv := writerHarness(t)
 		srv.Routes[editEndpoint] = map[string]any{"request_id": "r-x", "error_code": tc.code, "error": "refused: " + tc.name, "help": tc.help}
@@ -89,7 +89,7 @@ func TestEditNeedsEditScopeCredentialHelpAndNeverWritesOffline(t *testing.T) {
 	if code != ExitError {
 		t.Fatalf("exit %d\n%s", code, out)
 	}
-	mustContain(t, out, "owner_offline", "needs the running wasync API")
+	mustContain(t, out, "owner_offline", "needs the running Watsagent API")
 	for _, call := range testutil.ReadFakeCalls(t, log) {
 		if strings.Contains(strings.Join(call.Args, " "), "edit") {
 			t.Fatalf("offline edit reached wasync query: %v", call.Args)

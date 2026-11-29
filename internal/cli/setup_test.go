@@ -89,7 +89,7 @@ func TestServiceInstallIsAHumanChoice(t *testing.T) {
 	if err := run(app, "install"); err != nil || !item.installed {
 		t.Fatalf("confirmed install: %v", err)
 	}
-	if item.spec.DataDir != dir || !filepath.IsAbs(item.spec.Exe) || !strings.Contains(out.String(), "every time you log in") || !strings.Contains(out.String(), "Started. wasync runs in the background now") {
+	if item.spec.DataDir != dir || !filepath.IsAbs(item.spec.Exe) || !strings.Contains(out.String(), "every time you log in") || !strings.Contains(out.String(), "Started. Watsagent runs in the background now") {
 		t.Fatalf("spec %+v out %q", item.spec, out.String())
 	}
 	if item.starts() != 1 || item.started[0] != item.spec {
@@ -171,7 +171,7 @@ func serveStopsCleanlyWhenTheKeychainRefuses(t *testing.T, refusal error) {
 	if err := serve(); err != nil {
 		t.Fatalf("a refused Keychain must exit successfully so the login item does not restart it: %v", err)
 	}
-	if len(notes) != 1 || !strings.Contains(notes[0], "Approvals are off") || !strings.Contains(notes[0], "Run wasync again") {
+	if len(notes) != 1 || !strings.Contains(notes[0], "Approvals are off") || !strings.Contains(notes[0], "Run Watsagent again") {
 		t.Fatalf("notifications %q", notes)
 	}
 	if client.connect {
@@ -193,7 +193,7 @@ type foreignKeychain struct{}
 
 func (foreignKeychain) Get(string) (string, error) { return "", approvecred.ErrNotFound }
 func (foreignKeychain) Set(account, _, _ string) error {
-	return fmt.Errorf("%w; delete the %q item in Keychain Access and run wasync again", approvecred.ErrForeignItem, account)
+	return fmt.Errorf("%w; delete the %q item in Keychain Access and run Watsagent again", approvecred.ErrForeignItem, account)
 }
 func (foreignKeychain) Delete(string) error { return nil }
 
@@ -456,7 +456,7 @@ func TestSetupForTheAppWhenWasyncIsAlreadyRunningOpensNoBrowserAndFails(t *testi
 	app.Err = &bytes.Buffer{}
 	err := run("setup", "--app")
 	if !errors.Is(err, processlock.ErrBusy) || !strings.Contains(err.Error(), "data directory") {
-		t.Fatalf("setup --app through a running wasync: %v", err)
+		t.Fatalf("setup --app through a running Watsagent: %v", err)
 	}
 }
 
@@ -488,7 +488,7 @@ func TestServiceInstallLeavesATerminalWasyncRunningAndRestartTakesOver(t *testin
 		t.Fatal(err)
 	}
 	if !item.installed || item.starts() != 0 || !owner.held() || !strings.Contains(out.String(), "left alone") || !strings.Contains(out.String(), "service restart") {
-		t.Fatalf("install must not stop or race the running wasync: starts=%d held=%v\n%s", item.starts(), owner.held(), out.String())
+		t.Fatalf("install must not stop or race the running Watsagent: starts=%d held=%v\n%s", item.starts(), owner.held(), out.String())
 	}
 	want := "running in the background: no"
 	if record, _ := processlock.ReadOwner(owner.dir); record.StartedBy == "" {
@@ -502,7 +502,7 @@ func TestServiceInstallLeavesATerminalWasyncRunningAndRestartTakesOver(t *testin
 	}
 	owner.wait(t, 15*time.Second)
 	if item.starts() != 1 || item.heldWhenStarted[0] || !strings.Contains(out.String(), "Stopped") || !strings.Contains(out.String(), "Started") {
-		t.Fatalf("restart must stop the running wasync, then start the login item: starts=%d held=%v\n%s", item.starts(), item.heldWhenStarted, out.String())
+		t.Fatalf("restart must stop the running Watsagent, then start the login item: starts=%d held=%v\n%s", item.starts(), item.heldWhenStarted, out.String())
 	}
 	// With nothing running it just starts.
 	if err := run("restart"); err != nil || item.starts() != 2 {
@@ -526,7 +526,7 @@ func TestServiceStatusAndInstallDoNotGuessAnUnknownStart(t *testing.T) {
 	if item.starts() != 0 || !strings.Contains(out.String(), "cannot tell whether it is the background copy") || strings.Contains(out.String(), "in the background instead") {
 		t.Fatalf("install: starts=%d\n%s", item.starts(), out.String())
 	}
-	if err := run("status"); err != nil || !strings.Contains(out.String(), "running: yes, but wasync cannot tell whether in the background") || strings.Contains(out.String(), "running in the background: no") {
+	if err := run("status"); err != nil || !strings.Contains(out.String(), "running: yes, but Watsagent cannot tell whether in the background") || strings.Contains(out.String(), "running in the background: no") {
 		t.Fatalf("status: %v\n%s", err, out.String())
 	}
 }

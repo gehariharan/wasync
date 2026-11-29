@@ -3,13 +3,14 @@
 ; Every page is Inno Setup's own; only its words and pictures are set here.
 [Setup]
 AppId={{A3D912C0-B5BF-46F8-85F4-78E1FEF01FCA}
-AppName=wasync
+AppName=Watsagent
 AppVersion={#AppVersion}
 AppPublisher=Hariharan Ragunathan
 AppPublisherURL=https://gehariharan.com
 AppSupportURL=https://github.com/gehariharan/wasync
 DefaultDirName={localappdata}\Programs\wasync
-DefaultGroupName=wasync
+DefaultGroupName=Watsagent
+UsePreviousGroup=no
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
@@ -31,31 +32,36 @@ UninstallDisplayIcon={app}\wasync-desktop.exe
 CloseApplications=yes
 
 [Messages]
-WelcomeLabel1=Welcome to wasync
-WelcomeLabel2=wasync keeps the WhatsApp chats you choose on this computer, for you and your AI agents.%n%nby @gehariharan · gehariharan.com
-FinishedHeadingLabel=wasync is installed
-FinishedLabelNoIcons=wasync opens in its own window and keeps running in the notification area when you close it.%n%nby @gehariharan · gehariharan.com
-FinishedLabel=wasync opens in its own window and keeps running in the notification area when you close it. Open it again from the Start menu.%n%nby @gehariharan · gehariharan.com
+WelcomeLabel1=Welcome to Watsagent
+WelcomeLabel2=Watsagent keeps the WhatsApp chats you choose on this computer, for you and your AI agents.%n%nby @gehariharan · gehariharan.com
+FinishedHeadingLabel=Watsagent is installed
+FinishedLabelNoIcons=Watsagent opens in its own window and keeps running in the notification area when you close it.%n%nby @gehariharan · gehariharan.com
+FinishedLabel=Watsagent opens in its own window and keeps running in the notification area when you close it. Open it again from the Start menu.%n%nby @gehariharan · gehariharan.com
 
 [Tasks]
-Name: addtopath; Description: "Add wasync and wasync-axi, the tool AI agents use with wasync, to your user PATH (open a new terminal after installation)"; Flags: checkedonce
+Name: addtopath; Description: "Add watsagent and watsagent-axi, the tool AI agents use with Watsagent, to your user PATH (open a new terminal after installation)"; Flags: checkedonce
 
 [Files]
-; Everything, including wasync-axi (AXI for agents), which is always installed. Setup never configures
-; an agent; wasync's "Connect an agent" step does that later. whatsapp-axi.exe is the old command name,
-; kept so existing agent settings keep working.
+; Everything, including watsagent-axi (AXI for agents), which is always installed. Setup never configures
+; an agent; Watsagent's "Connect an agent" step does that later. wasync.exe, wasync-axi.exe and
+; whatsapp-axi.exe are the older command names, kept so existing scripts and agent settings keep working.
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
+[InstallDelete]
+Type: files; Name: "{userprograms}\wasync\wasync.lnk"
+Type: dirifempty; Name: "{userprograms}\wasync"
+
 [Icons]
-Name: "{group}\wasync"; Filename: "{app}\wasync-desktop.exe"; WorkingDir: "{app}"
+Name: "{group}\Watsagent"; Filename: "{app}\wasync-desktop.exe"; WorkingDir: "{app}"
 
 [Registry]
-; The wasync app's "Start when I log in" item points into {app}; remove it with the app.
+; The app's "Start when I log in" item points into {app}; remove it, and the one older copies made, with the app.
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: "watsagent-app"; ValueType: none; Flags: uninsdeletevalue dontcreatekey
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: "wasync-app"; ValueType: none; Flags: uninsdeletevalue dontcreatekey
 
 ; Setup's own "run the program" tick box, ticked, and never run by a silent install.
 [Run]
-Filename: "{app}\wasync-desktop.exe"; Description: "Open wasync now"; Flags: postinstall nowait skipifsilent
+Filename: "{app}\wasync-desktop.exe"; Description: "Open Watsagent now"; Flags: postinstall nowait skipifsilent
 
 [Code]
 function HasPath(Value, Item: String): Boolean;

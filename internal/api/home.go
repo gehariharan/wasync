@@ -45,7 +45,7 @@ type homeData struct {
 }
 
 func (h *handler) homePage(w http.ResponseWriter, r *http.Request, sess uiSession) {
-	d := &homeData{uiData: uiData{CSRF: sess.csrf, Gate: h.confirmName(r), Title: "wasync", Remote: remoteLogin(r) != ""}}
+	d := &homeData{uiData: uiData{CSRF: sess.csrf, Gate: h.confirmName(r), Title: "Watsagent", Remote: remoteLogin(r) != ""}}
 	h.noticeFrom(r, &d.uiData)
 	account, err := h.store.Account(r.Context())
 	if err != nil {
@@ -225,6 +225,6 @@ var homeTemplate = template.Must(template.New("home").Funcs(uiFuncs).Parse(uiHea
 {{else}}<div class="item"><div class="grow mut">No agent is connected yet.</div><a class="btn go" href="/ui/agents/connect">Connect an agent</a></div>{{end}}</div>
 <p class="label">Chats agents can use</p>
 <div class="card rows"><div class="item">{{if .Faces}}<span class="faces">{{range .Faces}}<img class="avatar sm" src="{{.Picture}}" alt="" width="26" height="26">{{end}}</span>{{end}}<div class="grow"><strong>{{.Chats}} {{if eq .Chats 1}}chat{{else}}chats{{end}}</strong>{{if .Names}}<div class="meta">{{.Names}}</div>{{end}}</div><a href="/ui/chats/pick">Change</a></div></div>
-<p class="foot-note">Message text is never shown here. To read chats in wasync, turn on “Show my chats in wasync” in <a href="/ui/settings#use">Settings</a>.</p>
+<p class="foot-note">Message text is never shown here. To read chats in Watsagent, turn on “Show my chats in Watsagent” in <a href="/ui/settings#use">Settings</a>.</p>
 </main></body></html>
 `))

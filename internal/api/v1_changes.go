@@ -37,11 +37,11 @@ func v1MethodNotAllowed(allow, help string) func(*handler, http.ResponseWriter, 
 func (h *handler) v1Account(w http.ResponseWriter, r *http.Request, id string) *storage.Account {
 	a, err := h.store.Account(r.Context())
 	if err != nil {
-		v1Fail(w, id, 503, query.CodeArchiveUnavailable, "archive unavailable", "check the wasync owner log")
+		v1Fail(w, id, 503, query.CodeArchiveUnavailable, "archive unavailable", "check the Watsagent owner log")
 		return nil
 	}
 	if a == nil {
-		v1Fail(w, id, 409, query.CodeNoAccount, "no paired account in the archive", "pair WhatsApp in the TUI or with wasync login first")
+		v1Fail(w, id, 409, query.CodeNoAccount, "no paired account in the archive", "pair WhatsApp in the TUI or with watsagent login first")
 		return nil
 	}
 	return a
@@ -51,7 +51,7 @@ func (h *handler) v1Account(w http.ResponseWriter, r *http.Request, id string) *
 func v1FailErr(w http.ResponseWriter, id string, err error) {
 	var c *query.CodedError
 	if !errors.As(err, &c) {
-		v1Fail(w, id, 500, query.CodeInternal, "archive unavailable", "check the wasync owner log")
+		v1Fail(w, id, 500, query.CodeInternal, "archive unavailable", "check the Watsagent owner log")
 		return
 	}
 	status := 400

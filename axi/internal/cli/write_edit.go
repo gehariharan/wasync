@@ -7,12 +7,12 @@ import (
 	"github.com/gehariharan/wasync/axi/internal/contract"
 )
 
-const editUsage = "wasync-axi edit REF --text TEXT [--json]"
+const editUsage = "watsagent-axi edit REF --text TEXT [--json]"
 
 var editCommand = &command{
 	name:        "edit",
 	usage:       editUsage,
-	description: "Replace the text of one of your own recent messages REF (running wasync, scope edit.own, which is off unless the person granted it); wasync refuses other people's messages and edits past WhatsApp's window",
+	description: "Replace the text of one of your own recent messages REF (running Watsagent, scope edit.own, which is off unless the person granted it); Watsagent refuses other people's messages and edits past WhatsApp's window",
 	flags: []flagSpec{
 		{name: "--text", value: "TEXT", description: "the new text; at most 16000 bytes"},
 		jsonFlag,
@@ -20,7 +20,7 @@ var editCommand = &command{
 	minArgs:  1,
 	maxArgs:  1,
 	argsName: "REF",
-	examples: []string{`wasync-axi edit m1_... --text "Meet at 7, not 6"`},
+	examples: []string{`watsagent-axi edit m1_... --text "Meet at 7, not 6"`},
 	run:      (*App).runEdit,
 }
 

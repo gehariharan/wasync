@@ -22,7 +22,7 @@ func OpenReadOnly(ctx context.Context, path string) (*Store, error) {
 			continue
 		}
 		if os.IsNotExist(err) {
-			return nil, fmt.Errorf("archive not found; start wasync first or specify --data-dir")
+			return nil, fmt.Errorf("archive not found; start Watsagent first or specify --data-dir")
 		}
 		if err != nil {
 			return nil, err
@@ -69,7 +69,7 @@ func OpenReadOnly(ctx context.Context, path string) (*Store, error) {
 type SchemaError struct{ Archive, Supported int }
 
 func (e *SchemaError) Error() string {
-	return fmt.Sprintf("archive schema %d is incompatible with query schema %d; run the matching wasync version and start the TUI to migrate older archives", e.Archive, e.Supported)
+	return fmt.Sprintf("archive schema %d is incompatible with query schema %d; run the matching watsagent version and start the TUI to migrate older archives", e.Archive, e.Supported)
 }
 
 // ArchiveSchemaVersion reads PRAGMA user_version without migrating or creating

@@ -10,7 +10,9 @@ import (
 )
 
 // isolate points every per-user base folder at a fresh temporary home and
-// returns the standard data folder and the old one ("" where there is none).
+// returns the standard data folder, now named watsagent, and the folder the
+// version before the rename used, named wasync in the same place (see
+// docs/data-and-security.md).
 func isolate(t *testing.T) (dir, legacy string) {
 	t.Helper()
 	home := t.TempDir()
@@ -18,17 +20,18 @@ func isolate(t *testing.T) (dir, legacy string) {
 	switch runtime.GOOS {
 	case "darwin":
 		t.Setenv("HOME", home)
-		return filepath.Join(home, "Library", "Application Support", "wasync"), ""
+		base := filepath.Join(home, "Library", "Application Support")
+		return filepath.Join(base, "watsagent"), filepath.Join(base, "wasync")
 	case "windows":
 		t.Setenv("USERPROFILE", home)
 		t.Setenv("LOCALAPPDATA", filepath.Join(home, "AppData", "Local"))
 		t.Setenv("APPDATA", filepath.Join(home, "AppData", "Roaming"))
-		return filepath.Join(home, "AppData", "Local", "wasync"), filepath.Join(home, "AppData", "Roaming", "wasync")
+		return filepath.Join(home, "AppData", "Local", "watsagent"), filepath.Join(home, "AppData", "Local", "wasync")
 	}
 	t.Setenv("HOME", home)
 	t.Setenv("XDG_DATA_HOME", "")
 	t.Setenv("XDG_CONFIG_HOME", "")
-	return filepath.Join(home, ".local", "share", "wasync"), filepath.Join(home, ".config", "wasync")
+	return filepath.Join(home, ".local", "share", "watsagent"), filepath.Join(home, ".local", "share", "wasync")
 }
 
 func holdData(t *testing.T, dir string) {
@@ -59,7 +62,7 @@ func TestDefaultDataDirectoryPerSystem(t *testing.T) {
 		original := buildinfo.Distribution
 		defer func() { buildinfo.Distribution = original }()
 		buildinfo.Distribution = "msix"
-		want := filepath.Join(os.Getenv("USERPROFILE"), ".wasync")
+		want := filepath.Join(os.Getenv("USERPROFILE"), ".watsagent")
 		if got := defaultDir(t); got != want {
 			t.Fatalf("Store default %q, want %q", got, want)
 		}

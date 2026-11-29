@@ -5,6 +5,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"github.com/gehariharan/wasync/internal/brand"
 
 	"github.com/gehariharan/wasync/internal/config"
 	"github.com/gehariharan/wasync/internal/storage"
@@ -26,7 +27,7 @@ func (a *App) runReply(ctx context.Context, cfg config.Config, args []string) er
 		return err
 	}
 	if fs.NArg() != 0 {
-		return fmt.Errorf("usage: wasync reply --chat CHAT_ID --message-id MESSAGE_ID --text TEXT [--mention USER_JID ...]")
+		return fmt.Errorf("usage: " + brand.Command + " reply --chat CHAT_ID --message-id MESSAGE_ID --text TEXT [--mention USER_JID ...]")
 	}
 	req.Mentions = mentions
 	if err := req.Validate(); err != nil {

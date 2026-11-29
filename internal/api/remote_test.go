@@ -218,7 +218,7 @@ func TestRemotePagesNeverRaiseTheSystemPrompt(t *testing.T) {
 	if !strings.Contains(hd.Get("Location"), "n=remote") {
 		t.Fatalf("remote open sending: %q", hd.Get("Location"))
 	}
-	if _, notice, _ := c.get("/ui/approvals?n=remote"); !strings.Contains(notice, "or do this on the computer running wasync.") {
+	if _, notice, _ := c.get("/ui/approvals?n=remote"); !strings.Contains(notice, "or do this on the computer running Watsagent.") {
 		t.Fatalf("notice:\n%s", notice)
 	}
 	if len(stub.seen()) != 0 {

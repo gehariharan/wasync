@@ -67,7 +67,7 @@ func TestDiagnoseScopeRepairPreservesRestrictions(t *testing.T) {
 		for _, check := range d.Checks {
 			if check.Name == "agent" {
 				found = true
-				want := "wasync agents revoke reader && wasync agents grant reader --scope read.chats,read.messages,observe --chat family@g.us --chat team@g.us --rate 5"
+				want := "watsagent agents revoke reader && watsagent agents grant reader --scope read.chats,read.messages,observe --chat family@g.us --chat team@g.us --rate 5"
 				if check.Status != "warn" || check.Fix != want {
 					t.Fatalf("scopes %v: %+v", scopes, check)
 				}

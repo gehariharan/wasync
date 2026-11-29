@@ -67,18 +67,18 @@ var (
 func Apply(ctx context.Context, requestPath string, s System) error {
 	req, err := readRequest(requestPath)
 	if err != nil {
-		return fmt.Errorf("no removal of wasync is waiting: %w", err)
+		return fmt.Errorf("no removal of Watsagent is waiting: %w", err)
 	}
 	// Carried out once only, even if the helper is started again.
 	_ = os.Remove(requestPath)
 	log := newLog(filepath.Join(filepath.Dir(requestPath), logFile), s.Now)
-	log.printf("Removing wasync for the data directory %s (delete data: %t).", req.DataDir, req.DeleteData)
+	log.printf("Removing Watsagent for the data directory %s (delete data: %t).", req.DataDir, req.DeleteData)
 
 	// giveUp ends a removal that cannot go ahead safely: nothing on the
 	// computer is changed while wasync or the app may still run, and the
 	// marker goes so the app and a later wasync start normally.
 	giveUp := func(why string) error {
-		log.printf("%s Nothing was removed; wasync and its data are as they were.", why)
+		log.printf("%s Nothing was removed; Watsagent and its data are as they were.", why)
 		if err := os.Remove(MarkerPath(req.DataDir)); err != nil && !errors.Is(err, os.ErrNotExist) {
 			log.printf("Could not clear the removal note in the data directory: %v", err)
 		}
@@ -92,9 +92,9 @@ func Apply(ctx context.Context, requestPath string, s System) error {
 	release, err := s.WaitOwner(waitCtx, req.DataDir)
 	cancel()
 	if err != nil {
-		return giveUp(fmt.Sprintf("wasync did not stop within %s (%v), so the removal was given up.", ownerWait, err))
+		return giveUp(fmt.Sprintf("Watsagent did not stop within %s (%v), so the removal was given up.", ownerWait, err))
 	}
-	log.printf("wasync has stopped.")
+	log.printf("Watsagent has stopped.")
 	released := false
 	letGo := func() {
 		if !released {
@@ -110,9 +110,9 @@ func Apply(ctx context.Context, requestPath string, s System) error {
 		cancel()
 		if err != nil {
 			letGo()
-			return giveUp(fmt.Sprintf("The wasync app (process %d) did not quit within %s (%v), so the removal was given up.", req.AppPID, appWait, err))
+			return giveUp(fmt.Sprintf("The Watsagent app (process %d) did not quit within %s (%v), so the removal was given up.", req.AppPID, appWait, err))
 		}
-		log.printf("The wasync app has quit.")
+		log.printf("The Watsagent app has quit.")
 	}
 
 	removeLoginItems(s.LoginItems, log)
@@ -189,7 +189,7 @@ func (s System) forgetKeys(dataDir string, log *helperLog) {
 	}
 	path, err := s.AxiCredential()
 	if err != nil {
-		log.printf("Could not find wasync-axi's credential folder: %v", err)
+		log.printf("Could not find watsagent-axi's credential folder: %v", err)
 		return
 	}
 	for _, line := range removeAgentCredentials(dataDir, path) {
@@ -233,7 +233,7 @@ func safeToDelete(dir string) error {
 		return errors.New("it is not a real folder")
 	}
 	if m, err := os.Lstat(MarkerPath(dir)); err != nil || !m.Mode().IsRegular() {
-		return errors.New("it does not hold the note wasync wrote when the removal started")
+		return errors.New("it does not hold the note Watsagent wrote when the removal started")
 	}
 	return nil
 }
@@ -248,13 +248,13 @@ func (s System) handOff(ctx context.Context, h Handoff, log *helperLog) error {
 	switch h.Kind {
 	case KindWindowsSetup:
 		if s.Launch == nil {
-			return errors.New("wasync cannot start the uninstaller here")
+			return errors.New("Watsagent cannot start the uninstaller here")
 		}
 		// Not silent: the person sees Setup's own "Are you sure" question, and
 		// the uninstaller removes the program files and its own entry in
 		// Settings > Apps.
 		if err := s.Launch(h.Target); err != nil {
-			log.printf("Could not open the uninstaller %s: %v. Uninstall wasync from Settings > Apps.", h.Target, err)
+			log.printf("Could not open the uninstaller %s: %v. Uninstall Watsagent from Settings > Apps.", h.Target, err)
 			return err
 		}
 		log.printf("Opened the uninstaller %s.", h.Target)

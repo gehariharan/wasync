@@ -64,10 +64,10 @@ const CredentialPrefix = "wsa_"
 const CredentialFile = "credential"
 
 // SaveHelp says where a new credential goes; grant offers to save it.
-const SaveHelp = "; wasync offers to save the credential where wasync-axi reads it (or set " + EnvToken + ")"
+const SaveHelp = "; Watsagent offers to save the credential where watsagent-axi reads it (or set " + EnvToken + ")"
 
 // GrantHelp is the human action that produces a credential.
-const GrantHelp = "ask a human to run `wasync agents grant <name> --scope read.chats,read.messages`" + SaveHelp
+const GrantHelp = "ask a human to run `watsagent agents grant <name> --scope read.chats,read.messages`" + SaveHelp
 
 // Getenv abstracts os.Getenv for tests.
 type Getenv func(string) string
@@ -171,7 +171,7 @@ func LoadCredential(getenv Getenv, configDir string) (*Credential, error) {
 func validateSecret(v, where string) error {
 	if !strings.HasPrefix(v, CredentialPrefix) || len(v) <= len(CredentialPrefix) || strings.ContainsAny(v, " \t\r\n") {
 		return contract.Errorf(contract.CodeCredentialBad, GrantHelp,
-			"%s does not hold a wasync agent credential (expected %s...); wasync api/send tokens are never accepted", where, CredentialPrefix)
+			"%s does not hold a Watsagent agent credential (expected %s...); Watsagent api/send tokens are never accepted", where, CredentialPrefix)
 	}
 	return nil
 }

@@ -27,7 +27,7 @@ import (
 
 // ErrStopped means wasync is not running and the app is quitting, so nothing
 // will start it again.
-var ErrStopped = errors.New("wasync is stopping")
+var ErrStopped = errors.New("Watsagent is stopping")
 
 // Host runs wasync for the app.
 type Host struct {
@@ -139,11 +139,11 @@ func (h *Host) waitReady(ctx context.Context, c *child) error {
 		return nil
 	case <-c.done:
 		if why := h.LastExit(); why != "" {
-			return fmt.Errorf("wasync stopped while starting: %s", why)
+			return fmt.Errorf("Watsagent stopped while starting: %s", why)
 		}
-		return errors.New("wasync stopped while starting without saying why")
+		return errors.New("Watsagent stopped while starting without saying why")
 	case <-timer.C:
-		return fmt.Errorf("wasync did not start within %s", wait)
+		return fmt.Errorf("Watsagent did not start within %s", wait)
 	case <-ctx.Done():
 		return ctx.Err()
 	}
@@ -178,7 +178,7 @@ func (h *Host) start() (*child, error) {
 		return nil, err
 	}
 	if err = cmd.Start(); err != nil {
-		return nil, fmt.Errorf("start wasync: %w", err)
+		return nil, fmt.Errorf("start Watsagent: %w", err)
 	}
 	c := &child{cmd: cmd, stdin: stdin, replies: make(chan cli.AppMessage, 1), ready: make(chan struct{}), done: make(chan struct{}), pid: cmd.Process.Pid}
 	h.child = c
@@ -207,7 +207,7 @@ func readReplies(r io.Reader, c *child) {
 		}
 		select {
 		case c.replies <- m:
-		default: // nobody asked; drop it rather than block wasync
+		default: // nobody asked; drop it rather than block Watsagent
 		}
 	}
 }
@@ -288,7 +288,7 @@ func (h *Host) Link(ctx context.Context, page string) (string, error) {
 	c := h.child
 	h.mu.Unlock()
 	if c == nil {
-		return "", errors.New("wasync stopped")
+		return "", errors.New("Watsagent stopped")
 	}
 	c.asking.Lock()
 	defer c.asking.Unlock()
@@ -298,7 +298,7 @@ func (h *Host) Link(ctx context.Context, page string) (string, error) {
 	}
 	req, _ := json.Marshal(cli.AppMessage{Op: "link", Page: page})
 	if _, err = c.stdin.Write(append(req, '\n')); err != nil {
-		return "", fmt.Errorf("ask wasync for a link: %w", err)
+		return "", fmt.Errorf("ask Watsagent for a link: %w", err)
 	}
 	timeout := time.NewTimer(10 * time.Second)
 	defer timeout.Stop()
@@ -309,13 +309,13 @@ func (h *Host) Link(ctx context.Context, page string) (string, error) {
 				continue
 			}
 			if m.Event != "link" || m.URL == "" {
-				return "", fmt.Errorf("wasync gave no link: %s", m.Error)
+				return "", fmt.Errorf("Watsagent gave no link: %s", m.Error)
 			}
 			return m.URL, nil
 		case <-c.done:
-			return "", errors.New("wasync stopped")
+			return "", errors.New("Watsagent stopped")
 		case <-timeout.C:
-			return "", errors.New("wasync did not answer")
+			return "", errors.New("Watsagent did not answer")
 		case <-ctx.Done():
 			return "", ctx.Err()
 		}
@@ -362,11 +362,11 @@ func (h *Host) Status(ctx context.Context) string {
 func Describe(st cli.OwnerStatus, own bool, lastExit string) string {
 	switch {
 	case !st.Running && lastExit != "":
-		return "wasync stopped after a problem; trying again"
+		return "Watsagent stopped after a problem; trying again"
 	case !st.Running:
-		return "wasync is not running"
+		return "Watsagent is not running"
 	case !st.Answered:
-		return "wasync is starting…"
+		return "Watsagent is starting…"
 	}
 	var line string
 	switch {
@@ -379,12 +379,12 @@ func Describe(st cli.OwnerStatus, own bool, lastExit string) string {
 	case st.Connection == "connecting" || st.Connection == "reconnecting" || st.Connection == "pairing":
 		line = "Connecting to WhatsApp…"
 	case st.Connection == "attention required" || st.Connection == "capture stopped" || st.Connection == "unlinked":
-		line = "WhatsApp needs attention: open wasync"
+		line = "WhatsApp needs attention: open Watsagent"
 	default:
 		line = "Offline"
 	}
 	if !own {
-		line += " (in another wasync)"
+		line += " (in another Watsagent)"
 	}
 	return line
 }
@@ -400,7 +400,7 @@ func (h *Host) Stop(wait time.Duration) error {
 	if c == nil || !c.alive() {
 		return nil
 	}
-	_ = c.stdin.Close() // wasync stops cleanly when the app lets go
+	_ = c.stdin.Close() // Watsagent stops cleanly when the app lets go
 	select {
 	case <-c.done:
 		return nil
@@ -410,5 +410,5 @@ func (h *Host) Stop(wait time.Duration) error {
 		return err
 	}
 	<-c.done
-	return fmt.Errorf("wasync did not stop within %s and was ended", wait)
+	return fmt.Errorf("Watsagent did not stop within %s and was ended", wait)
 }

@@ -132,7 +132,7 @@ func TestSetupPageShowsTheQRCodeAsAnImageUntilTheScan(t *testing.T) {
 		t.Fatalf("first open: %d %q", code, hd.Get("Location"))
 	}
 	_, welcome, _ := c.get(welcomePath)
-	for _, want := range []string{"Welcome to wasync", `href="https://gehariharan.com"`, "@gehariharan", "not made by", "I understand"} {
+	for _, want := range []string{"Welcome to Watsagent", `href="https://gehariharan.com"`, "@gehariharan", "not made by", "I understand"} {
 		if !strings.Contains(welcome, want) {
 			t.Fatalf("welcome lacks %q:\n%s", want, welcome)
 		}
@@ -182,7 +182,7 @@ func TestSetupPageShowsTheQRCodeAsAnImageUntilTheScan(t *testing.T) {
 	state.SetQR(secret)
 	state.SetPaired()
 	_, page, _ = c.get("/ui/setup/link")
-	if !strings.Contains(page, "Linked.") || !strings.Contains(page, "How will you use wasync?") || strings.Contains(page, qrImage) || strings.Contains(page, "PAIRINGSECRET") {
+	if !strings.Contains(page, "Linked.") || !strings.Contains(page, "How will you use Watsagent?") || strings.Contains(page, qrImage) || strings.Contains(page, "PAIRINGSECRET") {
 		t.Fatalf("after pairing:\n%.600s", page)
 	}
 }
@@ -253,7 +253,7 @@ func TestSetupStepsLeadFromLinkingToHome(t *testing.T) {
 
 	// Step 3 turns start-at-login on, and stays on the step.
 	_, page, _ = c.get("/ui/setup/running")
-	if !strings.Contains(page, "Start wasync when I log in") || !strings.Contains(page, `role="switch" aria-checked="false"`) {
+	if !strings.Contains(page, "Start Watsagent when I log in") || !strings.Contains(page, `role="switch" aria-checked="false"`) {
 		t.Fatalf("step 3:\n%s", page)
 	}
 	if _, _, hd := c.post("/ui/setup/service", url.Values{"csrf": {csrf}, "action": {"install"}, "back": {"/ui/setup/running"}}); !strings.HasPrefix(hd.Get("Location"), "/ui/setup/running?n=loginon") || !sf.item.installed {
@@ -310,7 +310,7 @@ func TestSetupConnectsAnAgentOnlyWhenThePersonConfirms(t *testing.T) {
 	if _, err := os.Stat(sf.axiFile); !os.IsNotExist(err) {
 		t.Fatal("credential saved without the person")
 	}
-	if len(sf.stub.seen()) != 1 || !strings.Contains(sf.stub.seen()[0], `"codex-axi"`) || !strings.Contains(sf.stub.seen()[0], "read, reply and react in every chat you sync in wasync") {
+	if len(sf.stub.seen()) != 1 || !strings.Contains(sf.stub.seen()[0], `"codex-axi"`) || !strings.Contains(sf.stub.seen()[0], "read, reply and react in every chat you sync in Watsagent") {
 		t.Fatalf("prompt: %q", sf.stub.seen())
 	}
 

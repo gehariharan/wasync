@@ -26,9 +26,9 @@ import (
 // packages (ADR-001), so the two cannot share one.
 
 const (
-	maxVideoBytes     = 64 << 20 // wasync's limit for a playable video
-	maxImageBytes     = 16 << 20 // wasync's limit for an image
-	maxThumbnailBytes = 64 << 10 // wasync's limit for the preview frame
+	maxVideoBytes     = 64 << 20 // Watsagent's limit for a playable video
+	maxImageBytes     = 16 << 20 // Watsagent's limit for an image
+	maxThumbnailBytes = 64 << 10 // Watsagent's limit for the preview frame
 )
 
 // readAttachment reads a regular file of at most limit bytes.
@@ -46,7 +46,7 @@ func readAttachment(flag, path string, limit int64) ([]byte, error) {
 		return nil, bad("must be a regular file")
 	}
 	if info.Size() > limit {
-		return nil, bad("is %.1f MiB; the most wasync sends is %d MiB", float64(info.Size())/(1<<20), limit>>20)
+		return nil, bad("is %.1f MiB; the most Watsagent sends is %d MiB", float64(info.Size())/(1<<20), limit>>20)
 	}
 	data, err := io.ReadAll(io.LimitReader(f, limit+1))
 	if err != nil {

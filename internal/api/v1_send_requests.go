@@ -38,7 +38,7 @@ func init() {
 }
 
 // accessRequestsGone is the help a caller of the removed access requests gets.
-const accessRequestsGone = "A connected agent already reads, replies and reacts in every chat synced in wasync; to use another chat, the person syncs it in wasync. To message a chat that is not synced, or a new number, ask the person to approve that message: POST /api/v1/send-requests (wasync-axi send-request)."
+const accessRequestsGone = "A connected agent already reads, replies and reacts in every chat synced in Watsagent; to use another chat, the person syncs it in Watsagent. To message a chat that is not synced, or a new number, ask the person to approve that message: POST /api/v1/send-requests (watsagent-axi send-request)."
 
 func (h *handler) v1AccessRequestsGone(w http.ResponseWriter, _ *http.Request, id string) {
 	v1Fail(w, id, http.StatusGone, query.CodeInvalidArgument, "per-chat access requests were replaced", accessRequestsGone)
@@ -72,7 +72,7 @@ func sendRequestStatus(status string) string {
 func (h *handler) v1RequestSend(w http.ResponseWriter, r *http.Request, id string) {
 	c := v1Client(r)
 	if h.approvals == nil {
-		v1Fail(w, id, 503, query.CodeOwnerOffline, "no wasync owner is running to ask the person", "ask the person to start wasync; nothing was requested")
+		v1Fail(w, id, 503, query.CodeOwnerOffline, "no Watsagent owner is running to ask the person", "ask the person to start Watsagent; nothing was requested")
 		return
 	}
 	var in struct {
@@ -111,7 +111,7 @@ func (h *handler) v1RequestSend(w http.ResponseWriter, r *http.Request, id strin
 		if errors.As(err, &denied) {
 			v1Fail(w, id, denied.Status, denied.Code, denied.Message, denied.Help)
 		} else {
-			v1Fail(w, id, 500, query.CodeInternal, "agent registry unavailable", "check permissions of agents.json in the wasync data directory")
+			v1Fail(w, id, 500, query.CodeInternal, "agent registry unavailable", "check permissions of agents.json in the Watsagent data directory")
 		}
 		return
 	}
@@ -130,7 +130,7 @@ func (h *handler) v1RequestSend(w http.ResponseWriter, r *http.Request, id strin
 	}
 	known, synced, err := h.knownChat(r.Context(), target)
 	if err != nil {
-		v1Fail(w, id, 503, query.CodeArchiveUnavailable, "archive unavailable", "check the wasync owner log")
+		v1Fail(w, id, 503, query.CodeArchiveUnavailable, "archive unavailable", "check the Watsagent owner log")
 		return
 	}
 	req, _, err := h.approvals.AddSend(a.ID, target, approval.AgentSend{Agent: c.Name, AgentID: c.ID, Text: in.Text, NewNumber: !known && approval.PhoneNumber(target) != "", Synced: synced})
@@ -140,11 +140,11 @@ func (h *handler) v1RequestSend(w http.ResponseWriter, r *http.Request, id strin
 	}
 	if err = h.agents.Audit(agentauth.AuditEntry{Event: "send_request", ClientID: c.ID, ClientName: c.Name, Scope: agentauth.ScopeSend, Chat: target, Ref: req.ID[:8], Outcome: agentauth.OutcomeAllowed, RequestID: id}); err != nil {
 		_ = h.approvals.Reject(a.ID, req.ID)
-		v1Fail(w, id, 500, query.CodeInternal, "audit log unavailable; nothing was requested", "check permissions of agent-audit.log in the wasync data directory")
+		v1Fail(w, id, 500, query.CodeInternal, "audit log unavailable; nothing was requested", "check permissions of agent-audit.log in the Watsagent data directory")
 		return
 	}
 	exp := req.Expires
-	writeJSON(w, http.StatusAccepted, query.V1Response{RequestID: id, Data: sendRequestView{RequestID: req.ID, Status: "pending", Chat: target, NewNumber: req.Send.NewNumber, ExpiresAt: &exp, ApproveWith: "wasync actions approve " + req.ID}})
+	writeJSON(w, http.StatusAccepted, query.V1Response{RequestID: id, Data: sendRequestView{RequestID: req.ID, Status: "pending", Chat: target, NewNumber: req.Send.NewNumber, ExpiresAt: &exp, ApproveWith: "watsagent actions approve " + req.ID}})
 }
 
 // mayAlreadySend reports whether POST /api/v1/messages would let c send to
@@ -166,7 +166,7 @@ func (h *handler) mayAlreadySend(ctx context.Context, c *agentauth.Client, chat 
 func (h *handler) v1SendRequestStatus(w http.ResponseWriter, r *http.Request, id string) {
 	c := v1Client(r)
 	if h.approvals == nil {
-		v1Fail(w, id, 503, query.CodeOwnerOffline, "no wasync owner is running", "ask the person to start wasync")
+		v1Fail(w, id, 503, query.CodeOwnerOffline, "no Watsagent owner is running", "ask the person to start Watsagent")
 		return
 	}
 	a := h.v1Account(w, r, id)
@@ -175,7 +175,7 @@ func (h *handler) v1SendRequestStatus(w http.ResponseWriter, r *http.Request, id
 	}
 	req := h.approvals.Get(a.ID, r.PathValue("id"))
 	if req == nil || !req.IsAgentRequest() || req.Send.AgentID != c.ID {
-		v1Fail(w, id, 404, query.CodeNotFound, "no such send request for this credential", "answered requests are forgotten when wasync restarts")
+		v1Fail(w, id, 404, query.CodeNotFound, "no such send request for this credential", "answered requests are forgotten when Watsagent restarts")
 		return
 	}
 	view := sendRequestView{RequestID: req.ID, Status: sendRequestStatus(req.Status), Chat: req.Chat, NewNumber: req.Send.NewNumber}
@@ -183,7 +183,7 @@ func (h *handler) v1SendRequestStatus(w http.ResponseWriter, r *http.Request, id
 	case "pending":
 		exp := req.Expires
 		view.ExpiresAt = &exp
-		view.ApproveWith = "wasync actions approve " + req.ID
+		view.ApproveWith = "watsagent actions approve " + req.ID
 	case "sent":
 		view.MessageID = req.Send.MessageID
 	}

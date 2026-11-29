@@ -1,22 +1,22 @@
 # The terminal UI
 
 > **The terminal UI is being retired.** Chats, sent messages, agents and approvals are in the
-> web app (`wasync web`), and `wasync serve` keeps syncing without a terminal screen. The
+> web app (`watsagent web`), and `watsagent serve` keeps syncing without a terminal screen. The
 > terminal UI keeps working for now and says so when it closes; it will be removed in a later
 > release.
 
-wasync has a full-screen terminal UI, built with [Bubble Tea](https://github.com/charmbracelet/bubbletea).
-Running `wasync` with no command opens it, as do `wasync tui` and `wasync run`, and an
-interactive `wasync login` opens it after pairing. While it is open it is the running wasync
+Watsagent has a full-screen terminal UI, built with [Bubble Tea](https://github.com/charmbracelet/bubbletea).
+Running `watsagent` with no command opens it, as do `watsagent tui` and `watsagent run`, and an
+interactive `watsagent login` opens it after pairing. While it is open it is the running Watsagent
 that owns the data directory: it captures enabled chats, serves the local API and web app, and
-handles approvals, just like `wasync serve`. Quitting stops capture and the local API and keeps
+handles approvals, just like `watsagent serve`. Quitting stops capture and the local API and keeps
 the device linked. Fullscreen operation has no three-minute command timeout; the `--timeout`
 setting still applies to the scriptable commands.
 
 ```sh
-wasync                     # open the terminal UI and capture enabled chats
-wasync tui --offline       # browse the archive without connecting
-wasync --no-api            # terminal UI with the API and command channel disabled
+watsagent                     # open the terminal UI and capture enabled chats
+watsagent tui --offline       # browse the archive without connecting
+watsagent --no-api            # terminal UI with the API and command channel disabled
 ```
 
 If no session exists, pairing happens inside the terminal UI. Open WhatsApp on your phone
@@ -98,7 +98,7 @@ location.
 ## History in the terminal UI
 
 **Capture details** show `Older history queued`, `Requesting 50 older messages`, and
-`Waiting for history from your phone` while wasync asks your phone for older messages. Press
+`Waiting for history from your phone` while Watsagent asks your phone for older messages. Press
 **h** on a chat, or while browsing its messages, to queue a retry after a timeout or failure.
 Do not confuse **n/p**, which browse local pages, with **h**, which asks the phone for more
 history. For an empty chat with no known cursor, the UI says **Waiting for a known message**.
@@ -117,7 +117,7 @@ Approvals page; see [Agents](agents.md#approving-without-a-terminal).
 
 ## Logging out and re-pairing
 
-**L**, then **y**, unlinks the device and exits; `wasync logout` from any folder does the same
+**L**, then **y**, unlinks the device and exits; `watsagent logout` from any folder does the same
 through the running terminal UI, which then exits. **q** quits while keeping the pairing
 session.
 

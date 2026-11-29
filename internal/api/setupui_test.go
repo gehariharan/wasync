@@ -62,7 +62,7 @@ func (s *removeSpy) waitStopped(t *testing.T) {
 	select {
 	case <-s.stopped:
 	case <-time.After(10 * time.Second):
-		t.Fatal("wasync did not stop after the removal started")
+		t.Fatal("Watsagent did not stop after the removal started")
 	}
 }
 
@@ -76,7 +76,7 @@ func TestRemoveWasyncDisconnectsUnlinksAndHandsOverKeepingTheData(t *testing.T) 
 	}
 
 	code, page, _ := c.get(removePath)
-	for _, want := range []string{"Disconnect ChatGPT &amp; Codex", "Unlink this computer from WhatsApp", "Quit and move wasync to the Bin.", `name="delete" value="yes">`, "Also delete my chats and data", `value="remove"`} {
+	for _, want := range []string{"Disconnect ChatGPT &amp; Codex", "Unlink this computer from WhatsApp", "Quit and move Watsagent to the Bin.", `name="delete" value="yes">`, "Also delete my chats and data", `value="remove"`} {
 		if code != 200 || !strings.Contains(page, want) {
 			t.Fatalf("remove page lacks %q: %d\n%s", want, code, page)
 		}
@@ -86,7 +86,7 @@ func TestRemoveWasyncDisconnectsUnlinksAndHandsOverKeepingTheData(t *testing.T) 
 	}
 	_, settings, _ := c.get("/ui/settings")
 	if !strings.Contains(settings, `href="/ui/settings/remove"`) {
-		t.Fatalf("Settings does not lead to Remove wasync:\n%s", settings)
+		t.Fatalf("Settings does not lead to Remove Watsagent:\n%s", settings)
 	}
 
 	if code, _, _ := c.post(removePath, url.Values{"csrf": {"forged"}, "action": {"remove"}}); code != 403 {
@@ -98,7 +98,7 @@ func TestRemoveWasyncDisconnectsUnlinksAndHandsOverKeepingTheData(t *testing.T) 
 
 	asked := len(f.stub.seen())
 	code, page, _ = c.post(removePath, url.Values{"csrf": {csrf}, "action": {"remove"}})
-	if code != 200 || !strings.Contains(page, "Removing wasync") || !strings.Contains(page, "Your chats and data are kept") {
+	if code != 200 || !strings.Contains(page, "Removing Watsagent") || !strings.Contains(page, "Your chats and data are kept") {
 		t.Fatalf("removing: %d\n%s", code, page)
 	}
 	if seen := f.stub.seen()[asked:]; len(seen) != 1 || !strings.Contains(seen[0], "revoking every agent's credential") || !strings.Contains(seen[0], "your data is kept") {
@@ -210,7 +210,7 @@ func TestRemoveWasyncSaysWhatItCouldNotUndoAndWaits(t *testing.T) {
 		t.Fatalf("another session finished it: %v", hd)
 	}
 	code, page, _ = c.post(removePath, url.Values{"csrf": {csrf}, "action": {"finish"}})
-	if code != 200 || !strings.Contains(page, "Removing wasync") {
+	if code != 200 || !strings.Contains(page, "Removing Watsagent") {
 		t.Fatalf("finish: %d\n%s", code, page)
 	}
 	spy.waitStopped(t)
@@ -222,12 +222,12 @@ func TestRemoveWasyncSaysWhatItCouldNotUndoAndWaits(t *testing.T) {
 func TestRemoveWasyncOnlyOnTheComputerRunningIt(t *testing.T) {
 	_, _, c := remoteOwner(t)
 	_, page, _ := c.get(removePath)
-	if !strings.Contains(page, "Remove wasync on the computer running it.") || strings.Contains(page, `value="remove"`) {
+	if !strings.Contains(page, "Remove Watsagent on the computer running it.") || strings.Contains(page, `value="remove"`) {
 		t.Fatalf("remote remove page:\n%s", page)
 	}
 	_, settings, _ := c.get("/ui/settings")
 	if strings.Contains(settings, `href="/ui/settings/remove"`) {
-		t.Fatal("Settings offers Remove wasync on another device")
+		t.Fatal("Settings offers Remove Watsagent on another device")
 	}
 	if _, _, hd := c.post(removePath, url.Values{"csrf": {csrfOf(t, settings)}, "action": {"remove"}}); !strings.Contains(hd.Get("Location"), "n=removehere") {
 		t.Fatalf("remote remove: %v", hd)
@@ -269,7 +269,7 @@ func TestHomeAndApprovalsListOnlyAgentsAskingToSend(t *testing.T) {
 func TestSettingsSwitchesHowWasyncIsUsedAndMedia(t *testing.T) {
 	sf, c, csrf := newSetupFixture(t, true)
 	_, page, _ := c.get("/ui/settings")
-	for _, want := range []string{"Show my chats in wasync", "Also save photos, videos and files", "Start wasync when I log in", "Remove wasync", `href="https://gehariharan.com"`, "not made by"} {
+	for _, want := range []string{"Show my chats in Watsagent", "Also save photos, videos and files", "Start Watsagent when I log in", "Remove Watsagent", `href="https://gehariharan.com"`, "not made by"} {
 		if !strings.Contains(page, want) {
 			t.Fatalf("settings lacks %q:\n%s", want, page)
 		}
@@ -379,7 +379,7 @@ func TestRemoveWasyncWaitsWhenAnAgentCouldNotBeRevoked(t *testing.T) {
 	f.stub.set(true)
 	readOnly(t, f.dir)
 	code, page, _ := c.post(removePath, url.Values{"csrf": {csrf}, "action": {"remove"}})
-	if code != 200 || !strings.Contains(page, `wasync could not revoke the agent &#34;jit&#34;`) || !strings.Contains(page, `value="finish"`) {
+	if code != 200 || !strings.Contains(page, `Watsagent could not revoke the agent &#34;jit&#34;`) || !strings.Contains(page, `value="finish"`) {
 		t.Fatalf("a failed revoke was not reported: %d\n%s", code, page)
 	}
 	if _, started := spy.counts(); started != 0 {
@@ -430,7 +430,7 @@ func TestRemoveWasyncListsAWasyncAxiCleanupThatFailed(t *testing.T) {
 	})
 	f.stub.set(true)
 	code, page, _ := c.post(removePath, url.Values{"csrf": {csrf}, "action": {"remove"}})
-	if code != 200 || !strings.Contains(page, "run `wasync-axi setup hooks --remove`") || !strings.Contains(page, `value="finish"`) {
+	if code != 200 || !strings.Contains(page, "run `watsagent-axi setup hooks --remove`") || !strings.Contains(page, `value="finish"`) {
 		t.Fatalf("a failed hooks removal was not listed: %d\n%s", code, page)
 	}
 	if strings.Contains(page, "setup skill --remove") {

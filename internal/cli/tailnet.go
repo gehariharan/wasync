@@ -3,6 +3,7 @@ package cli
 import (
 	"context"
 	"fmt"
+	"github.com/gehariharan/wasync/internal/brand"
 	"strings"
 
 	"github.com/gehariharan/wasync/internal/agentauth"
@@ -15,7 +16,7 @@ const tailnetUsage = `Usage: wasync tailnet allow --host NAME --login LOGIN
        wasync tailnet status
 
 Open the web app from your other computers on your Tailscale network, through
-` + "`tailscale serve`" + ` on this computer. wasync keeps listening on loopback only.
+` + "`tailscale serve`" + ` on this computer. Watsagent keeps listening on loopback only.
 
   allow   --host is this computer's tailnet name, as in its HTTPS address
           (for example machine.example.ts.net). --login is the Tailscale login
@@ -40,7 +41,7 @@ tailnet off and tailscale serve --https=443 off.
 
 func (a *App) runTailnet(ctx context.Context, cfg config.Config, args []string) error {
 	if len(args) == 0 || isHelpArg(args) || args[0] == "help" {
-		_, err := fmt.Fprint(a.Out, tailnetUsage)
+		_, err := fmt.Fprint(a.Out, publicText(tailnetUsage))
 		return err
 	}
 	cfg, err := cfg.Validate()
@@ -78,12 +79,12 @@ func (a *App) runTailnet(ctx context.Context, cfg config.Config, args []string) 
 	case "allow":
 		return a.tailnetAllow(ctx, cfg, args[1:])
 	}
-	return fmt.Errorf("usage: wasync tailnet allow|off|status; see wasync tailnet --help")
+	return fmt.Errorf("usage: " + brand.Command + " tailnet allow|off|status; see " + brand.Command + " tailnet --help")
 }
 
 func (a *App) tailnetAllow(ctx context.Context, cfg config.Config, args []string) error {
 	fs := a.flags("tailnet allow")
-	fs.Usage = func() { fmt.Fprint(fs.Output(), tailnetUsage) }
+	fs.Usage = func() { fmt.Fprint(fs.Output(), publicText(tailnetUsage)) }
 	var hosts, logins stringList
 	fs.Var(&hosts, "host", "this computer's tailnet name")
 	fs.Var(&logins, "login", "Tailscale login that counts as you")
@@ -91,7 +92,7 @@ func (a *App) tailnetAllow(ctx context.Context, cfg config.Config, args []string
 		return err
 	}
 	if fs.NArg() != 0 || len(hosts) != 1 || len(logins) != 1 {
-		return fmt.Errorf("usage: wasync tailnet allow --host NAME --login LOGIN, each given once")
+		return fmt.Errorf("usage: " + brand.Command + " tailnet allow --host NAME --login LOGIN, each given once")
 	}
 	s, err := tailnet.Setting{Host: hosts[0], Login: logins[0]}.Validate()
 	if err != nil {
@@ -100,7 +101,7 @@ func (a *App) tailnetAllow(ctx context.Context, cfg config.Config, args []string
 	if !a.Interactive {
 		return fmt.Errorf("tailnet allow requires an interactive terminal; nothing changed")
 	}
-	effect := "let " + s.Login + " open the wasync web app, read your chats and send as you, from any device on your tailnet at https://" + s.Host + "/ui/"
+	effect := "let " + s.Login + " open the Watsagent web app, read your chats and send as you, from any device on your tailnet at https://" + s.Host + "/ui/"
 	fmt.Fprintf(a.Err, "This will %s.\nType ALLOW then Enter to continue: ", effect)
 	line, err := readLine(ctx, a.In)
 	if err != nil {
@@ -118,7 +119,7 @@ func (a *App) tailnetAllow(ctx context.Context, cfg config.Config, args []string
 	_ = agentauth.NewAuditLog(cfg.DataDir).Append(agentauth.AuditEntry{Event: "tailnet_allow", Outcome: agentauth.OutcomeAllowed})
 	// Devices set up for an earlier name or login do not come back with it.
 	if err = tailnet.KeepDevices(cfg.DataDir, s); err != nil {
-		return fmt.Errorf("tailnet access is on, but devices set up for an earlier name or login could not be forgotten (run wasync tailnet off to forget them all): %w", err)
+		return fmt.Errorf("tailnet access is on, but devices set up for an earlier name or login could not be forgotten (run watsagent tailnet off to forget them all): %w", err)
 	}
 	_, err = fmt.Fprintf(a.Out, "tailnet access: on. Now run: tailscale serve --bg http://%s\nThen open https://%s/ui/ on your other computer.\n", cfg.APIAddr, s.Host)
 	return err

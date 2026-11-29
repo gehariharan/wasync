@@ -236,7 +236,7 @@ func lockDevices(path string) (*processlock.Lock, error) {
 			return lock, err
 		}
 		if time.Now().After(deadline) {
-			return nil, errors.New("another wasync process is updating tailnet devices; retry")
+			return nil, errors.New("another Watsagent process is updating tailnet devices; retry")
 		}
 		time.Sleep(20 * time.Millisecond)
 	}

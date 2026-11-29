@@ -62,7 +62,7 @@ func TestCommandHelpIsDiscoverableWithoutLocalState(t *testing.T) {
 			if err := app.Run(context.Background(), append([]string{"--data-dir", dir}, args...)); err != nil {
 				t.Fatalf("%v: %v", args, err)
 			}
-			if !strings.Contains(out.String(), "Usage: wasync "+command.Usage) || diagnostics.Len() != 0 {
+			if !strings.Contains(out.String(), "Usage: watsagent ") || !strings.Contains(out.String(), command.Path) || strings.Contains(out.String(), "Usage: Watsagent") || diagnostics.Len() != 0 {
 				t.Fatalf("%v: stdout=%q stderr=%q", args, out.String(), diagnostics.String())
 			}
 		}

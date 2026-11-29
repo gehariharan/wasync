@@ -139,7 +139,7 @@ func TestStopAndLogoutRefuseADifferentProcess(t *testing.T) {
 		}
 	}
 	if f.stopped.Load() != 0 || f.unlinkCalls.Load() != 0 {
-		t.Fatal("a request meant for another wasync had an effect")
+		t.Fatal("a request meant for another Watsagent had an effect")
 	}
 }
 

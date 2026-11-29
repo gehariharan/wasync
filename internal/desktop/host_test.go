@@ -34,14 +34,14 @@ func TestMain(m *testing.M) {
 	case "":
 		os.Exit(m.Run())
 	case "fail":
-		fmt.Fprintln(os.Stderr, "fake wasync: the archive is unavailable")
+		fmt.Fprintln(os.Stderr, "fake Watsagent: the archive is unavailable")
 		os.Exit(3)
 	case "busy":
-		fmt.Fprintln(os.Stderr, "fake wasync: wasync setup cannot start: wasync serve already owns this data directory")
+		fmt.Fprintln(os.Stderr, "fake Watsagent: watsagent setup cannot start: watsagent serve already owns this data directory")
 		os.Exit(1)
 	case "hold":
 		if err := holdLinked(os.Args[1:]); err != nil {
-			fmt.Fprintln(os.Stderr, "fake wasync:", err)
+			fmt.Fprintln(os.Stderr, "fake Watsagent:", err)
 			os.Exit(4)
 		}
 		fmt.Println("held")
@@ -57,13 +57,13 @@ func fakeWasync() {
 	args := strings.Join(os.Args[1:], " ")
 	enc := json.NewEncoder(os.Stdout)
 	if !strings.Contains(args, "setup --app") || os.Getenv(cli.DesktopAppEnv) == "" {
-		fmt.Fprintln(os.Stderr, "fake wasync: started without setup --app or the app's program:", args)
+		fmt.Fprintln(os.Stderr, "fake Watsagent: started without setup --app or the app's program:", args)
 		os.Exit(2)
 	}
 	mode := os.Getenv("WASYNC_FAKE")
 	if mode == "linked" {
 		if err := holdLinked(os.Args[1:]); err != nil {
-			fmt.Fprintln(os.Stderr, "fake wasync:", err)
+			fmt.Fprintln(os.Stderr, "fake Watsagent:", err)
 			os.Exit(4)
 		}
 	}
@@ -182,14 +182,14 @@ func TestHostStartsWasyncOnceAsksItForLinksAndStopsItOnQuit(t *testing.T) {
 		t.Fatalf("second link %q %v", link, err)
 	}
 	if *starts != 1 {
-		t.Fatalf("wasync started %d times", *starts)
+		t.Fatalf("Watsagent started %d times", *starts)
 	}
 	c := h.child
 	if err := h.Stop(5 * time.Second); err != nil {
 		t.Fatal(err)
 	}
 	if c.alive() || c.err != nil {
-		t.Fatalf("closing standard input must stop wasync cleanly: %v", c.err)
+		t.Fatalf("closing standard input must stop Watsagent cleanly: %v", c.err)
 	}
 	if _, err := h.Ensure(ctx); err != ErrStopped {
 		t.Fatalf("after quitting nothing starts again: %v", err)
@@ -202,9 +202,9 @@ func TestHostReportsAWasyncThatFailsToStart(t *testing.T) {
 		t.Fatalf("got %v", err)
 	}
 	if !strings.Contains(log.String(), "archive is unavailable") {
-		t.Fatalf("wasync's own words belong in the log: %q", log.String())
+		t.Fatalf("Watsagent's own words belong in the log: %q", log.String())
 	}
-	if got := h.Status(context.Background()); got != "wasync stopped after a problem; trying again" {
+	if got := h.Status(context.Background()); got != "Watsagent stopped after a problem; trying again" {
 		t.Fatalf("status %q", got)
 	}
 }
@@ -218,7 +218,7 @@ func TestStartPageIsSetupUntilFirstOpenIsSeenAndAPhoneIsLinked(t *testing.T) {
 		t.Fatal(err)
 	}
 	if got := h.StartPage(context.Background()); got != "setup" {
-		t.Fatalf("no wasync answers, so no phone is known to be linked: %q", got)
+		t.Fatalf("no Watsagent answers, so no phone is known to be linked: %q", got)
 	}
 }
 
@@ -233,7 +233,7 @@ func TestStartLinkOpensTheChatsOnceTheWasyncItStartsSaysAPhoneIsLinked(t *testin
 		t.Fatalf("a linked phone opens on the chats: %q %v", link, err)
 	}
 	if *starts != 1 {
-		t.Fatalf("wasync started %d times", *starts)
+		t.Fatalf("Watsagent started %d times", *starts)
 	}
 }
 
@@ -262,7 +262,7 @@ func TestALateLinkAnswerDoesNotReachTheNextRequest(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
 	defer cancel()
 	if _, err := h.Link(ctx, "setup"); err == nil {
-		t.Fatal("the first request must give up before wasync answers")
+		t.Fatal("the first request must give up before Watsagent answers")
 	}
 	time.Sleep(500 * time.Millisecond)
 	for _, page := range []string{"chats", "setup", "chats"} {
@@ -295,7 +295,7 @@ func holdDataDirectory(t *testing.T, dir string) (stop func()) {
 	stop = func() { once.Do(func() { _ = stdin.Close(); _ = cmd.Wait() }) }
 	t.Cleanup(stop)
 	if line, _ := bufio.NewReader(stdout).ReadString('\n'); line != "held\n" {
-		t.Fatalf("the other wasync did not take the data directory: %q", line)
+		t.Fatalf("the other Watsagent did not take the data directory: %q", line)
 	}
 	return stop
 }
@@ -310,14 +310,14 @@ func TestHostUsesAWasyncThatTookTheDataDirectoryWhileItsOwnWasStarting(t *testin
 	}
 	link, err := h.Link(context.Background(), "chats")
 	if err != nil || !strings.Contains(link, "t=other&next=chats") {
-		t.Fatalf("the window must show the wasync that took the data directory: %q %v", link, err)
+		t.Fatalf("the window must show the Watsagent that took the data directory: %q %v", link, err)
 	}
 	if *starts != 1 {
-		t.Fatalf("wasync started %d times", *starts)
+		t.Fatalf("Watsagent started %d times", *starts)
 	}
 	stopOther()
-	if got := h.Status(context.Background()); got != "wasync is not running" {
-		t.Fatalf("once the other wasync stops, the app's own lost start is no problem to report: %q", got)
+	if got := h.Status(context.Background()); got != "Watsagent is not running" {
+		t.Fatalf("once the other Watsagent stops, the app's own lost start is no problem to report: %q", got)
 	}
 }
 
@@ -337,7 +337,7 @@ func TestTheAppQuitsWhenItsWasyncStopsToInstallAnUpdate(t *testing.T) {
 	h.mu.Lock()
 	c := h.child
 	h.mu.Unlock()
-	_ = c.stdin.Close() // wasync stops cleanly, as it does for an update
+	_ = c.stdin.Close() // Watsagent stops cleanly, as it does for an update
 	select {
 	case <-quit:
 	case <-time.After(5 * time.Second):
@@ -389,14 +389,14 @@ func TestDescribe(t *testing.T) {
 		last string
 		want string
 	}{
-		{cli.OwnerStatus{}, true, "", "wasync is not running"},
-		{cli.OwnerStatus{}, true, "exit status 1", "wasync stopped after a problem; trying again"},
-		{cli.OwnerStatus{Running: true}, true, "", "wasync is starting…"},
+		{cli.OwnerStatus{}, true, "", "Watsagent is not running"},
+		{cli.OwnerStatus{}, true, "exit status 1", "Watsagent stopped after a problem; trying again"},
+		{cli.OwnerStatus{Running: true}, true, "", "Watsagent is starting…"},
 		{cli.OwnerStatus{Running: true, Answered: true, Paired: &no, Connection: "pairing"}, true, "", "Not linked to WhatsApp yet"},
 		{cli.OwnerStatus{Running: true, Answered: true, Paired: &yes, Connection: "online", SyncedChats: 1}, true, "", "Syncing 1 chat"},
-		{cli.OwnerStatus{Running: true, Answered: true, Paired: &yes, Connection: "online", SyncedChats: 12}, false, "", "Syncing 12 chats (in another wasync)"},
+		{cli.OwnerStatus{Running: true, Answered: true, Paired: &yes, Connection: "online", SyncedChats: 12}, false, "", "Syncing 12 chats (in another Watsagent)"},
 		{cli.OwnerStatus{Running: true, Answered: true, Paired: &yes, Connection: "reconnecting"}, true, "", "Connecting to WhatsApp…"},
-		{cli.OwnerStatus{Running: true, Answered: true, Paired: &yes, Connection: "attention required"}, true, "", "WhatsApp needs attention: open wasync"},
+		{cli.OwnerStatus{Running: true, Answered: true, Paired: &yes, Connection: "attention required"}, true, "", "WhatsApp needs attention: open Watsagent"},
 		{cli.OwnerStatus{Running: true, Answered: true, Connection: "offline"}, true, "", "Offline"},
 	} {
 		if got := Describe(tc.st, tc.own, tc.last); got != tc.want {
@@ -434,7 +434,7 @@ func TestTheAppQuitsWhenItsWasyncStopsToBeRemoved(t *testing.T) {
 	h.mu.Lock()
 	c := h.child
 	h.mu.Unlock()
-	_ = c.stdin.Close() // wasync stops cleanly, as it does for a removal
+	_ = c.stdin.Close() // Watsagent stops cleanly, as it does for a removal
 	select {
 	case <-quit:
 	case <-time.After(5 * time.Second):
@@ -448,15 +448,15 @@ func TestAWasyncThatFailsWhileBeingRemovedIsNotStartedAgain(t *testing.T) {
 	h.OnRemove = func() { quit <- struct{}{} }
 	markRemoval(t, h.Config.DataDir)
 	if _, err := h.Ensure(context.Background()); err == nil {
-		t.Fatal("the fake wasync fails to start")
+		t.Fatal("the fake Watsagent fails to start")
 	}
 	select {
 	case <-quit:
 	case <-time.After(5 * time.Second):
-		t.Fatal("the app must quit rather than start wasync again")
+		t.Fatal("the app must quit rather than start Watsagent again")
 	}
 	time.Sleep(2500 * time.Millisecond) // longer than the first restart pause
 	if *starts != 1 {
-		t.Fatalf("wasync was started %d times; starting it again would hold the data the removal waits for", *starts)
+		t.Fatalf("Watsagent was started %d times; starting it again would hold the data the removal waits for", *starts)
 	}
 }

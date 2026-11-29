@@ -18,12 +18,12 @@ func init() {
 func deviceName(platform string) string {
 	switch platform {
 	case "darwin":
-		return "wasync (macOS)"
+		return "Watsagent (macOS)"
 	case "windows":
-		return "wasync (Windows)"
+		return "Watsagent (Windows)"
 	case "linux":
-		return "wasync (Linux)"
+		return "Watsagent (Linux)"
 	default:
-		return "wasync (" + platform + ")"
+		return "Watsagent (" + platform + ")"
 	}
 }

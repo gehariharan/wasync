@@ -86,6 +86,7 @@ jobs:
             dist/signing/*darwin*.dmg
             dist/signing/checksums.txt
             dist/signing/wasync.rb
+            dist/signing/watsagent.rb
           if-no-files-found: error
           retention-days: 7
 

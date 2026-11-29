@@ -313,12 +313,12 @@ func checkJSON(before, out []byte, want []byte) error {
 		return err
 	}
 	if err := json.Unmarshal(out, &a); err != nil {
-		return errors.New("wasync could not edit it exactly")
+		return errors.New("Watsagent could not edit it exactly")
 	}
 	splitEntry(b, "mcpServers")
 	got := splitEntry(a, "mcpServers")
 	if !reflect.DeepEqual(b, a) {
-		return errors.New("wasync could not edit it exactly")
+		return errors.New("Watsagent could not edit it exactly")
 	}
 	var w any
 	if want != nil {
@@ -327,7 +327,7 @@ func checkJSON(before, out []byte, want []byte) error {
 		}
 	}
 	if !reflect.DeepEqual(w, got) {
-		return errors.New("wasync could not edit it exactly")
+		return errors.New("Watsagent could not edit it exactly")
 	}
 	return nil
 }

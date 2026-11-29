@@ -845,7 +845,7 @@ func (m Model) View() tea.View {
 			content = fmt.Sprintf("Link your device\nQR needs %d columns × %d rows.\nReduce terminal font size or enlarge the window.\nq cancels pairing.", qrW, qrH+2)
 		}
 	} else if w < 40 || h < 12 {
-		content = "wasync\nResize terminal to at least 40 columns × 12 rows.\nq quit"
+		content = "Watsagent\nResize terminal to at least 40 columns × 12 rows.\nq quit"
 	} else {
 		enabled, total := 0, int64(0)
 		for _, g := range m.snapshot.Groups {
@@ -858,9 +858,9 @@ func (m Model) View() tea.View {
 		if state == "" {
 			state = "connecting"
 		}
-		header := accent.Render("  wasync") + dim.Render("  /  personal chat archive")
+		header := accent.Render("  Watsagent") + dim.Render("  /  personal chat archive")
 		if w >= 100 {
-			header += dim.Render("  /  this screen is being retired: use `wasync web`")
+			header += dim.Render("  /  this screen is being retired: use `watsagent web`")
 		}
 		status := fmt.Sprintf("  %s   ·   %d enabled   ·   %d archived   ·   +%d writes this session", state, enabled, total, m.snapshot.Status.Stored)
 		if note := historyArrivingNote(m.snapshot.Groups); note != "" {
@@ -902,7 +902,7 @@ func (m Model) View() tea.View {
 			prompt = "y approve this exact action · n / Esc reject"
 		}
 		if m.confirm == "clear-message" {
-			prompt = "Delete this message content and download from wasync only? y confirm · n cancel"
+			prompt = "Delete this message content and download from Watsagent only? y confirm · n cancel"
 		}
 		if m.confirm == "purge" {
 			prompt = "Disable capture and delete this chat's local archive and downloads? y confirm · n cancel"
@@ -936,7 +936,7 @@ func (m Model) View() tea.View {
 	v := tea.NewView(strings.Join(lines, "\n"))
 	v.AltScreen = true
 	v.MouseMode = tea.MouseModeCellMotion
-	v.WindowTitle = "wasync — local chat archive"
+	v.WindowTitle = "Watsagent - local chat archive"
 	return v
 }
 func (m Model) groupsView(width, height int) string {
@@ -1177,7 +1177,7 @@ func (m Model) confirmDescription() string {
 	if kind == "purge" || kind == "delete-whatsapp-chat" {
 		chat = m.confirmID
 	}
-	scope := "Local wasync archive only. WhatsApp will not change."
+	scope := "Local Watsagent archive only. WhatsApp will not change."
 	switch kind {
 	case "revoke-message":
 		scope = "WHATSAPP: delete your message for everyone, subject to WhatsApp permissions/time limits. Local content will also be cleared after acknowledgement."

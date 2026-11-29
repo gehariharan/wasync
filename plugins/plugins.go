@@ -16,7 +16,7 @@ var WhatsApp embed.FS
 const Marketplace = `{
   "name": "wasync",
   "interface": {
-    "displayName": "wasync"
+    "displayName": "Watsagent"
   },
   "plugins": [
     {

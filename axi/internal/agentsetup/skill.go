@@ -40,8 +40,8 @@ func PlanSkill(agent Agent, root string, content []byte, remove bool) (Change, e
 	}
 	c.target = f.Target
 	if f.Exists && SkillFrontmatterName(f.Data) != SkillName {
-		return c, &contract.Error{Code: CodeConfigInvalid, Message: path + " exists but is not the wasync-axi skill (its frontmatter has no `name: " + SkillName + "`)",
-			Help: "move the file away, then rerun; wasync-axi only replaces or removes its own skill"}
+		return c, &contract.Error{Code: CodeConfigInvalid, Message: path + " exists but is not the " + SkillName + " skill (its frontmatter has no `name: " + SkillName + "`)",
+			Help: "move the file away, then rerun; " + BinaryName + " only replaces or removes its own skill"}
 	}
 	switch {
 	case remove && f.Exists:
@@ -58,7 +58,7 @@ func PlanSkill(agent Agent, root string, content []byte, remove bool) (Change, e
 // SkillStatus is what InspectSkill found.
 type SkillStatus struct {
 	Path      string
-	Installed bool // the wasync-axi skill is there
+	Installed bool // the watsagent-axi skill is there
 	Current   bool // and matches this build's skill
 	Err       error
 }
@@ -75,21 +75,25 @@ func InspectSkill(agent Agent, root string, content []byte) SkillStatus {
 		return s
 	}
 	if SkillFrontmatterName(f.Data) != SkillName {
-		s.Err = &contract.Error{Code: CodeConfigInvalid, Message: s.Path + " is not the wasync-axi skill"}
+		s.Err = &contract.Error{Code: CodeConfigInvalid, Message: s.Path + " is not the " + SkillName + " skill"}
 		return s
 	}
 	s.Installed, s.Current = true, bytes.Equal(f.Data, content)
 	return s
 }
 
-// PlanLegacySkill plans removing agent's skill from before the rename
-// (skills/whatsapp-axi), when that file is a plain file named LegacyName in
-// its frontmatter. Anything else there is left alone.
-func PlanLegacySkill(agent Agent, root string) Change {
-	path := filepath.Join(agent.configDir(root), "skills", LegacyName, "SKILL.md")
-	f, err := readFile(path)
-	ours := err == nil && f.Exists && f.Target == path && SkillFrontmatterName(f.Data) == LegacyName
-	return legacyRemoval(agent, ItemSkill, path, ours)
+// PlanLegacySkills plans removing agent's skills from before the renames
+// (skills/<old name>), each when that file is a plain file with the old name
+// in its frontmatter. Anything else there is left alone.
+func PlanLegacySkills(agent Agent, root string) []Change {
+	var out []Change
+	for _, name := range LegacyNames {
+		path := filepath.Join(agent.configDir(root), "skills", name, "SKILL.md")
+		f, err := readFile(path)
+		ours := err == nil && f.Exists && f.Target == path && SkillFrontmatterName(f.Data) == name
+		out = append(out, legacyRemoval(agent, ItemSkill, path, ours))
+	}
+	return out
 }
 
 func legacyRemoval(agent Agent, item, path string, ours bool) Change {

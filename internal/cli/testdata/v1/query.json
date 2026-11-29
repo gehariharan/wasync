@@ -268,7 +268,7 @@
     ],
     "exit_error": true,
     "stdout": {
-      "error": "messages requires --chat CHAT_ID (or --group); list IDs with wasync query chats",
+      "error": "messages requires --chat CHAT_ID (or --group); list IDs with watsagent query chats",
       "error_code": "invalid_argument",
       "request_id": "<request_id>"
     }
@@ -282,7 +282,7 @@
     ],
     "exit_error": true,
     "stdout": {
-      "error": "group is not in the current account's archive; list IDs with wasync query groups",
+      "error": "group is not in the current account's archive; list IDs with watsagent query groups",
       "error_code": "not_found",
       "request_id": "<request_id>"
     }
@@ -310,7 +310,7 @@
     ],
     "exit_error": true,
     "stdout": {
-      "error": "unknown query command \"unknown\"; use wasync query --help",
+      "error": "unknown query command \"unknown\"; use watsagent query --help",
       "error_code": "invalid_argument",
       "request_id": "<request_id>"
     }

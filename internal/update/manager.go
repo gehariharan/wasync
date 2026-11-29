@@ -226,9 +226,9 @@ func (m *Manager) Check(ctx context.Context) Status {
 		case !m.cfg.Channel.OneClick:
 			m.note = m.cfg.Channel.Note
 		case m.asset == nil:
-			m.note = "wasync " + rel.Version() + " has no download for this computer yet. See " + rel.PageURL + "."
+			m.note = "Watsagent " + rel.Version() + " has no download for this computer yet. See " + rel.PageURL + "."
 		case !m.installable():
-			m.note = "This wasync cannot restart itself, so it cannot install the update. Download it from " + rel.PageURL + "."
+			m.note = "This Watsagent cannot restart itself, so it cannot install the update. Download it from " + rel.PageURL + "."
 		}
 	}
 	s := m.statusLocked()

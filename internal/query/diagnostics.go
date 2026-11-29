@@ -66,9 +66,9 @@ func CaptureErrorSummary(state, detail string) *string {
 	case state == StateCaptureStopped:
 		s = "archive operation failed; capture stopped"
 	case state == StateAttentionRequired:
-		s = "WhatsApp rejected the session; check the phone. If it unlinked this device, run wasync login to link again"
+		s = "WhatsApp rejected the session; check the phone. If it unlinked this device, run watsagent login to link again"
 	case detail != "":
-		s = "capture reported a problem; see the wasync terminal"
+		s = "capture reported a problem; see the Watsagent terminal"
 	default:
 		return nil
 	}
@@ -191,10 +191,10 @@ func Diagnose(ctx context.Context, in DiagnosticsInput) Diagnostics {
 	add := func(name, status, detail, fix string) {
 		d.Checks = append(d.Checks, DiagnosticCheck{Name: name, Status: status, Detail: detail, Fix: fix})
 	}
-	add("version", "pass", "wasync "+buildinfo.Version+" ("+buildinfo.Distribution+", "+runtime.GOOS+"/"+runtime.GOARCH+")", "")
+	add("version", "pass", "Watsagent "+buildinfo.Version+" ("+buildinfo.Distribution+", "+runtime.GOOS+"/"+runtime.GOARCH+")", "")
 	switch {
 	case dirMissing:
-		add("data_dir", "fail", "data directory does not exist", "wasync login")
+		add("data_dir", "fail", "data directory does not exist", "watsagent login")
 	case dirErr != nil:
 		add("data_dir", "fail", "data directory is not private to the current user", privateDirFix())
 	default:
@@ -202,28 +202,28 @@ func Diagnose(ctx context.Context, in DiagnosticsInput) Diagnostics {
 	}
 	switch {
 	case !probe.Exists:
-		add("archive", "fail", "no archive yet", "wasync login")
+		add("archive", "fail", "no archive yet", "watsagent login")
 	case archiveErr != nil:
-		add("archive", "fail", "archive cannot be read", "wasync serve")
+		add("archive", "fail", "archive cannot be read", "watsagent serve")
 	case probe.SchemaVersion > storage.SchemaVersion && !probe.Readable:
-		add("archive", "fail", "archive schema is newer than this wasync supports", UpgradeFix())
+		add("archive", "fail", upgradeDetail("archive schema is newer than this Watsagent supports"), UpgradeFix())
 	case probe.SchemaVersion < storage.SchemaVersion:
-		add("archive", "warn", "archive schema is older and will be migrated when the owner starts", "wasync serve")
+		add("archive", "warn", "archive schema is older and will be migrated when the owner starts", "watsagent serve")
 	default:
 		add("archive", "pass", "archive schema supported", "")
 	}
 	switch {
 	case in.Paired == nil:
-		add("pairing", "warn", "pairing state unknown", "wasync login")
+		add("pairing", "warn", "pairing state unknown", "watsagent login")
 	case *in.Paired:
 		add("pairing", "pass", "a WhatsApp session is paired", "")
 	default:
-		add("pairing", "fail", "no paired WhatsApp session", "wasync login")
+		add("pairing", "fail", "no paired WhatsApp session", "watsagent login")
 	}
 	if in.OwnerRunning {
-		add("owner", "pass", "a wasync process owns the data directory", "")
+		add("owner", "pass", "a Watsagent process owns the data directory", "")
 	} else {
-		add("owner", "warn", "no wasync process is running; reads fall back to wasync query", "wasync serve")
+		add("owner", "warn", "no Watsagent process is running; reads fall back to watsagent query", "watsagent serve")
 	}
 	status, detail, fix := healthCheck(in.Health)
 	add("health", status, detail, fix)
@@ -238,7 +238,7 @@ func Diagnose(ctx context.Context, in DiagnosticsInput) Diagnostics {
 	if d.JournalAvailable {
 		add("journal", "pass", "change journal available", "")
 	} else {
-		add("journal", "warn", "this wasync has no change journal; observe is unavailable", UpgradeFix())
+		add("journal", "warn", upgradeDetail("this Watsagent has no change journal; observe is unavailable"), UpgradeFix())
 	}
 	return d
 }
@@ -268,21 +268,21 @@ func healthCheck(state string) (status, detail, fix string) {
 	case StateDegraded:
 		return "warn", "keepalive failing; connection is not confirmed", ""
 	case StatePairing:
-		return "warn", "pairing in progress", "wasync login"
+		return "warn", "pairing in progress", "watsagent login"
 	case StateAttentionRequired, StateUnlinked:
-		return "fail", "WhatsApp session needs attention", "wasync login"
+		return "fail", "WhatsApp session needs attention", "watsagent login"
 	case StateCaptureStopped:
-		return "fail", "capture stopped after an archive failure; restart wasync", "wasync serve"
+		return "fail", "capture stopped after an archive failure; restart Watsagent", "watsagent serve"
 	case StateUnknown:
 		return "warn", "owner running; live state is only available from GET /api/v1/health/deep", ""
 	}
-	return "warn", "not connected to WhatsApp", "wasync serve"
+	return "warn", "not connected to WhatsApp", "watsagent serve"
 }
 
 var neededScopes = []string{agentauth.ScopeReadChats, agentauth.ScopeReadMessages, agentauth.ScopeObserve}
 
 func agentCheck(in DiagnosticsInput) (status, detail, fix string) {
-	grant := "wasync agents grant NAME --scope " + strings.Join(neededScopes, ",")
+	grant := "watsagent agents grant NAME --scope " + strings.Join(neededScopes, ",")
 	if in.Agent == nil {
 		clients, err := agentauth.List(in.DataDir)
 		if err != nil {
@@ -311,23 +311,32 @@ func agentCheck(in DiagnosticsInput) (status, detail, fix string) {
 func UpgradeFix() string {
 	switch {
 	case runtime.GOOS == "darwin":
-		return "brew tap --custom-remote gehariharan/tap https://github.com/gehariharan/wasync.git && brew upgrade --cask gehariharan/tap/wasync"
+		return "brew tap --custom-remote gehariharan/tap https://github.com/gehariharan/wasync.git && (brew upgrade --cask gehariharan/tap/watsagent; brew upgrade --cask gehariharan/tap/wasync)"
 	case buildinfo.Distribution == "msix":
-		return "update wasync from the Microsoft Store"
+		return "update Watsagent from the Microsoft Store"
 	}
-	return "install the latest wasync release"
+	return "install the latest Watsagent release"
+}
+
+// upgradeDetail adds to detail that a "not installed" line from the
+// Homebrew upgrade fix is harmless.
+func upgradeDetail(detail string) string {
+	if strings.Contains(UpgradeFix(), "brew upgrade") {
+		return detail + "; when running the fix, a line that says a package is not installed is fine"
+	}
+	return detail
 }
 
 func privateDirFix() string {
 	if runtime.GOOS == "windows" {
-		return "restrict the wasync data directory to your user account"
+		return "restrict the Watsagent data directory to your user account"
 	}
 	return "chmod 700 DATA_DIR"
 }
 
 func privateFileFix(name string) string {
 	if runtime.GOOS == "windows" {
-		return "restrict " + name + " in the wasync data directory to your user account"
+		return "restrict " + name + " in the Watsagent data directory to your user account"
 	}
 	return "chmod 600 DATA_DIR/" + name
 }

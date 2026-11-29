@@ -70,11 +70,11 @@ func TestASignedOutPageSignsInAgainAfterTheSystemConfirmation(t *testing.T) {
 	f := setupAccessWith(t, humancheck.NewGate(stub))
 	c := newPageClient(t, f)
 	code, page, _ := c.get("/ui/agents")
-	if code != 401 || !strings.Contains(page, `action="/ui/signin"`) || !strings.Contains(page, `name="next" value="/ui/agents"`) || !strings.Contains(page, "wasync web") || strings.Contains(page, "wasync approvals</code>") {
+	if code != 401 || !strings.Contains(page, `action="/ui/signin"`) || !strings.Contains(page, `name="next" value="/ui/agents"`) || !strings.Contains(page, "watsagent web") || strings.Contains(page, "watsagent approvals</code>") {
 		t.Fatalf("signed-out page: %d\n%s", code, page)
 	}
 	code, page, _ = c.post("/ui/signin", url.Values{"next": {"/ui/agents"}})
-	if code != 401 || !strings.Contains(page, "Not confirmed") || len(stub.seen()) != 1 || !strings.Contains(stub.seen()[0], "sign in to the wasync web app") {
+	if code != 401 || !strings.Contains(page, "Not confirmed") || len(stub.seen()) != 1 || !strings.Contains(stub.seen()[0], "sign in to the Watsagent web app") {
 		t.Fatalf("a declined prompt: %d %q\n%s", code, stub.seen(), page)
 	}
 	if code, _, _ = c.get("/ui/agents"); code != 401 {
@@ -106,7 +106,7 @@ func TestASignedOutPageWithoutAConfirmationPointsToTheTerminal(t *testing.T) {
 	f := setupAccess(t)
 	c := newPageClient(t, f)
 	code, page, _ := c.get("/ui/chats")
-	if code != 401 || strings.Contains(page, `action="/ui/signin"`) || !strings.Contains(page, "wasync web") {
+	if code != 401 || strings.Contains(page, `action="/ui/signin"`) || !strings.Contains(page, "watsagent web") {
 		t.Fatalf("signed-out page without a prompt: %d\n%s", code, page)
 	}
 	if code, _, _ = c.post("/ui/signin", url.Values{"next": {"/ui/chats"}}); code != 401 {
@@ -143,7 +143,7 @@ func TestEveryPageWarnsWhileWasyncIsNotInTheBackground(t *testing.T) {
 		}
 		// The setup steps have their own Keep running step instead.
 		for _, path := range []string{"/ui/setup/link", "/ui/setup/chats", "/ui/setup/running", "/ui/setup/agent"} {
-			if _, page, _ := c.get(path); strings.Contains(page, "terminal closes") || strings.Contains(page, "wasync service restart") {
+			if _, page, _ := c.get(path); strings.Contains(page, "terminal closes") || strings.Contains(page, "watsagent service restart") {
 				t.Fatalf("%+v %s warns:\n%s", tc, path, page)
 			}
 		}

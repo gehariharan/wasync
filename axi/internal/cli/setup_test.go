@@ -17,7 +17,7 @@ import (
 // The harness runs wasync-axi as /home/user/bin/wasync-axi with
 // nothing on PATH, so the hook command uses that path.
 var (
-	harnessBin  = filepath.Join(home, "bin", "wasync-axi")
+	harnessBin  = filepath.Join(home, "bin", "watsagent-axi")
 	harnessHook = agentsetup.HookCommand(harnessBin, false, runtime.GOOS)
 )
 
@@ -73,7 +73,7 @@ func TestSetupHooksIsIdempotentAndPreservesSettings(t *testing.T) {
 		t.Fatalf("exit %d\n%s", code, out)
 	}
 	mustContain(t, out, "setup: hooks", "dry_run: false", "hook_command: "+harnessHook,
-		"changes[1]{agent,item,path,change}:", "claude,session_hooks,", ",add", "written: 1", "wasync-axi setup hooks --remove")
+		"changes[1]{agent,item,path,change}:", "claude,session_hooks,", ",add", "written: 1", "watsagent-axi setup hooks --remove")
 	installed := readFile(t, settings)
 	if !strings.Contains(installed, `"command": "echo hello"`) || !strings.Contains(installed, `"command": "notify"`) || !strings.Contains(installed, harnessHook) {
 		t.Fatalf("settings:\n%s", installed)
@@ -89,7 +89,7 @@ func TestSetupHooksIsIdempotentAndPreservesSettings(t *testing.T) {
 	}
 
 	// A reinstall elsewhere repairs the path in place.
-	moved := strings.ReplaceAll(installed, harnessHook, "/opt/old/wasync-axi --brief")
+	moved := strings.ReplaceAll(installed, harnessHook, "/opt/old/watsagent-axi --brief")
 	writeFile(t, settings, moved)
 	if r, _ := setupJSONRun(t, h, "hooks"); r.Changes[0].Change != agentsetup.ActionUpdate || r.Written != 1 {
 		t.Fatalf("%+v", r)
@@ -232,7 +232,7 @@ func TestSetupFilesArePrivate(t *testing.T) {
 		}
 	}
 	root := agentHome(h)
-	for _, p := range []string{filepath.Join(root, ".claude", "settings.json"), filepath.Join(root, ".claude", "skills", "wasync-axi", "SKILL.md")} {
+	for _, p := range []string{filepath.Join(root, ".claude", "settings.json"), filepath.Join(root, ".claude", "skills", "watsagent-axi", "SKILL.md")} {
 		info, err := os.Stat(p)
 		if err != nil || info.Mode().Perm() != 0o600 {
 			t.Errorf("%s: %v %v", p, info.Mode(), err)
@@ -247,7 +247,7 @@ func TestSetupSkillAndDoctorChecks(t *testing.T) {
 	if code != ExitOK || r.Written != 1 || r.Changes[0].Item != agentsetup.ItemSkill {
 		t.Fatalf("%d %+v", code, r)
 	}
-	path := filepath.Join(root, ".claude", "skills", "wasync-axi", "SKILL.md")
+	path := filepath.Join(root, ".claude", "skills", "watsagent-axi", "SKILL.md")
 	if readFile(t, path) != string(skills.WasyncAXI) {
 		t.Fatal("installed skill differs from the embedded one")
 	}
@@ -276,7 +276,7 @@ func TestSetupSkillAndDoctorChecks(t *testing.T) {
 		t.Fatalf("skill only: %+v", c)
 	}
 	writeFile(t, path, string(skills.WasyncAXI)+"\nlocal edit\n")
-	if c := checks()["skill"]; c.Status != statusWarn || c.Fix != "wasync-axi setup skill" {
+	if c := checks()["skill"]; c.Status != statusWarn || c.Fix != "watsagent-axi setup skill" {
 		t.Fatalf("stale skill: %+v", c)
 	}
 	if _, code := h.run(t, "setup", "skill", "--remove"); code != ExitOK {
@@ -287,15 +287,15 @@ func TestSetupSkillAndDoctorChecks(t *testing.T) {
 	}
 
 	c = checks()
-	if c["hooks"].Status != statusWarn || c["hooks"].Fix != "wasync-axi setup hooks" || !strings.Contains(c["hooks"].Detail, "not installed") {
+	if c["hooks"].Status != statusWarn || c["hooks"].Fix != "watsagent-axi setup hooks" || !strings.Contains(c["hooks"].Detail, "not installed") {
 		t.Fatalf("nothing installed: %+v", c["hooks"])
 	}
 	if c["skill"].Status != statusSkip {
 		t.Fatalf("%+v", c["skill"])
 	}
 	settings := filepath.Join(root, ".claude", "settings.json")
-	writeFile(t, settings, `{"hooks": {"SessionStart": [{"hooks": [{"type": "command", "command": "/opt/old/wasync-axi --brief"}]}]}}`)
-	if c := checks()["hooks"]; c.Status != statusWarn || c.Fix != "wasync-axi setup hooks" || !strings.Contains(c.Detail, "/opt/old/wasync-axi --brief") {
+	writeFile(t, settings, `{"hooks": {"SessionStart": [{"hooks": [{"type": "command", "command": "/opt/old/watsagent-axi --brief"}]}]}}`)
+	if c := checks()["hooks"]; c.Status != statusWarn || c.Fix != "watsagent-axi setup hooks" || !strings.Contains(c.Detail, "/opt/old/watsagent-axi --brief") {
 		t.Fatalf("stale hook: %+v", c)
 	}
 	writeFile(t, settings, `{"hooks": `)
@@ -313,7 +313,7 @@ func TestSetupSkillAndDoctorChecks(t *testing.T) {
 		t.Fatalf("installed: %+v", c)
 	}
 	writeFile(t, filepath.Join(root, ".codex", "config.toml"), "[features]\nhooks = false\n")
-	if c := checks()["hooks"]; c.Status != statusWarn || c.Fix != "wasync-axi setup hooks --agent codex" {
+	if c := checks()["hooks"]; c.Status != statusWarn || c.Fix != "watsagent-axi setup hooks --agent codex" {
 		t.Fatalf("codex feature off: %+v", c)
 	}
 	writeFile(t, filepath.Join(root, ".codex", "config.toml"), "[\"features\"]\n'hooks' = true\n")
@@ -332,7 +332,7 @@ func TestBriefHomeView(t *testing.T) {
 	if code != ExitOK {
 		t.Fatalf("exit %d\n%s", code, out)
 	}
-	mustContain(t, out, "wasync-axi: ", "wasync: offline (transport query; credential missing)", "chats: 4", briefMoreHint, untrustedHint)
+	mustContain(t, out, "watsagent-axi: ", "wasync: offline (transport query; credential missing)", "chats: 4", briefMoreHint, untrustedHint)
 	for _, leak := range []string{"Family", "Team A", "untrusted_name", "recent["} {
 		if strings.Contains(out, leak) {
 			t.Errorf("brief view prints %q:\n%s", leak, out)
@@ -389,17 +389,23 @@ func TestSetupCodexInvalidConfigWritesNothing(t *testing.T) {
 }
 
 func TestSetupMovesOldNameInstallToTheNewName(t *testing.T) {
+	for _, old := range []string{"wasync-axi", "whatsapp-axi"} {
+		t.Run(old, func(t *testing.T) { testSetupMovesOldNameInstall(t, old) })
+	}
+}
+
+func testSetupMovesOldNameInstall(t *testing.T, old string) {
 	h := newHarness(t)
 	root := agentHome(h)
 	settings := filepath.Join(root, ".claude", "settings.json")
-	writeFile(t, settings, `{"hooks": {"SessionStart": [{"hooks": [{"type": "command", "command": "/opt/old/whatsapp-axi --brief", "timeout": 10}]}]}}`)
-	oldSkill := filepath.Join(root, ".claude", "skills", "whatsapp-axi", "SKILL.md")
-	writeFile(t, oldSkill, "---\nname: whatsapp-axi\n---\nold\n")
+	writeFile(t, settings, `{"hooks": {"SessionStart": [{"hooks": [{"type": "command", "command": "/opt/old/`+old+` --brief", "timeout": 10}]}]}}`)
+	oldSkill := filepath.Join(root, ".claude", "skills", old, "SKILL.md")
+	writeFile(t, oldSkill, "---\nname: "+old+"\n---\nold\n")
 
 	if r, code := setupJSONRun(t, h, "hooks"); code != ExitOK || r.Changes[0].Change != agentsetup.ActionUpdate {
 		t.Fatalf("%d %+v", code, r)
 	}
-	if got := readFile(t, settings); strings.Contains(got, "whatsapp-axi") || !strings.Contains(got, harnessHook) {
+	if got := readFile(t, settings); strings.Contains(got, old) || !strings.Contains(got, harnessHook) {
 		t.Fatalf("old hook kept:\n%s", got)
 	}
 	r, code := setupJSONRun(t, h, "skill")
@@ -409,7 +415,7 @@ func TestSetupMovesOldNameInstallToTheNewName(t *testing.T) {
 	if _, err := os.Stat(oldSkill); !errors.Is(err, os.ErrNotExist) {
 		t.Fatal("old skill left behind")
 	}
-	if readFile(t, filepath.Join(root, ".claude", "skills", "wasync-axi", "SKILL.md")) != string(skills.WasyncAXI) {
+	if readFile(t, filepath.Join(root, ".claude", "skills", "watsagent-axi", "SKILL.md")) != string(skills.WasyncAXI) {
 		t.Fatal("new skill not installed")
 	}
 }

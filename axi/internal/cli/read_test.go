@@ -193,7 +193,7 @@ func TestReadWithoutCredentialDoesNotFallBack(t *testing.T) {
 	if code != ExitError {
 		t.Fatalf("exit %d\n%s", code, out)
 	}
-	mustContain(t, out, "code: credential_missing", "wasync agents grant")
+	mustContain(t, out, "code: credential_missing", "watsagent agents grant")
 	if len(srv.Requests) != 1 {
 		t.Fatalf("requests %v", srv.Requests)
 	}
@@ -243,7 +243,7 @@ func TestHomeShowsRecentChats(t *testing.T) {
 			t.Fatalf("%s: exit %d\n%s", name, code, out)
 		}
 		mustContain(t, out, "chats:\n  total: 4\n  groups: 3\n  direct: 1\n  capture_enabled: 3\n  archived_messages: 7\n  recent[4]{id,kind,messages,untrusted_name}:\n    team-a@g.us,",
-			"Run `wasync-axi messages <id>` to read a chat")
+			"Run `watsagent-axi messages <id>` to read a chat")
 		// Newest first; a chat without messages sorts last.
 		if i, j := strings.Index(out, "    family@g.us,"), strings.Index(out, "    team-b@g.us,"); i < 0 || j < i {
 			t.Errorf("%s: order\n%s", name, out)
@@ -270,13 +270,13 @@ func TestHomeReportsChatsError(t *testing.T) {
 
 func TestHintCommandLines(t *testing.T) {
 	cases := map[string]string{
-		commandLine("messages", "family@g.us", "--cursor", "c2"):  "`wasync-axi messages family@g.us --cursor c2`",
-		commandLine(searchArgs("-5% off", "--chat", "a@g.us")...): "`wasync-axi search --chat a@g.us -- '-5% off'`",
-		commandLine(searchArgs("it's", "--limit", "5")...):        "`wasync-axi search 'it'\\''s' --limit 5`",
-		commandLine("search", "--json"):                           "`wasync-axi search --json`",
-		commandLine("thread", "m1_a-b_c", "--before", "10"):       "`wasync-axi thread m1_a-b_c --before 10`",
-		commandLine(searchArgs("$(rm -rf ~)")...):                 "`wasync-axi search '$(rm -rf ~)'`",
-		commandLine(searchArgs("a\nb")...):                        "`wasync-axi search 'a\nb'`",
+		commandLine("messages", "family@g.us", "--cursor", "c2"):  "`watsagent-axi messages family@g.us --cursor c2`",
+		commandLine(searchArgs("-5% off", "--chat", "a@g.us")...): "`watsagent-axi search --chat a@g.us -- '-5% off'`",
+		commandLine(searchArgs("it's", "--limit", "5")...):        "`watsagent-axi search 'it'\\''s' --limit 5`",
+		commandLine("search", "--json"):                           "`watsagent-axi search --json`",
+		commandLine("thread", "m1_a-b_c", "--before", "10"):       "`watsagent-axi thread m1_a-b_c --before 10`",
+		commandLine(searchArgs("$(rm -rf ~)")...):                 "`watsagent-axi search '$(rm -rf ~)'`",
+		commandLine(searchArgs("a\nb")...):                        "`watsagent-axi search 'a\nb'`",
 	}
 	for got, want := range cases {
 		if got != want {

@@ -1,85 +1,85 @@
-# The wasync app
+# The Watsagent app
 
-The wasync app is wasync's own local pages in a window of the system web view
+The Watsagent app is Watsagent's own local pages in a window of the system web view
 (WKWebView on macOS, WebView2 on Windows), with an icon in the menu bar (macOS) or
 the notification area (Windows). It is built with [Wails 3](https://wails.io),
 pinned to an exact version in `go.mod`. It runs on macOS 15+ and Windows 10/11; on
-Linux, wasync stays a terminal program (`wasync setup`).
+Linux, Watsagent stays a terminal program (`watsagent setup`).
 
 ## What it does
 
 - **Opening the app** shows its window. The window opens on the setup steps until
   the First open screen has been seen, a phone is linked and the steps are finished or
   skipped (a setup left part-way opens again at the furthest step reached), and after that on Home
-  (when wasync is for your AI agents only) or the chats. Each window signs in with a fresh one-time link, as `wasync web` does.
-- **The icon's menu** has *Open wasync*, a status line ("Syncing 12 chats", "Not
-  linked to WhatsApp yet", "Connecting to WhatsApp…") and *Quit wasync*. On Windows a
+  (when Watsagent is for your AI agents only) or the chats. Each window signs in with a fresh one-time link, as `watsagent web` does.
+- **The icon's menu** has *Open Watsagent*, a status line ("Syncing 12 chats", "Not
+  linked to WhatsApp yet", "Connecting to WhatsApp…") and *Quit Watsagent*. On Windows a
   click on the icon opens the window; the menu is on the right button.
-- **Closing the window** keeps wasync running behind the icon. The window's web view
+- **Closing the window** keeps Watsagent running behind the icon. The window's web view
   is freed; on macOS the Dock icon goes away until the window opens again.
 - **Only one copy runs** for each person. Opening the app again shows the window of
   the copy that is running.
-- **Quitting** stops the wasync the app started, cleanly, and waits up to 20 seconds
+- **Quitting** stops the Watsagent the app started, cleanly, and waits up to 20 seconds
   for it.
 - **Links to other websites** and email addresses open in your default browser; the
-  window only ever shows wasync's own pages. A link to one of wasync's pages that would
+  window only ever shows Watsagent's own pages. A link to one of Watsagent's pages that would
   open a new tab opens in the window, since the browser is not signed in to them.
 
-## How it runs wasync
+## How it runs Watsagent
 
-The app does not contain the sync engine. It starts the `wasync` command that ships
-beside it (`wasync.app/Contents/MacOS/wasync`, or `wasync.exe` in the install folder)
-as `wasync setup --app`, which is the setup page's owner process with three
+The app does not contain the sync engine. It starts the `watsagent` command that ships
+beside it (`wasync.app/Contents/MacOS/watsagent`, or `watsagent.exe` in the install folder)
+as `watsagent setup --app`, which is the setup page's owner process with three
 differences:
 
 - no browser opens; the app asks for one-time links on that process's standard input
   and reads them on its standard output, which only the app holds, so the app never
   needs the approval credential and no link is ever printed;
-- what wasync says for a person goes to standard error, which the app appends to
+- what Watsagent says for a person goes to standard error, which the app appends to
   `desktop.log` in the data directory, with its own messages;
-- when the app quits or goes away, standard input closes and wasync stops.
+- when the app quits or goes away, standard input closes and Watsagent stops.
 
-A wasync that fails is started again after a pause that grows to a minute. One that
-stops cleanly (`wasync stop`, or a phone that was unlinked) stays stopped until the
+A Watsagent that fails is started again after a pause that grows to a minute. One that
+stops cleanly (`watsagent stop`, or a phone that was unlinked) stays stopped until the
 app is opened again. One that stops to install an update (**Update and restart…**)
 makes the app quit too; once the update is in place, the helper opens the new app,
-which starts its own wasync as usual. One that stops because you chose **Settings >
-Remove wasync** makes the app quit as well, and is not started again, so the removal
-can take the app away (see [Removing wasync](install.md#removing-wasync)).
+which starts its own Watsagent as usual. One that stops because you chose **Settings >
+Remove Watsagent** makes the app quit as well, and is not started again, so the removal
+can take the app away (see [Removing Watsagent](install.md#removing-watsagent)).
 
-If another wasync already holds the data directory (a `wasync serve` login item, or
-`wasync tui` in a terminal), the app shows that one's pages instead of starting its
-own, reading its links with the approval credential as `wasync web` does, and leaves
-it running when the app quits. The status line then ends in "(in another wasync)".
+If another Watsagent already holds the data directory (a `watsagent serve` login item, or
+`watsagent tui` in a terminal), the app shows that one's pages instead of starting its
+own, reading its links with the approval credential as `watsagent web` does, and leaves
+it running when the app quits. The status line then ends in "(in another Watsagent)".
 
-The app takes the same `--data-dir` and `--api-addr` options as wasync, and
+The app takes the same `--data-dir` and `--api-addr` options as Watsagent, and
 `--background` to start with no window, as it does at login.
 
 ## Start when I log in
 
 The app's own login item opens the app at login with `--background`: no window, only
-the icon. It is separate from the `wasync service install` item, which starts
-`wasync serve`.
+the icon. It is separate from the `watsagent service install` item, which starts
+`watsagent serve`.
 
-- macOS: a LaunchAgent, `~/Library/LaunchAgents/com.wasync.app.plist`, shown in
+- macOS: a LaunchAgent, `~/Library/LaunchAgents/com.watsagent.app.plist`, shown in
   System Settings, General, Login Items under the app's name. It is not kept alive, so
   quitting the app keeps it quit.
-- Windows: the value `wasync-app` under
+- Windows: the value `watsagent-app` under
   `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`. Uninstalling removes it.
 
-When the app started wasync, the **Start wasync when I log in** switch (setup's Keep
-running step, or Settings) adds this item instead of the `wasync serve` one. Turning it
-on or off asks for no confirmation: the item only starts wasync for your own account and
-gives nothing new access. It can only be changed on the computer running wasync, never
+When the app started Watsagent, the **Start Watsagent when I log in** switch (setup's Keep
+running step, or Settings) adds this item instead of the `watsagent serve` one. Turning it
+on or off asks for no confirmation: the item only starts Watsagent for your own account and
+gives nothing new access. It can only be changed on the computer running Watsagent, never
 from another device on the tailnet.
 
 With both items, whichever starts first holds the data directory and the other cannot
-run. So when the app starts and finds a `wasync service install` item that starts
-wasync for the same data directory as the app, it moves you to its own item: it adds
+run. So when the app starts and finds a `watsagent service install` item that starts
+Watsagent for the same data directory as the app, it moves you to its own item: it adds
 the app's item if it is not there yet, then removes the old one. You already chose to
 start at login, so it asks nothing, and `desktop.log` says what it did. On macOS,
-removing the old item also stops the `wasync serve` it started; on Windows the app asks
-that `wasync serve` to stop cleanly, as `wasync stop` does, so the app can start its own.
+removing the old item also stops the `watsagent serve` it started; on Windows the app asks
+that `watsagent serve` to stop cleanly, as `watsagent stop` does, so the app can start its own.
 An old item for a different data directory is left alone.
 
 ## Settings the setup screens use
@@ -103,16 +103,16 @@ page.
 
 ## Packages
 
-- **macOS:** `wasync_VERSION_darwin_ARCH.dmg`, a disk image whose window asks you to
-  drag `wasync.app` onto Applications (the full steps are in
-  [Installing wasync](install.md#macos-app)). The app carries `wasync-desktop` (the app),
-  `wasync` and `wasync-axi`; the agent command is always there and does nothing until
-  an agent is connected. The app's bundle identifier is the one the `wasync` command
-  is signed with (`com.gehariharan.wasynctuicli`), so the app, its `wasync`, a `wasync`
+- **macOS:** `wasync_VERSION_darwin_ARCH.dmg`, a disk image named Watsagent whose window
+  asks you to drag the app (`wasync.app`) onto Applications (the full steps are in
+  [Installing Watsagent](install.md#macos-app)). The app carries `wasync-desktop` (the app),
+  `watsagent` and `watsagent-axi`; the agent command is always there and does nothing until
+  an agent is connected. The app's bundle identifier is the one the `watsagent` command
+  is signed with (`com.gehariharan.wasynctuicli`), so the app, its `watsagent`, a `watsagent`
   installed elsewhere from the same release and every later release share one approval
   credential in the Keychain, which gives it to them without asking.
-- **Windows:** Setup installs `wasync-desktop.exe` and `wasync-axi.exe` beside
-  `wasync.exe`; the Start menu entry and the finish page's "Open wasync now" open the
+- **Windows:** Setup installs `wasync-desktop.exe` and `watsagent-axi.exe` beside
+  `watsagent.exe`; the Start menu entry and the finish page's "Open Watsagent now" open the
   app.
 
 The pictures (app icons, menu-bar glyph, Setup's side pictures and the disk image

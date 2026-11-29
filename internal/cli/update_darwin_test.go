@@ -172,10 +172,10 @@ func TestOneClickUpdateEndToEnd(t *testing.T) {
 	select {
 	case err := <-ownerDone:
 		if err != nil {
-			t.Fatalf("wasync did not stop cleanly for the update: %v", err)
+			t.Fatalf("Watsagent did not stop cleanly for the update: %v", err)
 		}
 	case <-time.After(60 * time.Second):
-		t.Fatal("wasync did not stop for the update")
+		t.Fatal("Watsagent did not stop for the update")
 	}
 	select {
 	case err := <-helperDone:
@@ -209,7 +209,7 @@ func waitForAPI(t *testing.T, addr string, done <-chan error) {
 	for time.Now().Before(deadline) {
 		select {
 		case err := <-done:
-			t.Fatalf("wasync exited: %v", err)
+			t.Fatalf("Watsagent exited: %v", err)
 		default:
 		}
 		if res, err := http.Get("http://" + addr + "/health"); err == nil {

@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/gehariharan/wasync/axi/internal/brand"
 	"github.com/gehariharan/wasync/axi/internal/buildinfo"
 	"github.com/gehariharan/wasync/axi/internal/config"
 	"github.com/gehariharan/wasync/axi/internal/contract"
@@ -49,12 +50,12 @@ var areaOrder = []string{areaInstallation, areaService, areaPairing, areaPermiss
 
 // Check sources.
 const (
-	sourceAXI    = "wasync-axi"
+	sourceAXI    = "watsagent-axi"
 	sourceWasync = "wasync"
 )
 
 // wasyncCheckArea places wasync's own checks (GET /api/v1/diagnostics,
-// `wasync query doctor`) in doctor's areas. Unknown names go to areaOther.
+// `watsagent query doctor`) in doctor's areas. Unknown names go to areaOther.
 var wasyncCheckArea = map[string]string{
 	"version":         areaInstallation,
 	"data_dir":        areaInstallation,
@@ -85,14 +86,14 @@ var scopeUses = []struct{ scope, use string }{
 }
 
 // defaultAgentName is suggested when no agent is known yet.
-const defaultAgentName = "wasync-axi"
+const defaultAgentName = "watsagent-axi"
 
 var (
 	upgradeWasyncFix = installhint.UpgradeCore()
 	installWasyncFix = installhint.InstallCore()
 )
 
-const upgradeAXIFix = "go install github.com/gehariharan/wasync/axi/cmd/wasync-axi@latest"
+const upgradeAXIFix = "go install github.com/gehariharan/wasync/axi/cmd/watsagent-axi@latest"
 
 type doctorCheck struct {
 	Area   string `json:"area"`
@@ -210,7 +211,7 @@ func (a *App) runDoctor(ctx context.Context, inv invocation) error {
 
 // gatherFacts asks wasync for its diagnostics: through the API when it was
 // selected and a credential is configured, otherwise (or when the API call
-// fails) through offline `wasync query doctor`.
+// fails) through offline `watsagent query doctor`.
 func (a *App) gatherFacts(ctx context.Context, d detection) facts {
 	f := facts{transport: "none"}
 	if d.sel.Transport == nil {
@@ -218,12 +219,12 @@ func (a *App) gatherFacts(ctx context.Context, d detection) facts {
 		return f
 	}
 	if d.sel.Version != nil && !d.sel.Version.HasFeature(contract.FeatureDiagnostics) {
-		f.err = &contract.Error{Code: contract.CodeWasyncTooOld, Message: "wasync " + orUnknownVersion(d.sel.Version.WasyncVersion) + " does not report diagnostics", Help: "upgrade wasync: " + a.Compat.UpgradeHelp}
+		f.err = &contract.Error{Code: contract.CodeWasyncTooOld, Message: "Watsagent " + orUnknownVersion(d.sel.Version.WasyncVersion) + " does not report diagnostics", Help: installhint.UpgradeHelp(a.Compat.UpgradeHelp)}
 		return f
 	}
 	if d.sel.Name() == transport.NameAPI {
 		if d.cred == nil {
-			f.apiErr = &contract.Error{Code: contract.CodeCredentialAbsent, Message: "no wasync-axi agent credential is configured", Help: config.GrantHelp, Transport: transport.NameAPI}
+			f.apiErr = &contract.Error{Code: contract.CodeCredentialAbsent, Message: "no watsagent-axi agent credential is configured", Help: config.GrantHelp, Transport: transport.NameAPI}
 		} else {
 			var diag diagnostics
 			err := d.sel.Transport.Get(ctx, "/diagnostics", nil, &diag)
@@ -272,16 +273,16 @@ func (a *App) doctorReport(d detection, f facts) doctorReport {
 	}
 	switch f.transport {
 	case transport.NameAPI:
-		r.TransportNote = "wasync facts from GET /api/v1/diagnostics"
+		r.TransportNote = "Watsagent facts from GET /api/v1/diagnostics"
 	case transport.NameQuery:
-		r.TransportNote = "wasync facts from offline `wasync query doctor`; offline reads are not scoped by an agent grant"
+		r.TransportNote = "Watsagent facts from offline `watsagent query doctor`; offline reads are not scoped by an agent grant"
 	default:
-		r.TransportNote = "no wasync facts: neither the API nor `wasync query doctor` answered"
+		r.TransportNote = "no Watsagent facts: neither the API nor `watsagent query doctor` answered"
 	}
 	r.Checks = append(r.Checks, a.installationChecks(d)...)
 	r.Checks = append(r.Checks, a.serviceChecks(d, f)...)
 	if f.diag == nil {
-		r.Checks = append(r.Checks, doctorCheck{Area: areaPairing, Name: "pairing", Status: statusSkip, Source: sourceAXI, Detail: "pairing state unknown: no wasync facts"})
+		r.Checks = append(r.Checks, doctorCheck{Area: areaPairing, Name: "pairing", Status: statusSkip, Source: sourceAXI, Detail: "pairing state unknown: no Watsagent facts"})
 	}
 	r.Checks = append(r.Checks, a.permissionChecks(d, f)...)
 	r.Checks = append(r.Checks, a.compatibilityChecks(d)...)
@@ -326,7 +327,13 @@ func (a *App) doctorReport(d detection, f facts) doctorReport {
 	r.Summary = summarize(r.Checks)
 	r.Help = []string{}
 	if r.Summary.Result != statusPass {
-		r.Help = append(r.Help, "Run each fix for fail checks first, then warn checks, and rerun `wasync-axi doctor`")
+		r.Help = append(r.Help, "Run each fix for fail checks first, then warn checks, and rerun `watsagent-axi doctor`")
+	}
+	for _, c := range r.Checks {
+		if strings.Contains(c.Fix, "brew upgrade") {
+			r.Help = append(r.Help, "When an upgrade fix runs, "+installhint.NotInstalledNote)
+			break
+		}
 	}
 	if f.transport == transport.NameQuery {
 		r.Help = append(r.Help, startWasyncHint)
@@ -361,7 +368,7 @@ func summarize(checks []doctorCheck) doctorSummary {
 
 func (a *App) installationChecks(d detection) []doctorCheck {
 	out := []doctorCheck{{Area: areaInstallation, Name: "wasync_axi", Status: statusPass, Source: sourceAXI,
-		Detail: "wasync-axi " + buildinfo.Version + " at " + a.binPath() + " (" + runtime.GOOS + "/" + runtime.GOARCH + ")"}}
+		Detail: "watsagent-axi " + buildinfo.Version + " at " + a.binPath() + " (" + runtime.GOOS + "/" + runtime.GOARCH + ")"}}
 	c := doctorCheck{Area: areaInstallation, Name: "wasync_bin", Source: sourceAXI}
 	switch {
 	case d.bin != "":
@@ -369,7 +376,7 @@ func (a *App) installationChecks(d detection) []doctorCheck {
 		if d.settings.Bin != "" {
 			from = config.EnvBin
 		}
-		c.Status, c.Detail = statusPass, "wasync found at "+a.collapseHome(d.bin)+" (from "+from+")"
+		c.Status, c.Detail = statusPass, "Watsagent found at "+a.collapseHome(d.bin)+" (from "+from+")"
 	default:
 		c.Status = statusFail
 		if d.sel.Name() == transport.NameAPI {
@@ -389,17 +396,17 @@ func (a *App) serviceChecks(d detection, f facts) []doctorCheck {
 	api := doctorCheck{Area: areaService, Name: "api", Source: sourceAXI}
 	switch {
 	case d.sel.Name() == transport.NameAPI:
-		api.Status, api.Detail = statusPass, "wasync API answered at "+d.settings.APIAddr
+		api.Status, api.Detail = statusPass, "Watsagent API answered at "+d.settings.APIAddr
 	case d.sel.APIErr == nil:
-		api.Status, api.Detail = statusSkip, "wasync API not probed"
+		api.Status, api.Detail = statusSkip, "Watsagent API not probed"
 	default:
-		api.Detail = "wasync API at " + d.settings.APIAddr + ": " + errMessage(d.sel.APIErr)
+		api.Detail = "Watsagent API at " + d.settings.APIAddr + ": " + errMessage(d.sel.APIErr)
 		switch errCode(d.sel.APIErr) {
 		case contract.CodeOwnerOffline:
-			api.Status, api.Fix = statusWarn, "wasync serve"
-			api.Detail = "wasync API not reachable at " + d.settings.APIAddr + " (no owner running)"
+			api.Status, api.Fix = statusWarn, "watsagent serve"
+			api.Detail = "Watsagent API not reachable at " + d.settings.APIAddr + " (no owner running)"
 			if d.sel.Name() == transport.NameQuery {
-				api.Detail += "; using offline wasync query"
+				api.Detail += "; using offline watsagent query"
 			}
 		case contract.CodeWasyncTooOld:
 			api.Status, api.Fix = statusFail, upgradeWasyncFix
@@ -414,15 +421,15 @@ func (a *App) serviceChecks(d detection, f facts) []doctorCheck {
 	diag := doctorCheck{Area: areaService, Name: "diagnostics", Source: sourceAXI}
 	switch f.transport {
 	case transport.NameAPI:
-		diag.Status, diag.Detail = statusPass, "wasync facts from GET /api/v1/diagnostics (transport api)"
+		diag.Status, diag.Detail = statusPass, "Watsagent facts from GET /api/v1/diagnostics (transport api)"
 	case transport.NameQuery:
-		diag.Status, diag.Detail = statusPass, "wasync facts from offline `wasync query doctor` (transport query); offline reads are not scoped by an agent grant"
+		diag.Status, diag.Detail = statusPass, "Watsagent facts from offline `watsagent query doctor` (transport query); offline reads are not scoped by an agent grant"
 		if f.apiErr != nil {
 			diag.Detail += "; API diagnostics not used: " + errMessage(f.apiErr)
 		}
 	default:
 		diag.Status = statusFail
-		diag.Detail = "no wasync facts: " + errMessage(f.err)
+		diag.Detail = "no Watsagent facts: " + errMessage(f.err)
 		switch {
 		case d.sel.Transport == nil && d.binErr != nil && d.sel.Incompatible == nil && errCode(d.sel.APIErr) == contract.CodeOwnerOffline:
 			diag.Fix = installWasyncFix
@@ -447,7 +454,7 @@ func (a *App) permissionChecks(d detection, f facts) []doctorCheck {
 	if agent != nil && shellSafe(agent.Name) {
 		name = agent.Name
 	}
-	grant := "wasync agents grant " + name + " --scope " + scopeReadChats + "," + scopeReadMessages
+	grant := brand.Command + " agents grant " + name + " --scope " + scopeReadChats + "," + scopeReadMessages
 
 	cred := doctorCheck{Area: areaPermissions, Name: "credential", Source: sourceAXI}
 	switch {
@@ -460,13 +467,13 @@ func (a *App) permissionChecks(d detection, f facts) []doctorCheck {
 		cred.Fix = grant
 	case agent != nil:
 		cred.Status = statusPass
-		cred.Detail = "accepted by wasync as agent " + agent.Name + " (from " + credSource(d.cred) + ")"
+		cred.Detail = "accepted by Watsagent as agent " + agent.Name + " (from " + credSource(d.cred) + ")"
 		if agent.ExpiresAt != nil {
 			cred.Detail += "; expires " + agent.ExpiresAt.UTC().Format(time.RFC3339)
 		}
 	case errCode(f.apiErr) == contract.CodeUnauthorized:
 		cred.Status, cred.Fix = statusFail, grant
-		cred.Detail = "wasync rejected the credential from " + credSource(d.cred) + " (revoked, expired or not an agent credential)"
+		cred.Detail = "Watsagent rejected the credential from " + credSource(d.cred) + " (revoked, expired or not an agent credential)"
 	default:
 		cred.Status = statusPass
 		cred.Detail = "present (from " + credSource(d.cred) + "); not verified because the API is not in use"
@@ -501,7 +508,7 @@ func (a *App) permissionChecks(d detection, f facts) []doctorCheck {
 			}
 		}
 		if agent.SyncedChats {
-			scopes.Detail += "; uses every chat synced in wasync (" + strconv.Itoa(len(agent.Chats)) + " now)"
+			scopes.Detail += "; uses every chat synced in Watsagent (" + strconv.Itoa(len(agent.Chats)) + " now)"
 		} else if len(agent.Chats) > 0 {
 			scopes.Detail += "; limited to " + strconv.Itoa(len(agent.Chats)) + " chat(s)"
 		}
@@ -519,12 +526,12 @@ func (a *App) configFilesCheck(d detection) doctorCheck {
 		c.Status, c.Detail = statusSkip, "file permission bits are not checked on Windows"
 		return c
 	case dir == "":
-		c.Status, c.Detail = statusSkip, "no wasync-axi config directory could be determined"
+		c.Status, c.Detail = statusSkip, "no watsagent-axi config directory could be determined"
 		return c
 	}
 	info, err := os.Stat(dir)
 	if errors.Is(err, fs.ErrNotExist) {
-		c.Status, c.Detail = statusPass, "no wasync-axi config directory yet ("+a.collapseHome(dir)+")"
+		c.Status, c.Detail = statusPass, "no watsagent-axi config directory yet ("+a.collapseHome(dir)+")"
 		return c
 	}
 	if err != nil || !info.IsDir() {
@@ -553,16 +560,16 @@ func (a *App) compatibilityChecks(d detection) []doctorCheck {
 	if v == nil {
 		noWasync := d.binErr != nil && errCode(d.sel.APIErr) == contract.CodeOwnerOffline
 		if noWasync {
-			api.Status, api.Detail = statusSkip, "no wasync answered"
+			api.Status, api.Detail = statusSkip, "no Watsagent answered"
 		} else {
 			cause := firstErr(d.sel.QueryErr, d.sel.APIErr, d.binErr)
-			api.Status, api.Detail = statusFail, "wasync version not detected: "+errMessage(cause)
+			api.Status, api.Detail = statusFail, "Watsagent version not detected: "+errMessage(cause)
 			api.Fix = fixFromHelp(helpOf(cause), upgradeWasyncFix)
 		}
-		feat.Status, feat.Detail = statusSkip, "wasync features unknown"
+		feat.Status, feat.Detail = statusSkip, "Watsagent features unknown"
 		return []doctorCheck{api, feat}
 	}
-	base := "wasync " + orUnknownVersion(v.WasyncVersion) + " speaks API " + v.API() + ", schema " + strconv.Itoa(v.SchemaVersion)
+	base := "Watsagent " + orUnknownVersion(v.WasyncVersion) + " speaks API " + v.API() + ", schema " + strconv.Itoa(v.SchemaVersion)
 	if err := a.Compat.CheckAPI(*v); err != nil {
 		api.Status, api.Detail = statusFail, base+"; "+errMessage(err)
 		api.Fix = upgradeWasyncFix
@@ -572,7 +579,7 @@ func (a *App) compatibilityChecks(d detection) []doctorCheck {
 		feat.Status, feat.Detail = statusSkip, "not checked: API version incompatible"
 		return []doctorCheck{api, feat}
 	}
-	api.Status, api.Detail = statusPass, base+"; wasync-axi needs API "+a.Compat.MinAPI+" to "+strconv.Itoa(contract.APIVersion)+".x"
+	api.Status, api.Detail = statusPass, base+"; watsagent-axi needs API "+a.Compat.MinAPI+" to "+strconv.Itoa(contract.APIVersion)+".x"
 	var problems []string
 	for _, cmd := range a.Compat.CommandNames() {
 		if err := a.Compat.Check(cmd, *v); err != nil {
@@ -581,7 +588,7 @@ func (a *App) compatibilityChecks(d detection) []doctorCheck {
 	}
 	if len(problems) == 0 {
 		feat.Status = statusPass
-		feat.Detail = "wasync has every feature wasync-axi uses (" + strconv.Itoa(len(a.Compat.Commands)) + " commands checked)"
+		feat.Detail = "Watsagent has every feature watsagent-axi uses (" + strconv.Itoa(len(a.Compat.Commands)) + " commands checked)"
 	} else {
 		feat.Status, feat.Fix = statusWarn, upgradeWasyncFix
 		feat.Detail = strings.Join(problems, "; ")
@@ -591,7 +598,7 @@ func (a *App) compatibilityChecks(d detection) []doctorCheck {
 
 func (a *App) writeDoctor(r doctorReport) error {
 	o := output.New(a.Out)
-	o.Field(0, "wasync-axi", r.WasyncAXIVersion)
+	o.Field(0, "watsagent-axi", r.WasyncAXIVersion)
 	o.Field(0, "transport", r.Transport)
 	o.Field(0, "transport_note", r.TransportNote)
 	if r.Wasync.Version != nil {
@@ -698,7 +705,7 @@ func helpOf(err error) string {
 }
 
 // fixFromHelp turns a contract help line into one fix command: the first
-// `backticked` command, the command after "upgrade wasync: ", or help itself
+// `backticked` command, the command an UpgradeHelp line names, or help itself
 // when it already is a command. Otherwise fallback.
 func fixFromHelp(help, fallback string) string {
 	if _, rest, ok := strings.Cut(help, "`"); ok {
@@ -706,10 +713,10 @@ func fixFromHelp(help, fallback string) string {
 			return cmd
 		}
 	}
-	if rest, ok := strings.CutPrefix(help, "upgrade wasync: "); ok {
-		return rest
+	if rest, ok := strings.CutPrefix(help, "upgrade Watsagent: "); ok {
+		return strings.TrimSuffix(rest, " ("+installhint.NotInstalledNote+")")
 	}
-	for _, p := range []string{"wasync ", "brew ", "chmod ", "unset ", "go install "} {
+	for _, p := range []string{"watsagent ", "wasync ", "brew ", "chmod ", "unset ", "go install "} {
 		if strings.HasPrefix(help, p) {
 			return help
 		}

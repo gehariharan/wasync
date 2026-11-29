@@ -89,7 +89,7 @@ func TestSetupForTheAppAnswersOnItsPipesAndStopsWhenTheAppGoes(t *testing.T) {
 		t.Fatalf("link %+v", link)
 	}
 	if strings.Contains(said.String(), "t=") || !strings.Contains(said.String(), "Local API") {
-		t.Fatalf("what wasync says for a person belongs on standard error, without the link:\n%s", said.String())
+		t.Fatalf("what Watsagent says for a person belongs on standard error, without the link:\n%s", said.String())
 	}
 	owner, ok := processlock.ReadOwner(dir)
 	if !ok || owner.StartedBy != startedByApp {
@@ -142,7 +142,7 @@ func TestSetupForTheAppAnswersOnItsPipesAndStopsWhenTheAppGoes(t *testing.T) {
 		t.Fatalf("app item %+v, serve item installed %v", item, serveItem.installed)
 	}
 	if item.starts() != 0 {
-		t.Fatal("turning on start-at-login must not start a second wasync: the app already runs one")
+		t.Fatal("turning on start-at-login must not start a second Watsagent: the app already runs one")
 	}
 
 	fromApp.Close() // the app quit
@@ -162,7 +162,7 @@ func TestSetupForTheAppAnswersOnItsPipesAndStopsWhenTheAppGoes(t *testing.T) {
 func TestSetupTakesOnlyTheAppFlag(t *testing.T) {
 	app := &App{Out: io.Discard, Err: io.Discard}
 	err := app.Run(context.Background(), []string{"--data-dir", filepath.Join(t.TempDir(), "data"), "setup", "extra"})
-	if err == nil || !strings.Contains(err.Error(), "usage: wasync setup [--app]") {
+	if err == nil || !strings.Contains(err.Error(), "usage: watsagent setup [--app]") {
 		t.Fatalf("got %v", err)
 	}
 }

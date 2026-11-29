@@ -63,7 +63,7 @@ func (a *App) runWrite(ctx context.Context, cfg config.Config, w writeCommand) (
 		return err
 	}
 	if account == nil {
-		return fmt.Errorf("pair using wasync first")
+		return fmt.Errorf("pair using Watsagent first")
 	}
 	target, err := store.MessageByRef(ctx, account.ID, account.JID, msgref.Ref{Account: account.JID, Chat: w.chat, Message: w.messageID})
 	if errors.Is(err, storage.ErrMessageNotFound) {
@@ -82,7 +82,7 @@ func (a *App) runWrite(ctx context.Context, cfg config.Config, w writeCommand) (
 	}
 	defer func() { result = errors.Join(result, client.Close()) }()
 	if !client.Paired() {
-		return fmt.Errorf("pair using wasync first")
+		return fmt.Errorf("pair using Watsagent first")
 	}
 	if live, ok := client.(interface {
 		EnableCaptureForSend(context.Context, *storage.Store) error

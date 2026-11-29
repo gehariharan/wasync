@@ -130,7 +130,7 @@ func loadRegistry(dataDir string) (*registry, error) {
 		return nil, fmt.Errorf("invalid %s: %w", RegistryFile, err)
 	}
 	if reg.Version != registryVersion {
-		return nil, fmt.Errorf("unsupported %s version %d; upgrade wasync", RegistryFile, reg.Version)
+		return nil, fmt.Errorf("unsupported %s version %d; upgrade Watsagent", RegistryFile, reg.Version)
 	}
 	for _, c := range reg.Connections {
 		if _, ok := Lookup(string(c.Agent)); !ok {

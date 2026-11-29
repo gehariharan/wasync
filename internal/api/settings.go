@@ -53,7 +53,7 @@ func (h *handler) settingsPage(w http.ResponseWriter, r *http.Request, sess uiSe
 
 // settingsView renders Settings; tweak, when set, adds to what it shows.
 func (h *handler) settingsView(w http.ResponseWriter, r *http.Request, sess uiSession, tweak func(*settingsData)) {
-	d := &settingsData{uiData: uiData{CSRF: sess.csrf, Gate: h.confirmName(r), Title: "Settings · wasync", Remote: remoteLogin(r) != ""}, DataDir: h.dataDir, Version: buildinfo.Version, Note: notWhatsApp}
+	d := &settingsData{uiData: uiData{CSRF: sess.csrf, Gate: h.confirmName(r), Title: "Settings · Watsagent", Remote: remoteLogin(r) != ""}, DataDir: h.dataDir, Version: buildinfo.Version, Note: notWhatsApp}
 	h.noticeFrom(r, &d.uiData)
 	account, err := h.store.Account(r.Context())
 	if err != nil {
@@ -179,14 +179,14 @@ var settingsTemplate = template.Must(template.New("settings").Funcs(uiFuncs).Par
 <p class="label" id="use">General</p>
 <section class="card">
 <form method="post" action="/ui/settings" class="settings-row"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="chats"><input type="hidden" name="on" value="{{not .ShowChats}}">
-<span class="grow"><strong id="chats-label">Show my chats in wasync</strong>{{if not .ShowChats}}<span class="sub block">For your AI agents only: no message text is shown.</span>{{end}}</span>
+<span class="grow"><strong id="chats-label">Show my chats in Watsagent</strong>{{if not .ShowChats}}<span class="sub block">For your AI agents only: no message text is shown.</span>{{end}}</span>
 <button class="switch" role="switch" aria-checked="{{.ShowChats}}" aria-labelledby="chats-label"></button></form>
 <form method="post" action="/ui/settings" class="settings-row" id="appearance"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="theme">
 <span class="grow"><strong id="theme-label">Appearance</strong></span>
 <span class="seg" role="group" aria-labelledby="theme-label"><button name="theme" value="system" aria-pressed="{{eq .Appearance "system"}}">System</button><button name="theme" value="light" aria-pressed="{{eq .Appearance "light"}}">Light</button><button name="theme" value="dark" aria-pressed="{{eq .Appearance "dark"}}">Dark</button></span></form>
-{{if .ServiceAvailable}}{{if .Remote}}<div class="settings-row" id="login"><span class="grow"><strong>Start wasync when I log in</strong><span class="sub block">{{if .ServiceInstalled}}On{{else}}Off{{end}}. Change it on the computer running wasync.</span></span></div>
+{{if .ServiceAvailable}}{{if .Remote}}<div class="settings-row" id="login"><span class="grow"><strong>Start Watsagent when I log in</strong><span class="sub block">{{if .ServiceInstalled}}On{{else}}Off{{end}}. Change it on the computer running Watsagent.</span></span></div>
 {{else}}<form method="post" action="/ui/setup/service" class="settings-row" id="login"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="back" value="/ui/settings">
-<span class="grow"><strong id="login-label">Start wasync when I log in</strong><span class="sub block">{{.Quietly}}</span></span>
+<span class="grow"><strong id="login-label">Start Watsagent when I log in</strong><span class="sub block">{{.Quietly}}</span></span>
 <button class="switch" role="switch" aria-checked="{{.ServiceInstalled}}" aria-labelledby="login-label" name="action" value="{{if .ServiceInstalled}}remove{{else}}install{{end}}"></button></form>{{end}}{{end}}
 </section>
 
@@ -201,14 +201,14 @@ var settingsTemplate = template.Must(template.New("settings").Funcs(uiFuncs).Par
 
 {{if .Tailnet}}<p class="label" id="devices">{{if .Remote}}Approve from this device{{else}}Approve from your other devices{{end}}</p>
 <section class="card">
-<p class="mut">wasync opens at <code>https://{{.TailnetHost}}/ui/</code> for {{.TailnetLogin}} on your tailnet. A device set up here can approve agents' requests and give agents more power: each time, it shows what you are approving and asks for its passkey (Touch ID, Face ID, Windows Hello or the device's PIN). Only the computer running wasync can add a device.</p>
+<p class="mut">Watsagent opens at <code>https://{{.TailnetHost}}/ui/</code> for {{.TailnetLogin}} on your tailnet. A device set up here can approve agents' requests and give agents more power: each time, it shows what you are approving and asks for its passkey (Touch ID, Face ID, Windows Hello or the device's PIN). Only the computer running Watsagent can add a device.</p>
 {{if .Devices}}<div class="table-wrap"><table class="table"><thead><tr><th>Device</th><th>Added</th><th>Last approved</th><th></th></tr></thead><tbody>
 {{range .Devices}}<tr><td>{{.Name}}</td><td>{{.Added}}</td><td>{{.Used}}</td><td><form method="post" action="/ui/setup/devices" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="action" value="remove"><input type="hidden" name="id" value="{{.ID}}"><button>Remove</button></form></td></tr>
 {{end}}</tbody></table></div>{{else}}<p>No device is set up yet.</p>{{end}}
 {{if .Remote}}<form method="post" action="/ui/passkey/begin"><input type="hidden" name="csrf" value="{{.CSRF}}">
-<p><label>Code from the computer running wasync <input type="text" name="code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" size="16" maxlength="20" required></label></p>
+<p><label>Code from the computer running Watsagent <input type="text" name="code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" size="16" maxlength="20" required></label></p>
 <p><label>Name this device <input type="text" name="name" maxlength="40" placeholder="My laptop"></label></p>
-<p class="btn-row"><button class="go">Set up this device…</button> <span class="mut">Get a code there: open wasync, Settings, Add a device. A device that already has a passkey for wasync (one synced from another device too) needs no setting up.</span></p></form>
+<p class="btn-row"><button class="go">Set up this device…</button> <span class="mut">Get a code there: open Watsagent, Settings, Add a device. A device that already has a passkey for Watsagent (one synced from another device too) needs no setting up.</span></p></form>
 {{else if .DeviceCode}}<p class="ok" role="status">On the other device, open <code>https://{{.TailnetHost}}/ui/settings</code> and enter this code within 10 minutes. It works once.</p>
 <p class="code-big"><strong>{{.DeviceCode}}</strong></p>
 {{else if .CanAddDevice}}<form method="post" action="/ui/setup/devices#devices"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="add"><div class="btn-row"><button class="go">Add a device…</button> <span class="mut">Asks for {{.Gate}}, then shows a one-time code to enter on the other device.</span></div></form>
@@ -219,14 +219,14 @@ var settingsTemplate = template.Must(template.New("settings").Funcs(uiFuncs).Par
 
 <p class="label" id="about">About</p>
 <section class="card">
-<div class="settings-row"><span class="grow"><strong>wasync {{.Version}}</strong> by <a href="https://gehariharan.com" target="_blank" rel="noopener">@gehariharan</a></span></div>
-<details class="settings-row about-note"><summary>Not affiliated with WhatsApp or Meta.</summary><p class="disclaimer"><strong>wasync is not WhatsApp.</strong> {{.Note}}</p></details>
+<div class="settings-row"><span class="grow"><strong>Watsagent {{.Version}}</strong> by <a href="https://gehariharan.com" target="_blank" rel="noopener">@gehariharan</a></span></div>
+<details class="settings-row about-note"><summary>Not affiliated with WhatsApp or Meta.</summary><p class="disclaimer"><strong>Watsagent is not WhatsApp.</strong> {{.Note}}</p></details>
 <form method="post" action="/ui/setup/folder" class="settings-row" id="data"><input type="hidden" name="csrf" value="{{.CSRF}}"><span class="grow">Your data is stored in <code>{{.DataDir}}</code></span>{{if not .Remote}}<button>Show folder</button>{{end}}</form>
 </section>
 
-<p class="label" id="remove">Remove wasync</p>
+<p class="label" id="remove">Remove Watsagent</p>
 <section class="card danger-zone">
-<div class="settings-row"><span class="grow">Disconnects agents and unlinks your phone; your chats stay unless you delete them.</span>{{if .Remote}}<span class="mut">Do this on the computer running wasync.</span>{{else}}<a class="btn" href="/ui/settings/remove">Remove wasync…</a>{{end}}</div>
+<div class="settings-row"><span class="grow">Disconnects agents and unlinks your phone; your chats stay unless you delete them.</span>{{if .Remote}}<span class="mut">Do this on the computer running Watsagent.</span>{{else}}<a class="btn" href="/ui/settings/remove">Remove Watsagent…</a>{{end}}</div>
 </section>
 </div>
 </main></body></html>

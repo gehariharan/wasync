@@ -16,24 +16,24 @@ import (
 // person to approve that one message: the agent asks with a send request, and
 // on approval wasync itself sends exactly that text once. Asking sends nothing.
 
-const sendRequestUsage = "wasync-axi send-request (--chat JID | --to PHONE) --text TEXT [--json]; wasync-axi send-request status REQUEST_ID [--json]"
+const sendRequestUsage = "watsagent-axi send-request (--chat JID | --to PHONE) --text TEXT [--json]; watsagent-axi send-request status REQUEST_ID [--json]"
 
 var sendRequestCommand = &command{
 	name:        "send-request",
 	usage:       sendRequestUsage,
-	description: "Ask the person to approve one text message to a chat that is not synced in wasync, or to a new number, and check the answer (running wasync, scope send). Nothing is sent until the person approves it on their own computer; wasync then sends exactly that text once. A request expires after 30 minutes",
+	description: "Ask the person to approve one text message to a chat that is not synced in Watsagent, or to a new number, and check the answer (running Watsagent, scope send). Nothing is sent until the person approves it on their own computer; Watsagent then sends exactly that text once. A request expires after 30 minutes",
 	flags: []flagSpec{
 		{name: "--chat", value: "JID", description: "the exact chat JID to send to"},
 		{name: "--to", value: "PHONE", description: "a phone number with its country code, such as +15551230000"},
-		{name: "--text", value: "TEXT", description: "the message text the person approves and wasync sends; text only, at most 4096 bytes"},
+		{name: "--text", value: "TEXT", description: "the message text the person approves and Watsagent sends; text only, at most 4096 bytes"},
 		jsonFlag,
 	},
 	maxArgs:  2,
 	argsName: "status REQUEST_ID",
 	examples: []string{
-		`wasync-axi send-request --to +15551230000 --text "Hi, it is Sam from the flat"`,
-		`wasync-axi send-request --chat 120363000000000000@g.us --text "Rent sent today"`,
-		"wasync-axi send-request status 0123456789abcdef0123456789abcdef",
+		`watsagent-axi send-request --to +15551230000 --text "Hi, it is Sam from the flat"`,
+		`watsagent-axi send-request --chat 120363000000000000@g.us --text "Rent sent today"`,
+		"watsagent-axi send-request status 0123456789abcdef0123456789abcdef",
 	},
 	run: (*App).runSendRequest,
 }
@@ -155,22 +155,22 @@ func (a *App) sendRequestResult(inv invocation, transportName string, resp contr
 	case "pending":
 		approve := d.ApproveWith
 		if approve == "" {
-			approve = "wasync actions approve " + d.RequestID
+			approve = "watsagent actions approve " + d.RequestID
 		}
 		o.Help(
-			"Nothing is sent yet. Ask the person to approve this message in wasync: the Approvals page, or `"+approve+"` in a terminal",
-			"Check the answer with `wasync-axi send-request status "+d.RequestID+"`; do not send or request this message again while it is pending",
+			"Nothing is sent yet. Ask the person to approve this message in Watsagent: the Approvals page, or `"+approve+"` in a terminal",
+			"Check the answer with `watsagent-axi send-request status "+d.RequestID+"`; do not send or request this message again while it is pending",
 			"The request expires after 30 minutes and then sends nothing")
 	case "sent":
-		o.Help("The person approved it and wasync sent it once (message_id " + d.MessageID + "). Do not send it again")
+		o.Help("The person approved it and Watsagent sent it once (message_id " + d.MessageID + "). Do not send it again")
 	case "declined":
 		o.Help("The person declined; nothing was sent. Do not ask again unless the person asks you to")
 	case "expired":
-		o.Help("Nothing was sent. Ask again with `wasync-axi send-request` only if the message is still needed")
+		o.Help("Nothing was sent. Ask again with `watsagent-axi send-request` only if the message is still needed")
 	case "failed":
-		o.Help("The person approved it but wasync could not send it, so the outcome may be unknown. Check WhatsApp before you ask again, and never resend automatically")
+		o.Help("The person approved it but Watsagent could not send it, so the outcome may be unknown. Check WhatsApp before you ask again, and never resend automatically")
 	case "already_allowed":
-		o.Help("You may already send to this chat, so no approval is needed: send it directly with `wasync-axi send --chat " + d.Chat + " --text TEXT`")
+		o.Help("You may already send to this chat, so no approval is needed: send it directly with `watsagent-axi send --chat " + d.Chat + " --text TEXT`")
 	}
 	return o.Err()
 }

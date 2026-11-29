@@ -61,7 +61,7 @@ func (h *handler) desktopRoute(w http.ResponseWriter, r *http.Request, sess uiSe
 	}
 	w.Header().Set("Cache-Control", "no-store")
 	if remoteLogin(r) != "" {
-		fail(w, http.StatusForbidden, "this setting is about the computer running wasync; change it there")
+		fail(w, http.StatusForbidden, "this setting is about the computer running Watsagent; change it there")
 		return true
 	}
 	if r.Method == http.MethodPost {
@@ -112,10 +112,10 @@ func (h *handler) desktopRoute(w http.ResponseWriter, r *http.Request, sess uiSe
 // this computer, so a device signed in through the tailnet cannot change it.
 func (h *handler) setLoginItem(r *http.Request, on bool) error {
 	if h.service == nil || h.service.Where() == "" {
-		return statusError{code: http.StatusNotImplemented, msg: "this computer has no login item for wasync", notice: "failed"}
+		return statusError{code: http.StatusNotImplemented, msg: "this computer has no login item for Watsagent", notice: "failed"}
 	}
 	if remoteLogin(r) != "" {
-		return statusError{code: http.StatusForbidden, msg: "start-at-login is about the computer running wasync; change it there", notice: "loginhere"}
+		return statusError{code: http.StatusForbidden, msg: "start-at-login is about the computer running Watsagent; change it there", notice: "loginhere"}
 	}
 	if !on {
 		if err := h.service.Uninstall(); err != nil {

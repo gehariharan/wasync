@@ -55,7 +55,7 @@ func (h *harness) run(t *testing.T, args ...string) (string, int) {
 	var out bytes.Buffer
 	a := New(&out)
 	a.Getenv = func(k string) string { return h.env[k] }
-	a.Executable = func() (string, error) { return filepath.Join(home, "bin", "wasync-axi"), nil }
+	a.Executable = func() (string, error) { return filepath.Join(home, "bin", "watsagent-axi"), nil }
 	a.HomeDir = func() (string, error) { return h.homeDir, nil }
 	a.LookPath = func(string) (string, error) { return "", os.ErrNotExist }
 	a.Stdin = h.stdin
@@ -100,10 +100,10 @@ func TestUsageErrorsExit2(t *testing.T) {
 		want []string
 	}{
 		{[]string{"version", "--bogus"}, []string{"error: unknown flag --bogus for `version`", "help: valid flags for `version`: --json (--help always allowed)"}},
-		{[]string{"--limit=5"}, []string{"error: unknown flag --limit for `wasync-axi`", "valid flags for `wasync-axi`: --brief, --fields, --json"}},
+		{[]string{"--limit=5"}, []string{"error: unknown flag --limit for `watsagent-axi`", "valid flags for `watsagent-axi`: --brief, --fields, --json"}},
 		{[]string{"help", "-x"}, []string{"unknown flag -x for `help`"}},
 		{[]string{"chat"}, []string{`error: unknown command "chat"`, "valid commands: chats, messages, search, thread, message, send, reply, react, edit, send-request, version, doctor, help"}},
-		{[]string{"messages"}, []string{"`messages` needs CHAT", "usage: wasync-axi messages CHAT"}},
+		{[]string{"messages"}, []string{"`messages` needs CHAT", "usage: watsagent-axi messages CHAT"}},
 		{[]string{"search", "--chat"}, []string{"--chat needs a value (--chat CHAT)"}},
 		{[]string{"search", "a", "b"}, []string{`unexpected argument "b" for ` + "`search`"}},
 		{[]string{"messages", "x", "--limit", "ten"}, []string{`--limit must be a whole number >= 0, got "ten"`}},
@@ -153,7 +153,7 @@ func TestHelpCatalogListsOnlyImplementedCommands(t *testing.T) {
 			t.Errorf("%s advertises unimplemented work", c.Name)
 		}
 	}
-	if !reflect.DeepEqual(names, []string{"wasync-axi", "chats", "messages", "search", "thread", "message", "send", "reply", "react", "edit", "send-request", "version", "doctor", "help", "observe", "mcp", "setup", "session-end"}) {
+	if !reflect.DeepEqual(names, []string{"watsagent-axi", "chats", "messages", "search", "thread", "message", "send", "reply", "react", "edit", "send-request", "version", "doctor", "help", "observe", "mcp", "setup", "session-end"}) {
 		t.Fatalf("catalog %v", names)
 	}
 	text, _ := h.run(t, "help")
@@ -178,13 +178,13 @@ func TestHomeWithoutWasync(t *testing.T) {
 		t.Fatalf("exit %d\n%s", code, out)
 	}
 	mustContain(t, out,
-		"bin: "+output.Quote(filepath.Join("~", "bin", "wasync-axi")),
+		"bin: "+output.Quote(filepath.Join("~", "bin", "watsagent-axi")),
 		"description: ",
 		"state: not_installed",
 		"transport: none",
 		"(owner_offline)",
 		installhint.InstallCore(),
-		"WASYNC_BIN=<path to wasync>",
+		"WASYNC_BIN=<path to watsagent>",
 	)
 	if strings.Contains(out, "error:") {
 		t.Fatalf("absent wasync rendered as an error:\n%s", out)
@@ -216,7 +216,7 @@ func TestHomeOnlineWithoutCredentialHintsGrant(t *testing.T) {
 	h := newHarness(t)
 	h.env["WASYNC_API_ADDR"] = srv.Addr()
 	out, _ := h.run(t)
-	mustContain(t, out, "credential: missing", "wasync agents grant <name> --scope read.chats,read.messages", "wasync offers to save the credential where wasync-axi reads it", "WASYNC_AXI_TOKEN")
+	mustContain(t, out, "credential: missing", "watsagent agents grant <name> --scope read.chats,read.messages", "Watsagent offers to save the credential where watsagent-axi reads it", "WASYNC_AXI_TOKEN")
 	if strings.Contains(out, "mode 600") {
 		t.Fatalf("home hint still asks for a manual credential save:\n%s", out)
 	}
@@ -231,9 +231,9 @@ func TestHomeOfflineUsesQuery(t *testing.T) {
 	if code != ExitOK {
 		t.Fatal(out)
 	}
-	mustContain(t, out, "state: offline", "transport: query", "version: 0.2.0-test", "status: ok", "not scoped", "wasync-axi never starts it",
-		`warning: "wasync is not running: nothing is captured, sent or approved`, "wasync service restart")
-	if json, _ := h.run(t, "--json"); !strings.Contains(json, `"warning":"wasync is not running`) {
+	mustContain(t, out, "state: offline", "transport: query", "version: 0.2.0-test", "status: ok", "not scoped", "watsagent-axi never starts it",
+		`warning: "Watsagent is not running: nothing is captured, sent or approved`, "watsagent service restart")
+	if json, _ := h.run(t, "--json"); !strings.Contains(json, `"warning":"Watsagent is not running`) {
 		t.Fatalf("the JSON home view does not warn:\n%s", json)
 	}
 	call := testutil.ReadFakeCalls(t, log)[0]
@@ -272,7 +272,7 @@ func TestVersionJSON(t *testing.T) {
 		t.Fatalf("%+v", got)
 	}
 	text, _ := h.run(t, "version")
-	mustContain(t, text, "wasync-axi: "+buildinfo.Version, "commit: "+buildinfo.Commit, "date: "+buildinfo.Date, `min_api: "1.0"`, "features[21]: chats,chats.match,messages", "archive_schema: \"6\"")
+	mustContain(t, text, "watsagent-axi: "+buildinfo.Version, "commit: "+buildinfo.Commit, "date: "+buildinfo.Date, `min_api: "1.0"`, "features[21]: chats,chats.match,messages", "archive_schema: \"6\"")
 }
 
 func TestIncompatibleWasync(t *testing.T) {

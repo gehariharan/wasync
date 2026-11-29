@@ -105,7 +105,7 @@ func (h *handler) setupRoute(w http.ResponseWriter, r *http.Request, sess uiSess
 	case !st.Paired:
 		to = "/ui/setup/link"
 	case settings.SettingUp() && settings.Use == "":
-		to = "/ui/setup/link" // linked: the step asks how wasync will be used
+		to = "/ui/setup/link" // linked: the step asks how Watsagent will be used
 	case settings.SettingUp():
 		to = setupSteps[min(max(settings.SetupStep, stepChats), stepAgent)-1].path
 	}
@@ -129,7 +129,7 @@ func (h *handler) linkStep(w http.ResponseWriter, r *http.Request, sess uiSessio
 		http.Error(w, "archive unavailable", http.StatusInternalServerError)
 		return
 	}
-	d := &linkData{uiData: uiData{CSRF: sess.csrf, Title: "Link your phone · wasync", Setup: h.setupFrameFor(stepLink, st.Paired)}, linkState: st}
+	d := &linkData{uiData: uiData{CSRF: sess.csrf, Title: "Link your phone · Watsagent", Setup: h.setupFrameFor(stepLink, st.Paired)}, linkState: st}
 	h.noticeFrom(r, &d.uiData)
 	if !st.Paired && h.setup != nil && (st.Pairing || st.Failure == "") {
 		d.Refresh = 3 // the code changes, and the scan moves this page on
@@ -177,7 +177,7 @@ func quietly(where string) string {
 // runningStep is step 3: start wasync when the person logs in.
 func (h *handler) runningStep(w http.ResponseWriter, r *http.Request, sess uiSession) {
 	h.reachedStep(stepRunning)
-	d := &runningData{uiData: uiData{CSRF: sess.csrf, Title: "Keep running · wasync", Setup: h.setupFrameFor(stepRunning, true)}, Remote: remoteLogin(r) != ""}
+	d := &runningData{uiData: uiData{CSRF: sess.csrf, Title: "Keep running · Watsagent", Setup: h.setupFrameFor(stepRunning, true)}, Remote: remoteLogin(r) != ""}
 	h.noticeFrom(r, &d.uiData)
 	if h.service != nil && h.service.Where() != "" {
 		d.Available, d.Where = true, h.service.Where()
@@ -349,11 +349,11 @@ var linkTemplate = template.Must(template.New("link").Funcs(uiFuncs).Parse(uiHea
 <div class="stage">
 {{template "notice" .}}
 {{if .Paired}}<p class="linked">✓ Linked.</p>
-<h1>How will you use wasync?</h1>
+<h1>How will you use Watsagent?</h1>
 <form method="post" action="/ui/setup/use"><input type="hidden" name="csrf" value="{{.CSRF}}">
 <div class="choices">
 <label class="choice"><input type="radio" name="use" value="agents"{{if eq .Use "agents"}} checked{{end}}><span><strong>For my AI agents only</strong></span><span class="mut">Your agents can use the chats you approve. You keep reading WhatsApp on your phone.</span></label>
-<label class="choice"><input type="radio" name="use" value="chats"{{if eq .Use "chats"}} checked{{end}}><span><strong>Also read my chats here</strong></span><span class="mut">Your synced chats also show up in wasync, with search and replies.</span></label>
+<label class="choice"><input type="radio" name="use" value="chats"{{if eq .Use "chats"}} checked{{end}}><span><strong>Also read my chats here</strong></span><span class="mut">Your synced chats also show up in Watsagent, with search and replies.</span></label>
 </div>
 <p class="mut">You can change this later in Settings.</p>
 <div class="step-foot"><span></span><span class="foot-go"><span class="sub">Click Next to continue.</span><button class="go">Next →</button></span></div>
@@ -365,7 +365,7 @@ var linkTemplate = template.Must(template.New("link").Funcs(uiFuncs).Parse(uiHea
 {{else if .Failure}}<p class="notice bad">{{.Failure}}</p>
 <form method="post" action="/ui/setup/link" class="btn-row"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="go">Get a new code</button></form>
 {{else if .Linking}}<p class="waiting">Getting a code from WhatsApp…</p>
-{{else}}<p class="notice bad">This wasync is not linking a phone. Quit it and open the wasync app to link one.</p>{{end}}
+{{else}}<p class="notice bad">This Watsagent is not linking a phone. Quit it and open the Watsagent app to link one.</p>{{end}}
 {{end}}
 </div>
 </main></body></html>
@@ -373,15 +373,15 @@ var linkTemplate = template.Must(template.New("link").Funcs(uiFuncs).Parse(uiHea
 
 var runningTemplate = template.Must(template.New("running").Funcs(uiFuncs).Parse(uiHead + `{{template "head" .}}
 <div class="stage">
-<h1>Keep wasync running</h1>
+<h1>Keep Watsagent running</h1>
 {{template "notice" .}}
-<p class="lead">wasync syncs your chats and answers your agents only while it runs.</p>
+<p class="lead">Watsagent syncs your chats and answers your agents only while it runs.</p>
 <section class="card">
-{{if not .Available}}<p>On this computer wasync runs while its window or terminal is open.</p>
-{{else if .Remote}}<p><strong>Start wasync when I log in</strong> is {{if .On}}on{{else}}off{{end}}. Change it on the computer running wasync.</p>
+{{if not .Available}}<p>On this computer Watsagent runs while its window or terminal is open.</p>
+{{else if .Remote}}<p><strong>Start Watsagent when I log in</strong> is {{if .On}}on{{else}}off{{end}}. Change it on the computer running Watsagent.</p>
 {{else}}<form method="post" action="/ui/setup/service" class="switch-row"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="back" value="/ui/setup/running">
 <button class="switch" role="switch" aria-checked="{{.On}}" aria-labelledby="login-label" name="action" value="{{if .On}}remove{{else}}install{{end}}"></button>
-<span class="switch-text"><strong id="login-label">Start wasync when I log in</strong><span class="mut">{{.Quietly}}</span></span></form>{{end}}
+<span class="switch-text"><strong id="login-label">Start Watsagent when I log in</strong><span class="mut">{{.Quietly}}</span></span></form>{{end}}
 </section>
 <div class="step-foot"><a class="btn ghost" href="/ui/setup/chats">← Back</a><span class="foot-go"><span class="sub">Click Next to continue.</span><a class="btn go" href="/ui/setup/agent">Next →</a></span></div>
 </div>

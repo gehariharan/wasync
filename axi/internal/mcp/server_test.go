@@ -99,7 +99,7 @@ func TestInitializeNegotiatesAndAnnouncesOnlyTools(t *testing.T) {
 	if len(caps) != 1 || caps["tools"] == nil {
 		t.Fatalf("capabilities: %v", caps)
 	}
-	if info := first["serverInfo"].(map[string]any); info["name"] != "wasync-axi" || info["version"] != "9.9.9" {
+	if info := first["serverInfo"].(map[string]any); info["name"] != "watsagent-axi" || info["version"] != "9.9.9" {
 		t.Fatalf("serverInfo %v", info)
 	}
 	if result(t, msgs[1])["protocolVersion"] != "2025-06-18" {
@@ -409,7 +409,7 @@ func TestVideoSendOutlastsTheUsualToolDeadline(t *testing.T) {
 
 // The instructions describe the current model and name only real tools.
 func TestInstructionsNameTheSendRequestTool(t *testing.T) {
-	for _, want := range []string{"every chat synced in wasync", "whatsapp_request_send", "nothing is sent until they do", "30 minutes", "editing is off"} {
+	for _, want := range []string{"every chat synced in Watsagent", "whatsapp_request_send", "nothing is sent until they do", "30 minutes", "editing is off"} {
 		if !strings.Contains(instructions, want) {
 			t.Errorf("instructions lack %q", want)
 		}
