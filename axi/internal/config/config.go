@@ -171,7 +171,7 @@ func LoadCredential(getenv Getenv, configDir string) (*Credential, error) {
 func validateSecret(v, where string) error {
 	if !strings.HasPrefix(v, CredentialPrefix) || len(v) <= len(CredentialPrefix) || strings.ContainsAny(v, " \t\r\n") {
 		return contract.Errorf(contract.CodeCredentialBad, GrantHelp,
-			"%s does not hold a wasync agent credential (expected %s...); wasync api/send tokens are never accepted", where, CredentialPrefix)
+			"%s does not hold a Watsagent agent credential (expected %s...); Watsagent api/send tokens are never accepted", where, CredentialPrefix)
 	}
 	return nil
 }

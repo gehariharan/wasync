@@ -45,7 +45,7 @@ app is opened again. One that stops to install an update (**Update and restartâ€
 makes the app quit too; once the update is in place, the helper opens the new app,
 which starts its own wasync as usual. One that stops because you chose **Settings >
 Remove wasync** makes the app quit as well, and is not started again, so the removal
-can take the app away (see [Removing wasync](install.md#removing-wasync)).
+can take the app away (see [Removing Watsagent](install.md#removing-watsagent)).
 
 If another wasync already holds the data directory (a `wasync serve` login item, or
 `wasync tui` in a terminal), the app shows that one's pages instead of starting its

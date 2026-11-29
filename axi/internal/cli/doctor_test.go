@@ -324,7 +324,7 @@ func TestDoctorMissingScopes(t *testing.T) {
 	srv.Routes["/diagnostics"] = testutil.Envelope(diag)
 	r, _, _ = runDoctorJSON(t, h)
 	c = r.check(t, "scopes", sourceAXI)
-	if !strings.Contains(c.Detail, "uses every chat synced in wasync (2 now)") || strings.Contains(c.Detail, "limited to") || strings.Contains(c.Detail, "access request") {
+	if !strings.Contains(c.Detail, "uses every chat synced in Watsagent (2 now)") || strings.Contains(c.Detail, "limited to") || strings.Contains(c.Detail, "access request") {
 		t.Fatalf("%+v", c)
 	}
 }

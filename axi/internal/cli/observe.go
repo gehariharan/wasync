@@ -45,7 +45,7 @@ func observeCommand() *command {
 	return &command{
 		name:        "observe",
 		usage:       "watsagent-axi observe [--consumer NAME] [--after CURSOR | --from-oldest] [--limit N] [--follow [--interval DUR]] [--commit] [--json]; watsagent-axi observe ack CURSOR --consumer NAME [--json]",
-		description: "Read wasync's change journal by opaque cursor, one page or --follow; a named consumer resumes from its checkpoint, which moves only on `observe ack CURSOR --consumer NAME` (running wasync only, never backwards) or --commit",
+		description: "Read Watsagent's change journal by opaque cursor, one page or --follow; a named consumer resumes from its checkpoint, which moves only on `observe ack CURSOR --consumer NAME` (running Watsagent only, never backwards) or --commit",
 		flags: []flagSpec{
 			{name: "--consumer", value: "NAME", description: "named consumer (a-z, 0-9, -; up to 64); without --after, start after its stored checkpoint; required by `observe ack`"},
 			{name: "--after", value: "CURSOR", description: "start after this c1_ change cursor from a previous page; timestamps are never accepted"},
@@ -53,7 +53,7 @@ func observeCommand() *command {
 			{name: "--limit", value: "N", description: "changes per request, 1 to 1000 (default 100)"},
 			{name: "--follow", description: "keep polling until interrupted; with --json prints one JSON object per line"},
 			{name: "--interval", value: "DUR", description: "--follow poll interval such as 500ms or 5s (default 2s); idle polls and retries back off to 8x"},
-			{name: "--commit", description: "commit after printing each page (running wasync only); one-shot JSON adds a separate committed record; default is explicit `observe ack`"},
+			{name: "--commit", description: "commit after printing each page (running Watsagent only); one-shot JSON adds a separate committed record; default is explicit `observe ack`"},
 			jsonFlag,
 		},
 		maxArgs:  2,
@@ -239,10 +239,10 @@ func observeFetch(ctx context.Context, tr transport.Transport, after string, lim
 		Changes []observeChange `json:"changes"`
 	}
 	if len(resp.Data) == 0 || json.Unmarshal(resp.Data, &data) != nil {
-		return observePage{}, observeBadResponse(tr, "wasync changes response has an unexpected shape")
+		return observePage{}, observeBadResponse(tr, "Watsagent changes response has an unexpected shape")
 	}
 	if resp.Page == nil || checkObserveCursor("next_cursor", resp.Page.NextCursor) != nil {
-		return observePage{}, observeBadResponse(tr, "wasync changes response has no valid next_cursor")
+		return observePage{}, observeBadResponse(tr, "Watsagent changes response has no valid next_cursor")
 	}
 	p := observePage{Changes: data.Changes, NextCursor: resp.Page.NextCursor, HasMore: resp.Page.HasMore}
 	if p.Changes == nil {
@@ -256,7 +256,7 @@ func observeFetch(ctx context.Context, tr transport.Transport, after string, lim
 
 func observeDecodeCheckpoint(tr transport.Transport, cp observeCheckpoint, consumer string) (observeCheckpoint, error) {
 	if cp.Consumer != consumer || (cp.Cursor != nil && checkObserveCursor("checkpoint", *cp.Cursor) != nil) {
-		return cp, observeBadResponse(tr, "wasync checkpoint response has an unexpected shape")
+		return cp, observeBadResponse(tr, "Watsagent checkpoint response has an unexpected shape")
 	}
 	if cp.UpdatedAt != nil {
 		s := output.Sanitize(*cp.UpdatedAt)
@@ -286,11 +286,11 @@ func observeCommit(ctx context.Context, tr transport.Transport, consumer, cursor
 }
 
 func observeNeedsOwner(alternative string) error {
-	help := "ask the user to start wasync (the TUI or `wasync serve`); watsagent-axi never starts it"
+	help := "ask the user to start Watsagent (the TUI or `watsagent serve`); watsagent-axi never starts it"
 	if alternative != "" {
 		help += "; or " + alternative
 	}
-	return &contract.Error{Code: contract.CodeOwnerOffline, Message: "committing a checkpoint needs the running wasync API; offline reads never commit", Help: help, Transport: transport.NameQuery}
+	return &contract.Error{Code: contract.CodeOwnerOffline, Message: "committing a checkpoint needs the running Watsagent API; offline reads never commit", Help: help, Transport: transport.NameQuery}
 }
 
 // observeTransport selects the transport for observe, or explains why
@@ -307,7 +307,7 @@ func (a *App) observeTransport(ctx context.Context) (transport.Transport, error)
 	case d.sel.APIErr != nil:
 		return nil, d.sel.APIErr
 	}
-	return nil, &contract.Error{Code: contract.CodeOwnerOffline, Message: "wasync is not reachable", Help: "run `watsagent-axi` to see why"}
+	return nil, &contract.Error{Code: contract.CodeOwnerOffline, Message: "Watsagent is not reachable", Help: "run `watsagent-axi` to see why"}
 }
 
 // observeExplain replaces wasync's generic help on errors observe users
@@ -406,7 +406,7 @@ func writeObserveChanges(w *output.Writer, changes []observeChange) {
 }
 
 const (
-	observeOfflineNote = "offline read through wasync query: unscoped and read-only; checkpoints are never committed offline"
+	observeOfflineNote = "offline read through watsagent query: unscoped and read-only; checkpoints are never committed offline"
 	observeContentHint = "Changes carry no message content: re-read each ref for the current message, and drop your copy when it is no longer returned"
 )
 
@@ -489,7 +489,7 @@ func observeOnceHints(o observeOptions, tr transport.Transport, page observePage
 	case o.consumer != "" && online && !o.commit && len(page.Changes) > 0:
 		h = append(h, "After processing, save progress with `watsagent-axi observe ack "+page.NextCursor+" --consumer "+o.consumer+"`; `watsagent-axi observe --consumer "+o.consumer+"` then resumes there")
 	case o.consumer != "" && !online:
-		h = append(h, "Checkpoints can only be committed while wasync is running; ask the user to start it to save progress")
+		h = append(h, "Checkpoints can only be committed while Watsagent is running; ask the user to start it to save progress")
 	case o.consumer == "" && len(page.Changes) > 0:
 		h = append(h, "Add --consumer NAME to keep a checkpoint that survives restarts")
 	}

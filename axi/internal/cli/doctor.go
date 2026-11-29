@@ -508,7 +508,7 @@ func (a *App) permissionChecks(d detection, f facts) []doctorCheck {
 			}
 		}
 		if agent.SyncedChats {
-			scopes.Detail += "; uses every chat synced in wasync (" + strconv.Itoa(len(agent.Chats)) + " now)"
+			scopes.Detail += "; uses every chat synced in Watsagent (" + strconv.Itoa(len(agent.Chats)) + " now)"
 		} else if len(agent.Chats) > 0 {
 			scopes.Detail += "; limited to " + strconv.Itoa(len(agent.Chats)) + " chat(s)"
 		}

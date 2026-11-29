@@ -89,7 +89,7 @@ encrypt data at rest.
 | `wasync.log` | Structured lifecycle logs from the terminal UI and interactive login, including warnings and errors from the WhatsApp encryption library, which never print to the terminal |
 | `service.log` | Output of the macOS login item's `wasync serve` |
 | `desktop.log` | The [wasync app](desktop.md)'s messages and what the `wasync` it started says for a person |
-| `remove.pending` | Says wasync is stopping to be removed, so the wasync app quits; cleared once the removal is done or given up ([Removing wasync](install.md#removing-wasync)) |
+| `remove.pending` | Says wasync is stopping to be removed, so the wasync app quits; cleared once the removal is done or given up ([Removing Watsagent](install.md#removing-watsagent)) |
 | `remove.log` | What **Settings > Remove wasync** did, when you kept your data |
 | `first-open.done` | Says the wasync app's First open screen was seen |
 | `device.lock` | Process ownership lock, retained after exit |

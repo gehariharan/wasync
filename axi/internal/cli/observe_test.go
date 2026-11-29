@@ -369,7 +369,7 @@ func TestObserveOfflineReadsWithoutCommitting(t *testing.T) {
 		t.Fatal(out)
 	}
 	mustContain(t, out, "transport: query", "checkpoint: "+j.Cursor(2), "start: checkpoint", `  "3",`, `  "4",`,
-		"note: \"offline read through wasync query", "Checkpoints can only be committed while wasync is running")
+		"note: \"offline read through watsagent query", "Checkpoints can only be committed while Watsagent is running")
 	if strings.Contains(out, "observe ack") {
 		t.Fatalf("offline output suggests an ack that cannot work:\n%s", out)
 	}
@@ -395,7 +395,7 @@ func TestObserveOfflineReadsWithoutCommitting(t *testing.T) {
 		if code != ExitError {
 			t.Fatalf("%v: exit %d\n%s", args, code, out)
 		}
-		mustContain(t, out, "error: committing a checkpoint needs the running wasync API; offline reads never commit", "code: owner_offline", "watsagent-axi never starts it")
+		mustContain(t, out, "error: committing a checkpoint needs the running Watsagent API; offline reads never commit", "code: owner_offline", "watsagent-axi never starts it")
 	}
 	// Refused before reading anything: only version probes ran.
 	for _, c := range testutil.ReadJournalCalls(t, log)[len(calls):] {

@@ -29,7 +29,7 @@ const (
 )
 
 // Description is the one-sentence description shown in the home view.
-const Description = "Agent-friendly access to your local WhatsApp archive through wasync: reads by default, writes only with a scope a human granted"
+const Description = "Agent-friendly access to your local WhatsApp archive through Watsagent: reads by default, writes only with a scope a human granted"
 
 // App holds the process dependencies so tests can replace them.
 type App struct {
@@ -122,7 +122,7 @@ func init() {
 		{
 			name:        "",
 			usage:       "watsagent-axi [--brief] [--fields LIST] [--json]",
-			description: "Home view: this binary, the wasync transport in use, compatibility, recent chats and next steps",
+			description: "Home view: this binary, the Watsagent transport in use, compatibility, recent chats and next steps",
 			flags:       []flagSpec{briefFlag, listFieldsFlag(chatFields, defaultChatFields), jsonFlag},
 			examples:    []string{"watsagent-axi", "watsagent-axi --brief", "watsagent-axi --json"},
 			run:         (*App).runHome,
@@ -140,7 +140,7 @@ func init() {
 		{
 			name:        "version",
 			usage:       "watsagent-axi version [--json]",
-			description: "Show the watsagent-axi version and the detected wasync version, transport and compatibility",
+			description: "Show the watsagent-axi version and the detected Watsagent version, transport and compatibility",
 			flags:       []flagSpec{jsonFlag},
 			examples:    []string{"watsagent-axi version", "watsagent-axi version --json", "watsagent-axi --version"},
 			run:         (*App).runVersion,
@@ -199,7 +199,7 @@ func displayName(c *command) string {
 // accessRemovedHelp answers an old `access` invocation. Per-chat access
 // requests are gone from wasync; only sends outside the synced chats need the
 // person, one message at a time.
-const accessRemovedHelp = "to message a chat that is not synced in wasync or a new number, use `watsagent-axi send-request (--chat JID | --to PHONE) --text TEXT`; to read or reply in a chat that is not synced, ask the person to sync it in wasync"
+const accessRemovedHelp = "to message a chat that is not synced in Watsagent or a new number, use `watsagent-axi send-request (--chat JID | --to PHONE) --text TEXT`; to read or reply in a chat that is not synced, ask the person to sync it in Watsagent"
 
 func usageErr(help, format string, args ...any) *contract.Error {
 	return contract.Errorf(contract.CodeUsage, help, format, args...)
@@ -253,7 +253,7 @@ func (a *App) resolve(args []string) (*command, []string, bool, error) {
 		return c, args[1:], jsonMode, nil
 	}
 	if args[0] == "access" {
-		return nil, nil, jsonMode, usageErr(accessRemovedHelp, "`access` was removed: a connected agent already uses every chat synced in wasync, with no per-chat request")
+		return nil, nil, jsonMode, usageErr(accessRemovedHelp, "`access` was removed: a connected agent already uses every chat synced in Watsagent, with no per-chat request")
 	}
 	return nil, nil, jsonMode, usageErr("valid commands: "+strings.Join(commandNames(), ", ")+"; run `watsagent-axi help`", "unknown command %q", args[0])
 }

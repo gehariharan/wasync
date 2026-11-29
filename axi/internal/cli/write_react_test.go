@@ -83,7 +83,7 @@ func TestReactReportsWasyncRefusalsWithoutRetrying(t *testing.T) {
 			if tc.help != "" {
 				mustContain(t, out, tc.help)
 			}
-			if strings.Contains(out, "sync it in wasync") {
+			if strings.Contains(out, "sync it in Watsagent") {
 				t.Errorf("%s %v: syncing never widens a fixed chat list, yet the output says to sync:\n%s", tc.name, args, out)
 			}
 			if methods, _ := mutations(srv); len(methods) != 1 {
@@ -116,7 +116,7 @@ func TestReactNeverWritesOfflineOrToIncompatibleWasync(t *testing.T) {
 	if code != ExitError {
 		t.Fatalf("exit %d\n%s", code, out)
 	}
-	mustContain(t, out, "owner_offline", "needs the running wasync API")
+	mustContain(t, out, "owner_offline", "needs the running Watsagent API")
 	for _, call := range testutil.ReadFakeCalls(t, log) {
 		if strings.Contains(strings.Join(call.Args, " "), "react") {
 			t.Fatalf("offline reaction reached wasync query: %v", call.Args)

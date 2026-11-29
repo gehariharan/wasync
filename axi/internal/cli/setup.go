@@ -320,7 +320,7 @@ func setupHints(what string, remove, dryRun bool, pending int, changes []agentse
 	case remove:
 	case what == setupHooks:
 		h = append(h,
-			"New agent sessions start with `watsagent-axi --brief`: wasync state and the chat count, never message text",
+			"New agent sessions start with `watsagent-axi --brief`: Watsagent state and the chat count, never message text",
 			"Ending a session runs `watsagent-axi session-end`, which records command names and counts only, so the next brief can say what the last session did",
 			"Undo with `watsagent-axi setup hooks --remove`; `watsagent-axi doctor` checks the hook")
 	default:

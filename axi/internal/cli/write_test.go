@@ -143,7 +143,7 @@ func TestReplyNeverWritesOffline(t *testing.T) {
 	if code != ExitError {
 		t.Fatalf("exit %d\n%s", code, out)
 	}
-	mustContain(t, out, "owner_offline", "needs the running wasync API", "never starts it")
+	mustContain(t, out, "owner_offline", "needs the running Watsagent API", "never starts it")
 	for _, call := range testutil.ReadFakeCalls(t, log) {
 		if strings.Contains(strings.Join(call.Args, " "), "reply") {
 			t.Fatalf("offline reply reached wasync query: %v", call.Args)
@@ -298,7 +298,7 @@ func TestReplyAndReactRefusalsSayToSyncTheChat(t *testing.T) {
 		t.Fatalf("fixed-list reply: exit %d\n%s", code, out)
 	}
 	mustContain(t, out, fixed)
-	if strings.Contains(out, "sync it in wasync") {
+	if strings.Contains(out, "sync it in Watsagent") {
 		t.Fatalf("a fixed-list refusal was told to sync the chat:\n%s", out)
 	}
 }

@@ -89,7 +89,7 @@ func TestEditNeedsEditScopeCredentialHelpAndNeverWritesOffline(t *testing.T) {
 	if code != ExitError {
 		t.Fatalf("exit %d\n%s", code, out)
 	}
-	mustContain(t, out, "owner_offline", "needs the running wasync API")
+	mustContain(t, out, "owner_offline", "needs the running Watsagent API")
 	for _, call := range testutil.ReadFakeCalls(t, log) {
 		if strings.Contains(strings.Join(call.Args, " "), "edit") {
 			t.Fatalf("offline edit reached wasync query: %v", call.Args)

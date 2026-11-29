@@ -53,7 +53,7 @@ func (l *Launcher) Start(_ context.Context) (string, error) {
 		return "", fmt.Errorf("could not start Watsagent setup: %w", err)
 	}
 	l.last = l.now()
-	return "I opened the Watsagent setup page in the person's browser. They scan the QR code with WhatsApp on their phone (Settings, Linked devices), choose which chats to keep, and connect this agent. Tell them to finish there and then ask you to continue. If no page appeared, ask them to run `wasync setup`.", nil
+	return "I opened the Watsagent setup page in the person's browser. They scan the QR code with WhatsApp on their phone (Settings, Linked devices), choose which chats to keep, and connect this agent. Tell them to finish there and then ask you to continue. If no page appeared, ask them to run `watsagent setup`.", nil
 }
 
 // run starts the program with the given arguments and does not wait for it.

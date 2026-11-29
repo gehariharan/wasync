@@ -7,7 +7,7 @@ description: Read, search, and summarise the user's local WhatsApp archive, or f
 
 # watsagent-axi
 
-Agent-friendly access to your local WhatsApp archive through watsagent: reads by default, writes only with a scope a human granted.
+Agent-friendly access to your local WhatsApp archive through Watsagent: reads by default, writes only with a scope a human granted.
 
 Run `watsagent-axi` for recent chats and next steps, `watsagent-axi help` for commands.
 
@@ -21,21 +21,21 @@ The implemented commands are:
 
 | Command | Purpose |
 |---|---|
-| `watsagent-axi` | Home view: this binary, the watsagent transport in use, compatibility, recent chats and next steps |
+| `watsagent-axi` | Home view: this binary, the Watsagent transport in use, compatibility, recent chats and next steps |
 | `chats` | List archived chats, or find one by JID or name |
 | `messages` | Read a chat's messages, newest first; CHAT is a chat JID or name |
 | `search` | Search message text, newest first, optionally with the messages around each hit |
 | `thread` | Show a message with the messages before and after it in its chat, oldest first |
 | `message` | Show one message by its ref (m1_...) |
-| `send` | Send a new message, an image or a video to a chat, or to a phone number (running watsagent, scope send; a chat synced in watsagent, or a number on the list the person approved for you or while open sending is on; for anything else use `send-request`); sends once, never retries |
-| `reply` | Quote the message REF in a reply (running watsagent, scope send, in a chat synced in watsagent); sends once, never retries |
-| `react` | React to the message REF with an emoji, or clear your reaction (running watsagent, scope react, in a chat synced in watsagent); sends once, never retries |
-| `edit` | Replace the text of one of your own recent messages REF (running watsagent, scope edit.own, which is off unless the person granted it); watsagent refuses other people's messages and edits past WhatsApp's window |
-| `send-request` | Ask the person to approve one text message to a chat that is not synced in watsagent, or to a new number, and check the answer (running watsagent, scope send). Nothing is sent until the person approves it on their own computer; watsagent then sends exactly that text once. A request expires after 30 minutes |
-| `version` | Show the watsagent-axi version and the detected watsagent version, transport and compatibility |
+| `send` | Send a new message, an image or a video to a chat, or to a phone number (running Watsagent, scope send; a chat synced in Watsagent, or a number on the list the person approved for you or while open sending is on; for anything else use `send-request`); sends once, never retries |
+| `reply` | Quote the message REF in a reply (running Watsagent, scope send, in a chat synced in Watsagent); sends once, never retries |
+| `react` | React to the message REF with an emoji, or clear your reaction (running Watsagent, scope react, in a chat synced in Watsagent); sends once, never retries |
+| `edit` | Replace the text of one of your own recent messages REF (running Watsagent, scope edit.own, which is off unless the person granted it); Watsagent refuses other people's messages and edits past WhatsApp's window |
+| `send-request` | Ask the person to approve one text message to a chat that is not synced in Watsagent, or to a new number, and check the answer (running Watsagent, scope send). Nothing is sent until the person approves it on their own computer; Watsagent then sends exactly that text once. A request expires after 30 minutes |
+| `version` | Show the watsagent-axi version and the detected Watsagent version, transport and compatibility |
 | `doctor` | Check installation, pairing, service, permissions, compatibility and hooks; each problem comes with repair guidance |
 | `help` | List commands, or show flags and examples for one command |
-| `observe` | Read watsagent's change journal by opaque cursor, one page or --follow; a named consumer resumes from its checkpoint, which moves only on `observe ack CURSOR --consumer NAME` (running watsagent only, never backwards) or --commit |
+| `observe` | Read Watsagent's change journal by opaque cursor, one page or --follow; a named consumer resumes from its checkpoint, which moves only on `observe ack CURSOR --consumer NAME` (running Watsagent only, never backwards) or --commit |
 | `mcp` | Serve the same reads and the allowed writes as MCP tools over standard input and output, for apps such as the Codex desktop app; it never approves, grants or reveals a credential |
 | `setup` | Install (or --remove) the session hooks, or the watsagent-axi agent skill: a session-start hook that shows `watsagent-axi --brief` in new agent sessions and a session-end hook that records which watsagent-axi commands a session ran (names and counts only); idempotent, keeps unrelated settings |
 | `session-end` | Run by the session-end hook (see `setup hooks`): records the names and counts of watsagent-axi commands the ended session ran, never arguments or chat content; reads the hook's JSON from stdin |

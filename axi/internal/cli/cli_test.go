@@ -184,7 +184,7 @@ func TestHomeWithoutWasync(t *testing.T) {
 		"transport: none",
 		"(owner_offline)",
 		installhint.InstallCore(),
-		"WASYNC_BIN=<path to wasync>",
+		"WASYNC_BIN=<path to watsagent>",
 	)
 	if strings.Contains(out, "error:") {
 		t.Fatalf("absent wasync rendered as an error:\n%s", out)
@@ -232,8 +232,8 @@ func TestHomeOfflineUsesQuery(t *testing.T) {
 		t.Fatal(out)
 	}
 	mustContain(t, out, "state: offline", "transport: query", "version: 0.2.0-test", "status: ok", "not scoped", "watsagent-axi never starts it",
-		`warning: "wasync is not running: nothing is captured, sent or approved`, "wasync service restart")
-	if json, _ := h.run(t, "--json"); !strings.Contains(json, `"warning":"wasync is not running`) {
+		`warning: "Watsagent is not running: nothing is captured, sent or approved`, "watsagent service restart")
+	if json, _ := h.run(t, "--json"); !strings.Contains(json, `"warning":"Watsagent is not running`) {
 		t.Fatalf("the JSON home view does not warn:\n%s", json)
 	}
 	call := testutil.ReadFakeCalls(t, log)[0]
