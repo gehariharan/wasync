@@ -31,11 +31,11 @@ func handoffFor(ch update.Channel, exe, goos string) Handoff {
 			return Handoff{Kind: KindMacApp, Target: ch.Target}
 		}
 		if strings.Contains(filepath.ToSlash(exe), "/AppTranslocation/") {
-			return manual("macOS ran Watsagent from a temporary copy, so Watsagent cannot find where you keep it. Drag wasync from that folder (usually Applications) to the Bin.")
+			return manual("macOS ran Watsagent from a temporary copy, so Watsagent cannot find where you keep it. Drag the Watsagent app (wasync.app) from that folder (usually Applications) to the Bin.")
 		}
 		// Detect gives no target when this user may not change the folder the
 		// app is in; Finder asks for an administrator's password there.
-		return manual("Watsagent cannot move itself out of " + filepath.Dir(appBundle(exe)) + ". Drag wasync from there to the Bin; macOS asks for an administrator's password.")
+		return manual("Watsagent cannot move itself out of " + filepath.Dir(appBundle(exe)) + ". Drag the Watsagent app (wasync.app) from there to the Bin; macOS asks for an administrator's password.")
 	case update.KindHomebrew:
 		if goos == "darwin" {
 			return manual("Watsagent was installed with Homebrew. Remove the program in Terminal with: brew uninstall --cask gehariharan/tap/wasync; brew uninstall --cask gehariharan/tap/watsagent (and brew uninstall gehariharan/tap/wasync-axi; brew uninstall gehariharan/tap/watsagent-axi if you added it). A line that says a package is not installed is fine.")

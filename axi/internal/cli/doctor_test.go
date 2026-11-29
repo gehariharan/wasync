@@ -289,7 +289,7 @@ func TestDoctorRejectedCredential(t *testing.T) {
 func TestDoctorMissingScopes(t *testing.T) {
 	diag := testutil.FakeDiagnostics("api")
 	diag.Agent = &testutil.DiagnosticsAgent{Name: "observer", Scopes: []string{"observe"}, Chats: []string{}}
-	diag.SetCheck("agent", "warn", "agent lacks read.chats,read.messages", "wasync agents revoke observer && watsagent agents grant observer --scope read.chats,read.messages,observe")
+	diag.SetCheck("agent", "warn", "agent lacks read.chats,read.messages", "watsagent agents revoke observer && watsagent agents grant observer --scope read.chats,read.messages,observe")
 	h, srv := onlineHarness(t, diag)
 	r, out, code := runDoctorJSON(t, h)
 	if code != ExitOK {
@@ -297,7 +297,7 @@ func TestDoctorMissingScopes(t *testing.T) {
 	}
 	r.assertFixes(t)
 	c := r.check(t, "scopes", sourceAXI)
-	if c.Status != statusWarn || c.Fix != "wasync agents revoke observer && watsagent agents grant observer --scope read.chats,read.messages,observe" ||
+	if c.Status != statusWarn || c.Fix != "watsagent agents revoke observer && watsagent agents grant observer --scope read.chats,read.messages,observe" ||
 		!strings.Contains(c.Detail, "lacks read.chats,read.messages") {
 		t.Fatalf("%+v", c)
 	}
@@ -311,11 +311,11 @@ func TestDoctorMissingScopes(t *testing.T) {
 	}
 
 	diag.Agent = &testutil.DiagnosticsAgent{Name: "reader", Scopes: []string{"read.messages", "read.chats"}, Chats: []string{"123@s.whatsapp.net"}}
-	diag.SetCheck("agent", "warn", "agent lacks observe", "wasync agents revoke reader && watsagent agents grant reader --scope read.chats,read.messages,observe --chat 123@s.whatsapp.net --rate 5")
+	diag.SetCheck("agent", "warn", "agent lacks observe", "watsagent agents revoke reader && watsagent agents grant reader --scope read.chats,read.messages,observe --chat 123@s.whatsapp.net --rate 5")
 	srv.Routes["/diagnostics"] = testutil.Envelope(diag)
 	r, _, _ = runDoctorJSON(t, h)
 	c = r.check(t, "scopes", sourceAXI)
-	if c.Status != statusWarn || c.Fix != "wasync agents revoke reader && watsagent agents grant reader --scope read.chats,read.messages,observe --chat 123@s.whatsapp.net --rate 5" ||
+	if c.Status != statusWarn || c.Fix != "watsagent agents revoke reader && watsagent agents grant reader --scope read.chats,read.messages,observe --chat 123@s.whatsapp.net --rate 5" ||
 		!strings.Contains(c.Detail, "observe") || !strings.Contains(c.Detail, "limited to 1 chat(s)") {
 		t.Fatalf("%+v", c)
 	}

@@ -140,7 +140,7 @@ func appendTOML(content, block, nl string) string {
 func tomlEntry(e Entry, nl string) string {
 	var b strings.Builder
 	b.WriteString("[mcp_servers." + ServerName + "]" + nl)
-	b.WriteString("# Added by wasync (Connect an agent). Disconnect it in wasync to remove it." + nl)
+	b.WriteString("# Added by Watsagent (Connect an agent). Disconnect it in Watsagent to remove it." + nl)
 	b.WriteString("command = " + tomlString(e.Command) + nl)
 	args := make([]string, len(e.Args))
 	for i, a := range e.Args {
@@ -236,12 +236,12 @@ func editTOML(content, block string) (out, removed string, err error) {
 	}
 	after, err := decodeTOML(out)
 	if err != nil {
-		return "", "", errors.New("wasync could not edit it exactly")
+		return "", "", errors.New("Watsagent could not edit it exactly")
 	}
 	splitEntry(before, "mcp_servers")
 	got := splitEntry(after, "mcp_servers")
 	if !reflect.DeepEqual(before, after) {
-		return "", "", errors.New("its " + ServerName + " server is written in a form wasync does not edit")
+		return "", "", errors.New("its " + ServerName + " server is written in a form Watsagent does not edit")
 	}
 	if block != "" {
 		want, err := decodeTOML(block)
@@ -249,10 +249,10 @@ func editTOML(content, block string) (out, removed string, err error) {
 			return "", "", err
 		}
 		if !reflect.DeepEqual(splitEntry(want, "mcp_servers"), got) {
-			return "", "", errors.New("wasync could not edit it exactly")
+			return "", "", errors.New("Watsagent could not edit it exactly")
 		}
 	} else if got != nil {
-		return "", "", errors.New("its " + ServerName + " server is written in a form wasync does not edit")
+		return "", "", errors.New("its " + ServerName + " server is written in a form Watsagent does not edit")
 	}
 	return out, removed, nil
 }

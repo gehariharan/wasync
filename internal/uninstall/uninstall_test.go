@@ -544,7 +544,7 @@ func TestEachInstallIsRemovedTheWayItWasInstalled(t *testing.T) {
 		note   string
 	}{
 		{update.Channel{Kind: update.KindMacApp, OneClick: true, Target: "/Applications/wasync.app"}, "/Applications/wasync.app/Contents/MacOS/wasync", "darwin", KindMacApp, "/Applications/wasync.app", ""},
-		{update.Channel{Kind: update.KindMacApp}, "/Applications/wasync.app/Contents/MacOS/wasync", "darwin", KindManual, "", "Drag wasync from there to the Bin"},
+		{update.Channel{Kind: update.KindMacApp}, "/Applications/wasync.app/Contents/MacOS/wasync", "darwin", KindManual, "", "Drag the Watsagent app (wasync.app) from there to the Bin"},
 		{update.Channel{Kind: update.KindMacApp}, "/private/var/folders/x/AppTranslocation/1/d/wasync.app/Contents/MacOS/wasync", "darwin", KindManual, "", "temporary copy"},
 		{update.Channel{Kind: update.KindWindowsSetup, OneClick: true, Target: filepath.Join("C:", "wasync", "wasync.exe")}, filepath.Join("C:", "wasync", "wasync.exe"), "windows", KindWindowsSetup, filepath.Join("C:", "wasync", "unins000.exe"), ""},
 		{update.Channel{Kind: update.KindHomebrew}, "/opt/homebrew/Caskroom/wasync/1/wasync.app/Contents/MacOS/wasync", "darwin", KindManual, "", "brew uninstall --cask gehariharan/tap/watsagent"},

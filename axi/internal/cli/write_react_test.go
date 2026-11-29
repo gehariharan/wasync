@@ -62,13 +62,13 @@ func TestReactReportsWasyncRefusalsWithoutRetrying(t *testing.T) {
 		code   string
 		help   string
 	}{
-		{"missing scope", 403, "forbidden", "Missing scope react. A human must re-grant the client in an interactive terminal: wasync agents revoke writer && watsagent agents grant writer --scope read.chats,read.messages,react --chat one@g.us --rate 60"},
-		{"chat not allowed", 403, "forbidden", "Chat two@g.us is not in the allowlist for scope react. A human must re-grant the client in an interactive terminal: wasync agents revoke writer && watsagent agents grant writer --scope read.chats,read.messages,react --chat one@g.us --chat two@g.us --rate 60"},
+		{"missing scope", 403, "forbidden", "Missing scope react. A human must re-grant the client in an interactive terminal: watsagent agents revoke writer && watsagent agents grant writer --scope read.chats,read.messages,react --chat one@g.us --rate 60"},
+		{"chat not allowed", 403, "forbidden", "Chat two@g.us is not in the allowlist for scope react. A human must re-grant the client in an interactive terminal: watsagent agents revoke writer && watsagent agents grant writer --scope read.chats,read.messages,react --chat one@g.us --chat two@g.us --rate 60"},
 		{"rate limited", 429, "rate_limited", "Retry after 7s."},
 		{"unknown message", 404, "not_found", "it may have expired"},
 		{"deleted target", 409, "target_unavailable", "choose a message that is still present in the conversation"},
 		{"unknown outcome", 502, "send_failed", "do not retry automatically"},
-		{"owner offline", 503, "owner_offline", "start wasync tui or wasync serve"},
+		{"owner offline", 503, "owner_offline", "start watsagent tui or watsagent serve"},
 		{"bad emoji", 400, "invalid_argument", ""},
 	} {
 		for _, args := range [][]string{{"react", testRef, "👍"}, {"react", testRef, "--remove"}} {

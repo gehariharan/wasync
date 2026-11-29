@@ -7,7 +7,7 @@
  IgnorableNamespaces="uap uap3 desktop rescap">
  <Identity Name="Store.Identity.Required" Publisher="CN=StoreIdentityRequired" Version="1.0.0.0" ProcessorArchitecture="x64" />
  <Properties>
-  <DisplayName>wasync</DisplayName>
+  <DisplayName>Watsagent</DisplayName>
   <PublisherDisplayName>Store publisher required</PublisherDisplayName>
   <Logo>Assets\StoreLogo.png</Logo>
   <Description>Local WhatsApp chat archive with a terminal UI and CLI.</Description>
@@ -16,7 +16,7 @@
  <Resources><Resource Language="en-us" /></Resources>
  <Applications>
   <Application Id="Wasync" Executable="wasync.exe" EntryPoint="Windows.FullTrustApplication">
-   <uap:VisualElements DisplayName="wasync" Description="Local chat archive and terminal tools" BackgroundColor="#161C20" Square150x150Logo="Assets\Square150x150Logo.png" Square44x44Logo="Assets\Square44x44Logo.png" />
+   <uap:VisualElements DisplayName="Watsagent" Description="Local chat archive and terminal tools" BackgroundColor="#161C20" Square150x150Logo="Assets\Square150x150Logo.png" Square44x44Logo="Assets\Square44x44Logo.png" />
    <Extensions>
     <uap3:Extension Category="windows.appExecutionAlias" Executable="wasync.exe" EntryPoint="Windows.FullTrustApplication">
      <uap3:AppExecutionAlias><desktop:ExecutionAlias Alias="wasync.exe" /></uap3:AppExecutionAlias>

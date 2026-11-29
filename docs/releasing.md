@@ -1,6 +1,6 @@
-# Releasing wasync
+# Releasing Watsagent
 
-Both `wasync` and `wasync-axi` ship from this repository. The root module owns
+Both `watsagent` and `watsagent-axi` ship from this repository. The root module owns
 the TUI, WhatsApp connection and archive; the nested `axi` module owns the agent
 CLI. Repository and release ownership is defined in
 [ADR-002](architecture/ADR-002-monorepo.md).
@@ -23,9 +23,9 @@ Installer checks cover AXI for agents (see [Installers and AXI for agents](#inst
 PR CI builds the unsigned macOS installer, checks that both components are locked on and
 installs it on the hosted Mac runners, builds the Linux archive and runs its `install.sh`
 (which must install both tools and ask nothing, accept `--with-axi` as a no-op, run
-`wasync-axi setup skill` or `setup hooks` only for `--axi-skill` or `--axi-hooks`, and refuse
+`watsagent-axi setup skill` or `setup hooks` only for `--axi-skill` or `--axi-hooks`, and refuse
 `--without-axi`), and builds the Windows Setup program and ZIP, runs Setup silently, which
-must install both tools, and starts the wasync app. The release
+must install both tools, and starts the Watsagent app. The release
 workflow repeats those checks on the packages it is about to publish, and
 `scripts/verify-signed-release.sh` repeats the Mac ones on the signed installer.
 
@@ -34,33 +34,33 @@ never use a paired account. Review both modules and run no-mistakes before merge
 
 ## Installers and AXI for agents
 
-wasync (the app and engine) and `wasync-axi` (the agent command) stay separate
-programs, as in [ADR-002](architecture/ADR-002-monorepo.md), but the wasync app (the macOS
+Watsagent (the app and engine) and `watsagent-axi` (the agent command) stay separate
+programs, as in [ADR-002](architecture/ADR-002-monorepo.md), but the Watsagent app (the macOS
 disk image and Windows Setup), the macOS package and the Linux archive's `install.sh` always
-carry `wasync-axi` from the same release, inactive until the user connects an agent from
-wasync's Connect an agent step. Both binaries get the same `VERSION`, and installers refuse
+carry `watsagent-axi` from the same release, inactive until the user connects an agent from
+Watsagent's Connect an agent step. Both binaries get the same `VERSION`, and installers refuse
 to build or verify if they do not.
 
 | Channel | What ships | How AXI for agents is installed |
 | --- | --- | --- |
-| macOS `.dmg` | `wasync.app`, which carries `wasync-desktop`, `wasync` and `wasync-axi` | Always inside the app; it does nothing until an agent is connected |
-| macOS `.pkg` | A product archive with two components, `wasync` and `wasync-axi`, both locked on, defined by `packaging/macos/distribution.xml` | Always |
-| macOS Homebrew cask | `wasync` only | `brew install gehariharan/tap/wasync-axi` (the cask prints this) |
-| Linux archive | `wasync`, `wasync-axi`, `install.sh` (from `packaging/linux/`) | Always, without asking |
-| Linux Homebrew | The `wasync-axi` formula depends on `wasync` | Install the formula or not |
-| Windows Setup | `wasync-axi.exe` beside `wasync.exe` and the wasync app, from `packaging/windows/wasync.iss` | Always, including silent installs, as in the Mac app; it does nothing until an agent is connected |
+| macOS `.dmg` | The Watsagent app (`wasync.app`), which carries `wasync-desktop`, `watsagent` and `watsagent-axi`, plus the old names `wasync` and `wasync-axi` | Always inside the app; it does nothing until an agent is connected |
+| macOS `.pkg` | A product archive with two components, `watsagent` (with `wasync`) and `watsagent-axi` (with `wasync-axi`), both locked on, defined by `packaging/macos/distribution.xml` | Always |
+| macOS Homebrew cask | `watsagent` only; the deprecated `wasync` cask depends on it and adds the `wasync` command | `brew install gehariharan/tap/watsagent-axi` (the cask prints this) |
+| Linux archive | `watsagent`, `watsagent-axi`, the old names `wasync` and `wasync-axi`, and `install.sh` (from `packaging/linux/`) | Always, without asking |
+| Linux Homebrew | The `watsagent-axi` formula depends on `watsagent`; the deprecated `wasync`, `wasync-axi` and `whatsapp-axi` formulas depend on them and add the old names | Install the formula or not |
+| Windows Setup | `watsagent-axi.exe` beside `watsagent.exe` and the Watsagent app (`wasync-desktop.exe`), plus the old names `wasync.exe` and `wasync-axi.exe`, from `packaging/windows/wasync.iss` | Always, including silent installs, as in the Mac app; it does nothing until an agent is connected |
 | Windows ZIP | Both executables | Portable; nothing is installed or configured by extracting |
-| Microsoft Store MSIX | `wasync` only | Not offered, by design |
+| Microsoft Store MSIX | `wasync.exe` only (the Store package keeps the old name for now) | Not offered, by design |
 
-The MSIX stays wasync only. A Store package cannot prompt, so including
-`wasync-axi` would install it for every Store user and add a second executable to the
+The MSIX stays Watsagent only. A Store package cannot prompt, so including
+`watsagent-axi` would install it for every Store user and add a second executable to the
 certified package; a real choice there would mean a separate Store add-on, which needs
 a new Partner Center product and certification. That is an **owner-only action**
 and was not started. Nothing was submitted to the Store.
 
 No installer changes agent configuration on its own: only the Linux `install.sh` runs
-`wasync-axi setup skill` or `setup hooks`, and only when given `--axi-skill` or
-`--axi-hooks`. Connecting an agent happens later, from wasync's Connect an agent step.
+`watsagent-axi setup skill` or `setup hooks`, and only when given `--axi-skill` or
+`--axi-hooks`. Connecting an agent happens later, from Watsagent's Connect an agent step.
 
 macOS details. `scripts/package.sh` builds `wasync.pkg` and `wasync-axi.pkg`
 with `pkgbuild` and joins them with `productbuild` (signed with the Developer ID
@@ -68,16 +68,16 @@ Installer identity). The signing step expands the installer, replaces both execu
 with the signed ones, rebuilds both components with the same identifiers
 (`com.gehariharan.wasynctuicli` and `com.gehariharan.wasynctuicli.axi`) and the
 installer's own `Distribution` and `Resources`, then signs and notarizes it. The
-signed standalone `wasync-axi` is the one placed in the installer, so the two are
+signed standalone `watsagent-axi` is the one placed in the installer, so the two are
 byte-identical; `verify-signed-release.sh` checks that.
 
-The wasync app's disk image. `scripts/package.sh` also builds `cmd/wasync-desktop`,
-puts it in `wasync.app` beside `wasync` and `wasync-axi`
+The Watsagent app's disk image. `scripts/package.sh` also builds `cmd/wasync-desktop`,
+puts it in `wasync.app` beside `watsagent` and `watsagent-axi`
 (`packaging/macos/app/Info.plist`, bundle identifier `com.gehariharan.wasynctuicli`),
 signs it with `scripts/sign-app-macos.sh` and builds `wasync_VERSION_darwin_ARCH.dmg`
 with `packaging/macos/mkdmg` (no Finder scripting, so it runs without a logged-in
-session). The signing step opens each image, replaces the app's `wasync` and
-`wasync-axi` with the signed ones, signs, notarizes and staples the app, compresses the
+session). The signing step opens each image, replaces the app's `watsagent` and
+`watsagent-axi` with the signed ones, signs, notarizes and staples the app, compresses the
 image again, then signs, notarizes and staples the image. It uses the same identities,
 Keychain and notary profile as the rest of the step. `scripts/test-macos-dmg.sh` checks
 an image, and on GitHub-hosted runners starts the app from it with a new data directory.
@@ -91,7 +91,7 @@ increasing preview version, `0.1.0-preview.YYYYMMDDHHMMSS` (UTC), and invokes th
 common `release.yml`. That workflow creates `vVERSION` and `axi/vVERSION`
 at the same commit, tests/builds both binaries, executes native AXI smoke tests,
 generates both source formulas from the root source archive, and creates a draft.
-The native Mac and Linux jobs build `wasync-axi` themselves from the same checkout
+The native Mac and Linux jobs build `watsagent-axi` themselves from the same checkout
 and version, so the macOS installer and the Linux archive can carry it; Windows does
 the same in `scripts/package-windows.ps1`.
 
@@ -103,8 +103,9 @@ identifier are unchanged by the repository rename. AXI's signing identifier is
 
 `publish-signed.yml` independently verifies the signed draft on both Mac CPUs
 and Windows, checks the full asset checksum manifest and generated formula
-contents, and publishes it. It updates `Casks/wasync.rb`, `Formula/wasync.rb` and
-`Formula/wasync-axi.rb` on this same repository's main branch with the normal
+contents, and publishes it. It updates `Casks/watsagent.rb`, `Formula/watsagent.rb`, `Formula/watsagent-axi.rb` and
+the deprecated `Casks/wasync.rb`, `Formula/wasync.rb`, `Formula/wasync-axi.rb` and
+`Formula/whatsapp-axi.rb` on this same repository's main branch with the normal
 workflow token, then runs Homebrew installation checks. A failed publishing step
 can be retried; it must not change already published binaries or tags.
 
@@ -113,7 +114,7 @@ producing a draft only. To sign and publish such a draft when `auto-release.yml`
 is disabled, run **Sign draft macOS release** (`sign-release.yml`,
 `workflow_dispatch` only) with the draft version or tag. It downloads the draft,
 signs and notarizes both Mac architectures on the `wasync-signing` runner, and
-uploads the signed Mac assets, `checksums.txt` and `wasync.rb` back to the draft.
+uploads the signed Mac assets, `checksums.txt`, `watsagent.rb` and `wasync.rb` back to the draft.
 Then run **Verify and publish signed release** (`publish-signed.yml`). Do
 not bypass notarization by publishing a draft directly. Windows release
 executables and the Setup installer are Authenticode signed and timestamped in
@@ -154,8 +155,8 @@ scripts/package.sh 0.1.0-preview.1
 Outputs are written under `dist/VERSION/OS_ARCH/` (ignored by Git). Each build
 contains version, commit and timestamp metadata, dependency license notices (for both
 tools), a compressed executable archive and checksums. The Linux archive holds both
-executables and `install.sh`; the macOS archive holds `wasync` only. macOS builds
-additionally contain a native `.pkg` with a separate, always-installed `wasync-axi` component. The build compiles SQLite with FTS5 enabled and embeds the
+executables and `install.sh`; the macOS archive holds `watsagent` and `wasync` only. macOS builds
+additionally contain a native `.pkg` with a separate, always-installed `watsagent-axi` component (with `wasync-axi`). The build compiles SQLite with FTS5 enabled and embeds the
 result in the executable; it requires no separately installed SQLite package.
 Linux executables use the build platform's libc, so the workflow uses Ubuntu
 22.04 (glibc 2.35). macOS builds target macOS 15 or later.
@@ -238,7 +239,7 @@ does not make credentials available to later connections.
 3. Retrieve the signed assets. Recompute `checksums.txt` across all core and AXI
    archives and installers, and regenerate the cask with `scripts/homebrew-cask.py`
    (`--private` is only for private forks).
-   Replace these assets, `checksums.txt`, and `wasync.rb` in the **draft only**.
+   Replace these assets, `checksums.txt`, `watsagent.rb` and `wasync.rb` in the **draft only**.
    Never overwrite a published release.
 4. Run **Verify and publish signed release** with the version. It verifies the
    expected signing team, both architectures, notarization, installer tickets,
@@ -258,4 +259,4 @@ custom remote and platform-specific installation commands.
 The [consolidation decision](architecture/ADR-002-monorepo.md) owns compatibility
 and historical repository retention requirements.
 
-TODO: once a release publishes `Formula/wasync-axi.rb` to the tap, switch the Codex plugin's server command (`plugins/whatsapp/mcp.json`) and its setup skill's missing-tools check and Homebrew line (`plugins/whatsapp/skills/setup/SKILL.md`), plus the Codex plugin steps in `README.md`, `docs/architecture/ADR-003-mcp-tool-server.md` and `docs/architecture/threat-model.md`, to `wasync-axi`.
+TODO: once a release publishes `Formula/wasync-axi.rb` to the tap, switch the Codex plugin's server command (`plugins/whatsapp/mcp.json`) and its setup skill's missing-tools check and Homebrew line (`plugins/whatsapp/skills/setup/SKILL.md`), plus the Codex plugin steps in `README.md`, `docs/architecture/ADR-003-mcp-tool-server.md` and `docs/architecture/threat-model.md`, to `watsagent-axi`.

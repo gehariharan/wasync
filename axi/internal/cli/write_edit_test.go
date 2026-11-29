@@ -52,7 +52,7 @@ func TestEditReportsWasyncRefusalsWithoutRetrying(t *testing.T) {
 		{"someone else's message", 409, "not_editable", "only your own text messages can be edited"},
 		{"window passed", 409, "edit_window_expired", "send a new message instead; an expired edit cannot be retried"},
 		{"unknown outcome", 502, "send_failed", "do not retry automatically"},
-		{"owner offline", 503, "owner_offline", "start wasync tui or wasync serve"},
+		{"owner offline", 503, "owner_offline", "start watsagent tui or watsagent serve"},
 	} {
 		h, srv := writerHarness(t)
 		srv.Routes[editEndpoint] = map[string]any{"request_id": "r-x", "error_code": tc.code, "error": "refused: " + tc.name, "help": tc.help}
