@@ -1,30 +1,22 @@
 # Generated from the wasync monorepo release. Do not edit by hand.
 class Wasync < Formula
-  desc "Local WhatsApp archive, terminal UI, and API for people and agents"
+  desc "Old name of watsagent; installs it and keeps the wasync command"
   homepage "https://github.com/gehariharan/wasync"
-  url "https://api.github.com/repos/gehariharan/wasync/tarball/v0.1.0-preview.20261128112536"
-  version "0.1.0-preview.20261128112536"
-  sha256 "6ce1bd021f985c8e2f21c9a87b9cfd741cc85e3e8ca9cf600582f9fdc0f40dba"
+  url "https://api.github.com/repos/gehariharan/wasync/tarball/v0.1.0-preview.20261129192033"
+  version "0.1.0-preview.20261129192033"
+  sha256 "46948ec666ec5556fd086d1b6e02c5acf4ad7918d11d28793c479ddc0a217f94"
   license "MIT"
 
+  deprecate! date: "2026-11-29", because: "is now watsagent: brew install gehariharan/tap/watsagent"
+
   depends_on :linux
-  depends_on "go" => :build
+  depends_on "gehariharan/tap/watsagent"
 
   def install
-    ENV["CGO_ENABLED"] = "1"
-    ENV["GOWORK"] = "off"
-    ENV["GOTOOLCHAIN"] = "auto"
-    ldflags = %W[
-      -s -w
-      -X github.com/gehariharan/wasync/internal/buildinfo.Version=#{version}
-      -X github.com/gehariharan/wasync/internal/buildinfo.Commit=9eada17a0581
-      -X github.com/gehariharan/wasync/internal/buildinfo.BuiltAt=#{time.iso8601}
-    ]
-    system "go", "build", *std_go_args(ldflags:), "-tags", "sqlite_fts5", "./cmd/wasync"
+    bin.install_symlink Formula["gehariharan/tap/watsagent"].opt_bin/"watsagent" => "wasync"
   end
 
   test do
-    assert_match "wasync #{version} ", shell_output("#{bin}/wasync version")
-    system bin/"wasync", "query", "version", "--v1", "--json"
+    assert_match "#{version} ", shell_output("#{bin}/wasync version")
   end
 end
