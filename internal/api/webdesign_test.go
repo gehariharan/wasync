@@ -60,7 +60,7 @@ func TestEveryPageUsesTheSharedStylesheetsAndNoInlineStyles(t *testing.T) {
 		}
 		csp := headers[path]
 		if !strings.Contains(csp, "style-src 'self'") || !strings.Contains(csp, "font-src 'self'") || strings.Contains(csp, "unsafe-inline") {
-			t.Errorf("%s: the content policy must allow only wasync's own styles and font: %q", path, csp)
+			t.Errorf("%s: the content policy must allow only Watsagent's own styles and font: %q", path, csp)
 		}
 	}
 }

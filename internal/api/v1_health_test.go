@@ -90,10 +90,10 @@ func TestV1HealthDeepStateMapping(t *testing.T) {
 		{"reconnecting", true, "reconnecting", false, "", ""},
 		{"pairing", false, "pairing", false, "", ""},
 		{"offline", false, "offline", false, "", ""},
-		{"attention required", false, "attention_required", false, whatsapp.ErrUnlinked.Error(), "WhatsApp rejected the session; check the phone. If it unlinked this device, run wasync login to link again"},
+		{"attention required", false, "attention_required", false, whatsapp.ErrUnlinked.Error(), "WhatsApp rejected the session; check the phone. If it unlinked this device, run watsagent login to link again"},
 		{"capture stopped", false, "capture_stopped", false, "Archive operation failed. Capture stopped; check disk space and restart.", "archive operation failed; capture stopped"},
 		{"unlinked", false, "unlinked", false, "", ""},
-		{"online", false, "online", true, "History batch had 3 unparseable messages; coverage remains uncertain.", "capture reported a problem; see the wasync terminal"},
+		{"online", false, "online", true, "History batch had 3 unparseable messages; coverage remains uncertain.", "capture reported a problem; see the Watsagent terminal"},
 	} {
 		live.set(whatsapp.CaptureStatus{Connection: tc.connection, Error: tc.errText, KeepAliveFailing: tc.failing, LastEventAt: now, LastConnectedAt: stale, LastKeepAliveOK: stale, Paired: true})
 		res, body := g.v1(t, "GET", "/api/v1/health/deep", f.agent)
@@ -178,7 +178,7 @@ func TestV1HealthAndDiagnosticsAuthorization(t *testing.T) {
 			agentCheck = c
 		}
 	}
-	if agentCheck.Status != "warn" || agentCheck.Fix != "wasync agents revoke observer && wasync agents grant observer --scope read.chats,read.messages,observe" {
+	if agentCheck.Status != "warn" || agentCheck.Fix != "watsagent agents revoke observer && watsagent agents grant observer --scope read.chats,read.messages,observe" {
 		t.Fatalf("agent check %+v", agentCheck)
 	}
 	res, _ = f.v1(t, "POST", "/api/v1/health/deep", f.agent)

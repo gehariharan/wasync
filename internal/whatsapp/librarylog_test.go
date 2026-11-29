@@ -63,10 +63,10 @@ func TestLibraryLoggingNeverReachesTheTerminal(t *testing.T) {
 	}
 	text := logged.String()
 	if !strings.Contains(text, "Error deserializing signal message") || !strings.Contains(text, `"level":"ERROR"`) {
-		t.Fatalf("a real decryption problem was not written to the wasync log: %q", text)
+		t.Fatalf("a real decryption problem was not written to the Watsagent log: %q", text)
 	}
 	if !strings.Contains(text, "session is older than expected") || !strings.Contains(text, "package using the standard logger") {
-		t.Fatalf("warnings were not written to the wasync log: %q", text)
+		t.Fatalf("warnings were not written to the Watsagent log: %q", text)
 	}
 	if strings.Contains(text, "old counter") {
 		t.Fatalf("a benign retry was logged at an operator-visible level: %q", text)

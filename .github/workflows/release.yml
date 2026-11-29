@@ -368,7 +368,7 @@ jobs:
 
           wasync is now Watsagent. The commands are `watsagent` and `watsagent-axi`; the old `wasync`, `wasync-axi` and `whatsapp-axi` commands still work for now, and your chats and WhatsApp link move over by themselves.
 
-          - macOS 15+: the Watsagent app is the matching darwin_arm64 (Apple Silicon) or darwin_amd64 (Intel) .dmg: open it, drag wasync to Applications, eject the "wasync" installer disk, then open it from Applications. The .pkg installs the watsagent command instead; it always installs "AXI for agents" (watsagent-axi) with it and changes no agent settings.
+          - macOS 15+: the Watsagent app is the matching darwin_arm64 (Apple Silicon) or darwin_amd64 (Intel) .dmg: open it, drag the Watsagent app (wasync.app) to Applications, eject the "wasync" installer disk, then open Watsagent from Applications. The .pkg installs the watsagent command instead; it always installs "AXI for agents" (watsagent-axi) with it and changes no agent settings.
           - Linux: download the matching linux archive, extract it and run `./install.sh`. It installs watsagent and watsagent-axi (AXI for agents), with the old command names, without asking and changes no agent settings unless you pass `--axi-skill` or `--axi-hooks`; `--without-axi` is no longer accepted. Builds target glibc 2.35 or newer.
           - Windows: Setup installs the Watsagent app (Start menu) and always installs AXI for agents (watsagent-axi.exe), and changes no agent settings; the portable ZIP includes wasync-desktop.exe and watsagent-axi.exe. Windows executables and Setup are Authenticode signed with Microsoft Artifact Signing.
           - Agents are connected later, from Watsagent's Connect an agent step.

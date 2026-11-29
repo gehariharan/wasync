@@ -164,7 +164,7 @@ func (a *App) agentsGrant(ctx context.Context, cfg config.Config, args []string)
 	if existing, err := agentauth.ActiveByName(cfg.DataDir, name); err != nil {
 		return err
 	} else if existing != nil {
-		return fmt.Errorf("client %s already exists; revoke it first with wasync agents revoke %s", name, name)
+		return fmt.Errorf("client %s already exists; revoke it first with watsagent agents revoke %s", name, name)
 	}
 	if *synced {
 		ids, err := syncedChatIDs(ctx, cfg)
@@ -220,11 +220,11 @@ func (a *App) agentsGrant(ctx context.Context, cfg config.Config, args []string)
 	if a.offerSaveAxiCredential(ctx, client.Name, credential) {
 		return nil
 	}
-	fmt.Fprintf(a.Err, "WARNING: this credential is shown once and cannot be recovered. Store it in the agent's secret store; anyone holding it acts with these scopes. Revoke with: wasync agents revoke %s\n", client.Name)
+	fmt.Fprintf(a.Err, "WARNING: this credential is shown once and cannot be recovered. Store it in the agent's secret store; anyone holding it acts with these scopes. Revoke with: watsagent agents revoke %s\n", client.Name)
 	if _, err = fmt.Fprintln(a.Out, credential); err != nil {
 		return err
 	}
-	fmt.Fprintf(a.Err, "To use it with wasync-axi, put it in WASYNC_AXI_TOKEN or save it to the file wasync-axi reads (%s).\n", a.axiCredentialPathText())
+	fmt.Fprintf(a.Err, "To use it with watsagent-axi, put it in WASYNC_AXI_TOKEN or save it to the file watsagent-axi reads (%s).\n", a.axiCredentialPathText())
 	return nil
 }
 
@@ -279,7 +279,7 @@ func (a *App) askYesNo(ctx context.Context, prompt string, def bool) bool {
 func (a *App) offerSaveAxiCredential(ctx context.Context, name, credential string) bool {
 	path, err := axicred.Path(a.getenv)
 	if err != nil {
-		fmt.Fprintf(a.Err, "note: cannot find wasync-axi's credential file (%v)\n", err)
+		fmt.Fprintf(a.Err, "note: cannot find watsagent-axi's credential file (%v)\n", err)
 		return false
 	}
 	existing, err := axicred.Existing(path)
@@ -288,19 +288,19 @@ func (a *App) offerSaveAxiCredential(ctx context.Context, name, credential strin
 		return false
 	}
 	if existing != "" {
-		if !a.askYesNo(ctx, fmt.Sprintf("wasync-axi already has a different credential saved at %s.\nReplace it with the one for %s? [y/N]: ", path, name), false) {
+		if !a.askYesNo(ctx, fmt.Sprintf("watsagent-axi already has a different credential saved at %s.\nReplace it with the one for %s? [y/N]: ", path, name), false) {
 			return false
 		}
-	} else if !a.askYesNo(ctx, fmt.Sprintf("Save this credential for wasync-axi now, at %s? [Y/n]: ", path), true) {
+	} else if !a.askYesNo(ctx, fmt.Sprintf("Save this credential for watsagent-axi now, at %s? [Y/n]: ", path), true) {
 		return false
 	}
 	if err := axicred.Save(path, credential); err != nil {
 		fmt.Fprintf(a.Err, "warning: could not save the credential: %v\n", err)
 		return false
 	}
-	fmt.Fprintf(a.Err, "Saved the credential for %s to %s (private, owner-only). It is not shown again; revoke with: wasync agents revoke %s\n", name, path, name)
+	fmt.Fprintf(a.Err, "Saved the credential for %s to %s (private, owner-only). It is not shown again; revoke with: watsagent agents revoke %s\n", name, path, name)
 	if name := axicred.TokenEnv(a.getenv); name != "" {
-		fmt.Fprintf(a.Err, "note: %s is set in this environment and takes priority over the saved file; unset it so wasync-axi uses the new credential\n", name)
+		fmt.Fprintf(a.Err, "note: %s is set in this environment and takes priority over the saved file; unset it so watsagent-axi uses the new credential\n", name)
 	}
 	return true
 }
@@ -341,7 +341,7 @@ func syncedChatIDs(ctx context.Context, cfg config.Config) ([]string, error) {
 func (a *App) resolveChatNames(ctx context.Context, cfg config.Config, names []string) ([]string, error) {
 	path := filepath.Join(cfg.DataDir, "archive.db")
 	if _, err := os.Stat(path); err != nil {
-		return nil, fmt.Errorf("cannot look up chat %q: there is no archive yet. Pair and sync wasync first, or use --synced-chats", names[0])
+		return nil, fmt.Errorf("cannot look up chat %q: there is no archive yet. Pair and sync Watsagent first, or use --synced-chats", names[0])
 	}
 	store, err := storage.OpenReadOnly(ctx, path)
 	if err != nil {
@@ -353,7 +353,7 @@ func (a *App) resolveChatNames(ctx context.Context, cfg config.Config, names []s
 		return nil, fmt.Errorf("read archive account: %w", err)
 	}
 	if account == nil {
-		return nil, fmt.Errorf("cannot look up chat %q: the archive has no account yet. Pair wasync first, or use --synced-chats", names[0])
+		return nil, fmt.Errorf("cannot look up chat %q: the archive has no account yet. Pair Watsagent first, or use --synced-chats", names[0])
 	}
 	groups, err := store.GroupSummaries(ctx, account.ID)
 	if err != nil {
@@ -364,7 +364,7 @@ func (a *App) resolveChatNames(ctx context.Context, cfg config.Config, names []s
 		found := query.MatchChats(groups, n)
 		switch {
 		case len(found) == 0:
-			return nil, fmt.Errorf("no chat in your archive matches %q; check the name with `wasync query chats`, or use --synced-chats and sync the chat", n)
+			return nil, fmt.Errorf("no chat in your archive matches %q; check the name with `watsagent query chats`, or use --synced-chats and sync the chat", n)
 		case len(found) > 1:
 			var b strings.Builder
 			fmt.Fprintf(&b, "%q matches %d chats; repeat --chat with a more exact name or one of these JIDs:", n, len(found))

@@ -184,7 +184,7 @@ var settingsTemplate = template.Must(template.New("settings").Funcs(uiFuncs).Par
 <form method="post" action="/ui/settings" class="settings-row" id="appearance"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="theme">
 <span class="grow"><strong id="theme-label">Appearance</strong></span>
 <span class="seg" role="group" aria-labelledby="theme-label"><button name="theme" value="system" aria-pressed="{{eq .Appearance "system"}}">System</button><button name="theme" value="light" aria-pressed="{{eq .Appearance "light"}}">Light</button><button name="theme" value="dark" aria-pressed="{{eq .Appearance "dark"}}">Dark</button></span></form>
-{{if .ServiceAvailable}}{{if .Remote}}<div class="settings-row" id="login"><span class="grow"><strong>Start Watsagent when I log in</strong><span class="sub block">{{if .ServiceInstalled}}On{{else}}Off{{end}}. Change it on the computer running wasync.</span></span></div>
+{{if .ServiceAvailable}}{{if .Remote}}<div class="settings-row" id="login"><span class="grow"><strong>Start Watsagent when I log in</strong><span class="sub block">{{if .ServiceInstalled}}On{{else}}Off{{end}}. Change it on the computer running Watsagent.</span></span></div>
 {{else}}<form method="post" action="/ui/setup/service" class="settings-row" id="login"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="back" value="/ui/settings">
 <span class="grow"><strong id="login-label">Start Watsagent when I log in</strong><span class="sub block">{{.Quietly}}</span></span>
 <button class="switch" role="switch" aria-checked="{{.ServiceInstalled}}" aria-labelledby="login-label" name="action" value="{{if .ServiceInstalled}}remove{{else}}install{{end}}"></button></form>{{end}}{{end}}
@@ -226,7 +226,7 @@ var settingsTemplate = template.Must(template.New("settings").Funcs(uiFuncs).Par
 
 <p class="label" id="remove">Remove Watsagent</p>
 <section class="card danger-zone">
-<div class="settings-row"><span class="grow">Disconnects agents and unlinks your phone; your chats stay unless you delete them.</span>{{if .Remote}}<span class="mut">Do this on the computer running wasync.</span>{{else}}<a class="btn" href="/ui/settings/remove">Remove Watsagent…</a>{{end}}</div>
+<div class="settings-row"><span class="grow">Disconnects agents and unlinks your phone; your chats stay unless you delete them.</span>{{if .Remote}}<span class="mut">Do this on the computer running Watsagent.</span>{{else}}<a class="btn" href="/ui/settings/remove">Remove Watsagent…</a>{{end}}</div>
 </section>
 </div>
 </main></body></html>

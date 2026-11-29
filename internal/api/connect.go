@@ -172,7 +172,7 @@ func (h *handler) previewFor(kind string) *connectPreview {
 
 func connectProblem(err error) string {
 	if errors.Is(err, errNoAxi) {
-		return "watsagent-axi, the program agents use to reach Watsagent, is not installed next to wasync. Install it, then try again."
+		return "watsagent-axi, the program agents use to reach Watsagent, is not installed next to Watsagent. Install it, then try again."
 	}
 	return err.Error()
 }

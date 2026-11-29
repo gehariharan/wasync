@@ -94,7 +94,7 @@ func setItem(o rawOps, account, secret, folder string) error {
 			if denied(removed) {
 				return ErrAccessDenied
 			}
-			return fmt.Errorf("%w; delete the %q item in Keychain Access and run wasync again (%s)", ErrForeignItem, account, describe(removed))
+			return fmt.Errorf("%w; delete the %q item in Keychain Access and run Watsagent again (%s)", ErrForeignItem, account, describe(removed))
 		}
 		status = o.add(account, secret, folder)
 	}
@@ -106,7 +106,7 @@ func setItem(o rawOps, account, secret, folder string) error {
 	case denied(status):
 		return ErrAccessDenied
 	case status == statusInvalidOwnerEdit:
-		return fmt.Errorf("%w; delete the %q item in Keychain Access and run wasync again (%s)", ErrForeignItem, account, describe(status))
+		return fmt.Errorf("%w; delete the %q item in Keychain Access and run Watsagent again (%s)", ErrForeignItem, account, describe(status))
 	}
 	return fmt.Errorf("keychain write failed (%s)", describe(status))
 }

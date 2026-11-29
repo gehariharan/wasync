@@ -500,7 +500,7 @@ var agentsTemplate = template.Must(template.New("agents").Funcs(uiFuncs).Parse(u
 <form method="post" action="/ui/agents"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="agent" value="{{.Name}}"><button name="action" value="revoke">{{if .Kind}}Disconnect{{else}}Remove{{end}}</button></form></div>
 {{else}}<div class="item"><div class="grow mut">No agent is connected yet.</div></div>{{end}}</div>
 <p class="btn-row"><a class="btn go" href="/ui/agents/connect">Connect another agent</a> <a class="btn" href="/ui/sent">What was sent</a></p>
-{{range .Cards}}{{if and .Waiting .Next}}<p class="notice warn">{{.Title}} has never called wasync. {{.Next}}</p>{{end}}{{end}}
+{{range .Cards}}{{if and .Waiting .Next}}<p class="notice warn">{{.Title}} has never called Watsagent. {{.Next}}</p>{{end}}{{end}}
 {{if not .Open.Gate}}{{if .Remote}}<p class="notice bad">To give agents more power from this device, <a href="/ui/settings#devices">set it up with a passkey</a> once. Turning off an agent's sending or open sending, and pausing or removing a list, work without it; removing an agent does not.</p>{{else}}<p class="notice bad">This computer cannot show a system confirmation, so this page is read-only for anything that gives an agent more power or removes an agent. Turning off an agent's sending or open sending, and pausing or removing a list, still can.</p>{{end}}{{end}}
 
 <h2>Open sending</h2>

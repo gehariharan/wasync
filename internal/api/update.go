@@ -175,7 +175,7 @@ var uiUpdateSection = `{{define "update"}}{{with .Update}}
 {{else}}{{if eq .State "up-to-date"}}<p class="ok">You have the newest version.</p>{{else if eq .State "failed"}}<p class="bad">{{.Error}}</p>{{end}}
 {{if and .Latest (eq .State "available")}}<div class="settings-row"><span class="grow"><strong>Watsagent {{.Latest.Version}} is available.</strong>{{if .Latest.Page}} <a href="{{.Latest.Page}}" target="_blank" rel="noopener">What is new</a>{{end}}</span>
 {{if .CanInstall}}{{if $.Remote}}<span class="mut">Update Watsagent on the computer running it.</span>{{else if $.Gate}}<form method="post" action="/ui/setup/update"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="go" name="action" value="install">Update and restart</button></form>{{else}}<span class="bad">This computer cannot show a system confirmation, so Watsagent cannot update itself here.</span>{{end}}{{end}}</div>
-{{if and .CanInstall $.Gate (not $.Remote)}}<p class="sub">Asks for {{$.Gate}}, then downloads, checks and installs it and restarts wasync.</p>{{end}}{{end}}
+{{if and .CanInstall $.Gate (not $.Remote)}}<p class="sub">Asks for {{$.Gate}}, then downloads, checks and installs it and restarts Watsagent.</p>{{end}}{{end}}
 {{if .Note}}<p class="mut">{{.Note}}</p>{{end}}{{end}}
 </section>{{end}}{{end}}`
 

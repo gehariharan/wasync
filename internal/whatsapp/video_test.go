@@ -149,7 +149,7 @@ func TestVideoFrameUsesFFmpegWhenInstalled(t *testing.T) {
 		t.Fatalf("%+v %v", cfg, err)
 	}
 	if thumb, err := VideoThumbnail(frame, VideoInfo{}); err != nil || !bytes.Equal(thumb, frame) {
-		t.Fatalf("wasync refuses the frame ffmpeg takes: %v", err)
+		t.Fatalf("Watsagent refuses the frame ffmpeg takes: %v", err)
 	}
 	old := findFFmpeg
 	t.Cleanup(func() { findFFmpeg = old })

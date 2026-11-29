@@ -62,7 +62,7 @@ func (s *removeSpy) waitStopped(t *testing.T) {
 	select {
 	case <-s.stopped:
 	case <-time.After(10 * time.Second):
-		t.Fatal("wasync did not stop after the removal started")
+		t.Fatal("Watsagent did not stop after the removal started")
 	}
 }
 
@@ -86,7 +86,7 @@ func TestRemoveWasyncDisconnectsUnlinksAndHandsOverKeepingTheData(t *testing.T) 
 	}
 	_, settings, _ := c.get("/ui/settings")
 	if !strings.Contains(settings, `href="/ui/settings/remove"`) {
-		t.Fatalf("Settings does not lead to Remove wasync:\n%s", settings)
+		t.Fatalf("Settings does not lead to Remove Watsagent:\n%s", settings)
 	}
 
 	if code, _, _ := c.post(removePath, url.Values{"csrf": {"forged"}, "action": {"remove"}}); code != 403 {
@@ -227,7 +227,7 @@ func TestRemoveWasyncOnlyOnTheComputerRunningIt(t *testing.T) {
 	}
 	_, settings, _ := c.get("/ui/settings")
 	if strings.Contains(settings, `href="/ui/settings/remove"`) {
-		t.Fatal("Settings offers Remove wasync on another device")
+		t.Fatal("Settings offers Remove Watsagent on another device")
 	}
 	if _, _, hd := c.post(removePath, url.Values{"csrf": {csrfOf(t, settings)}, "action": {"remove"}}); !strings.Contains(hd.Get("Location"), "n=removehere") {
 		t.Fatalf("remote remove: %v", hd)

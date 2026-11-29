@@ -18,31 +18,31 @@
       },
       {
         "detail": "data directory does not exist",
-        "fix": "wasync login",
+        "fix": "watsagent login",
         "name": "data_dir",
         "status": "fail"
       },
       {
         "detail": "no archive yet",
-        "fix": "wasync login",
+        "fix": "watsagent login",
         "name": "archive",
         "status": "fail"
       },
       {
         "detail": "no paired WhatsApp session",
-        "fix": "wasync login",
+        "fix": "watsagent login",
         "name": "pairing",
         "status": "fail"
       },
       {
-        "detail": "no wasync process is running; reads fall back to wasync query",
-        "fix": "wasync serve",
+        "detail": "no Watsagent process is running; reads fall back to watsagent query",
+        "fix": "watsagent serve",
         "name": "owner",
         "status": "warn"
       },
       {
         "detail": "not connected to WhatsApp",
-        "fix": "wasync serve",
+        "fix": "watsagent serve",
         "name": "health",
         "status": "warn"
       },
@@ -54,7 +54,7 @@
       },
       {
         "detail": "no active agent credential",
-        "fix": "wasync agents grant NAME --scope read.chats,read.messages,observe",
+        "fix": "watsagent agents grant NAME --scope read.chats,read.messages,observe",
         "name": "agent",
         "status": "warn"
       },

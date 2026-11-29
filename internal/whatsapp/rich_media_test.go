@@ -18,7 +18,7 @@ import (
 )
 
 func TestDesktopPairingIdentity(t *testing.T) {
-	for platform, expected := range map[string]string{"darwin": "wasync (macOS)", "windows": "wasync (Windows)", "linux": "wasync (Linux)"} {
+	for platform, expected := range map[string]string{"darwin": "Watsagent (macOS)", "windows": "Watsagent (Windows)", "linux": "Watsagent (Linux)"} {
 		if got := deviceName(platform); got != expected {
 			t.Fatalf("%s: %s", platform, got)
 		}

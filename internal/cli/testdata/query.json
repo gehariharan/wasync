@@ -365,7 +365,7 @@
     "args": [
       "messages"
     ],
-    "error": "messages requires --chat CHAT_ID (or --group); list IDs with wasync query chats",
+    "error": "messages requires --chat CHAT_ID (or --group); list IDs with watsagent query chats",
     "stdout_bytes": 0
   },
   {
@@ -374,7 +374,7 @@
       "--chat",
       "missing@g.us"
     ],
-    "error": "group is not in the current account's archive; list IDs with wasync query groups",
+    "error": "group is not in the current account's archive; list IDs with watsagent query groups",
     "stdout_bytes": 0
   },
   {
@@ -403,7 +403,7 @@
     "args": [
       "unknown"
     ],
-    "error": "unknown query command \"unknown\"; use wasync query --help",
+    "error": "unknown query command \"unknown\"; use watsagent query --help",
     "stdout_bytes": 0
   }
 ]

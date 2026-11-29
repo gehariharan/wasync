@@ -248,7 +248,7 @@ func (a *App) Run(parent context.Context, args []string) (result error) {
 		return a.runActionStatus(parent, cfg, args[1:])
 	}
 	if args[0] == "access" {
-		return fmt.Errorf("wasync access was removed: agents you connect use every chat you sync, so choose the chats to sync instead (wasync chats enable, or the TUI)")
+		return fmt.Errorf("Watsagent access was removed: agents you connect use every chat you sync, so choose the chats to sync instead (watsagent chats enable, or the TUI)")
 	}
 	if args[0] == "approvals" {
 		return a.runApprovals(parent, cfg, args[1:])
@@ -305,7 +305,7 @@ func (a *App) Run(parent context.Context, args []string) (result error) {
 		return err
 	}
 	if (args[0] == "tui" || args[0] == "run") && !a.Interactive {
-		return fmt.Errorf("the TUI requires an interactive terminal; use wasync help for scriptable commands")
+		return fmt.Errorf("the TUI requires an interactive terminal; use watsagent help for scriptable commands")
 	}
 	if (args[0] == "serve" || args[0] == "setup") && cfg.NoAPI {
 		return fmt.Errorf("%s requires the local API; remove --no-api", args[0])
@@ -385,7 +385,7 @@ func (a *App) throughOwner(ctx context.Context, cfg config.Config, args []string
 // parseSetup reads setup's flags and reports whether it runs for the wasync app.
 func (a *App) parseSetup(args []string) (app bool, err error) {
 	fs := a.flags("setup")
-	appMode := fs.Bool("app", false, "run for the wasync app: open no browser and answer the app on standard input and output")
+	appMode := fs.Bool("app", false, "run for the Watsagent app: open no browser and answer the app on standard input and output")
 	if err = a.parseFlags(fs, args); err != nil {
 		return false, err
 	}
@@ -450,7 +450,7 @@ func (a *App) parse(args []string) (action, error) {
 					return fmt.Errorf("session saved, but group discovery failed; retry groups list --refresh: %w", err)
 				}
 				if openTUI {
-					fmt.Fprintf(a.Out, "Session authenticated. %d group(s) cached. Opening wasync...\n", len(groups))
+					fmt.Fprintf(a.Out, "Session authenticated. %d group(s) cached. Opening Watsagent...\n", len(groups))
 					return nil
 				}
 				fmt.Fprintln(a.Out, "Session authenticated. Groups cached; this diagnostic command does not archive messages.")
@@ -470,7 +470,7 @@ func (a *App) parse(args []string) (action, error) {
 					if err = s.SetEnabled(phase, account, ids, true); err != nil {
 						return err
 					}
-					fmt.Fprintf(a.Out, "Saved %d group preference(s). Launch wasync to start capture.\n", len(ids))
+					fmt.Fprintf(a.Out, "Saved %d group preference(s). Launch Watsagent to start capture.\n", len(ids))
 				}
 				if *observe > 0 {
 					fmt.Fprintf(a.Out, "Observing connectivity for %s; event bodies are discarded. History replay is not guaranteed.\n", *observe)
@@ -533,7 +533,7 @@ func (a *App) parse(args []string) (action, error) {
 			}
 			fmt.Fprintf(a.Out, "Saved session: %t (local state only; no network check)\nData directory: %s\n", paired, cfg.DataDir)
 			if account == nil {
-				fmt.Fprintln(a.Out, "No groups discovered. Run wasync login.")
+				fmt.Fprintln(a.Out, "No groups discovered. Run watsagent login.")
 			} else {
 				groups, err := s.GroupSummaries(ctx, account.ID)
 				if err != nil {
@@ -550,7 +550,7 @@ func (a *App) parse(args []string) (action, error) {
 					fmt.Fprintf(a.Out, "Last discovery: %s (cached)\n", account.LastDiscovery.Format(time.RFC3339))
 				}
 			}
-			fmt.Fprintln(a.Out, "Launch wasync to capture enabled groups. History completeness: unknown.")
+			fmt.Fprintln(a.Out, "Launch Watsagent to capture enabled groups. History completeness: unknown.")
 			return nil
 		}, nil
 	case "groups":
@@ -558,7 +558,7 @@ func (a *App) parse(args []string) (action, error) {
 	case "chats":
 		return a.parseTargets(args[1:], true)
 	default:
-		return nil, fmt.Errorf("unknown command %q; run wasync help", args[0])
+		return nil, fmt.Errorf("unknown command %q; run watsagent help", args[0])
 	}
 }
 func (a *App) parseGroups(args []string) (action, error) { return a.parseTargets(args, false) }
@@ -598,7 +598,7 @@ func (a *App) parseTargets(args []string, allChats bool) (action, error) {
 				return err
 			}
 			if account == nil {
-				return fmt.Errorf("no cached groups; run wasync login first")
+				return fmt.Errorf("no cached groups; run watsagent login first")
 			}
 			groups, err := s.GroupSummaries(ctx, account.ID)
 			if err != nil {
@@ -631,7 +631,7 @@ func (a *App) parseTargets(args []string, allChats bool) (action, error) {
 				return err
 			}
 			if account == nil {
-				return fmt.Errorf("no discovered account; run wasync login first")
+				return fmt.Errorf("no discovered account; run watsagent login first")
 			}
 			if allChats && id != "--all" && jid.Server != types.GroupServer {
 				if err = s.SaveDiscoveredChat(ctx, account.ID, storage.Group{ID: id, Name: id}); err != nil {
@@ -654,7 +654,7 @@ func (a *App) parseTargets(args []string, allChats bool) (action, error) {
 			if err = s.SetEnabled(ctx, account.ID, ids, enable); err != nil {
 				return err
 			}
-			fmt.Fprintf(a.Out, "Saved %d group preference(s), enabled=%t. Launch wasync to capture messages; enabling queues available history.\n", len(ids), enable)
+			fmt.Fprintf(a.Out, "Saved %d group preference(s), enabled=%t. Launch Watsagent to capture messages; enabling queues available history.\n", len(ids), enable)
 			return nil
 		}, nil
 	default:

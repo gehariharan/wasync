@@ -38,7 +38,7 @@ func init() {
 }
 
 // accessRequestsGone is the help a caller of the removed access requests gets.
-const accessRequestsGone = "A connected agent already reads, replies and reacts in every chat synced in Watsagent; to use another chat, the person syncs it in wasync. To message a chat that is not synced, or a new number, ask the person to approve that message: POST /api/v1/send-requests (watsagent-axi send-request)."
+const accessRequestsGone = "A connected agent already reads, replies and reacts in every chat synced in Watsagent; to use another chat, the person syncs it in Watsagent. To message a chat that is not synced, or a new number, ask the person to approve that message: POST /api/v1/send-requests (watsagent-axi send-request)."
 
 func (h *handler) v1AccessRequestsGone(w http.ResponseWriter, _ *http.Request, id string) {
 	v1Fail(w, id, http.StatusGone, query.CodeInvalidArgument, "per-chat access requests were replaced", accessRequestsGone)

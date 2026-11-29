@@ -236,7 +236,7 @@ func scan(root string) (map[string]entry, error) {
 		case info.Mode().IsRegular():
 			m[rel] = entry{size: info.Size(), mod: info.ModTime()}
 		default:
-			return fmt.Errorf("%s is not a regular file or folder, so wasync does not move it", path)
+			return fmt.Errorf("%s is not a regular file or folder, so "+brand.DisplayName+" does not move it", path)
 		}
 		return nil
 	})
@@ -428,9 +428,9 @@ func (l Location) retire(now time.Time, locks *folderLocks) string {
 // its path first, on its own line, for KeptCopy.
 func writeKeptNote(dir, kept string) error {
 	return writeNote(filepath.Join(dir, KeptNoteFile), kept+"\n\n"+
-		"wasync moved your data here from an older folder and kept that folder,\n"+
-		"as it was before the move, at the path above. wasync no longer uses it.\n"+
-		"Delete it once wasync works from this folder.\n")
+		brand.DisplayName+" moved your data here from an older folder and kept that folder,\n"+
+		"as it was before the move, at the path above. "+brand.DisplayName+" no longer uses it.\n"+
+		"Delete it once "+brand.DisplayName+" works from this folder.\n")
 }
 
 // keep renames the old folder into KeepIn, or beside where it is.
@@ -498,7 +498,7 @@ func lockFolder(dir string) (folderLocks, error) {
 		lock, err := acquireSoon(filepath.Join(dir, name))
 		if err != nil {
 			locks.release()
-			return nil, fmt.Errorf("another wasync command is using %s: %w", name, err)
+			return nil, fmt.Errorf("another "+brand.Command+" command is using %s: %w", name, err)
 		}
 		locks = append(locks, lock)
 	}

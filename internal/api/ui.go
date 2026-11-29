@@ -212,14 +212,14 @@ var notices = map[string]struct {
 	"invalid":    {"That choice is not valid for this request, so nothing changed.", false},
 	"failed":     {"That did not work and nothing changed. The request may have expired.", false},
 	"nogate":     {"This computer cannot show a system confirmation, so this cannot be done on this page.", false},
-	"remote":     {"Set up this device with a passkey first (Set up, Approve from this device), or do this on the computer running wasync.", false},
+	"remote":     {"Set up this device with a passkey first (Set up, Approve from this device), or do this on the computer running Watsagent.", false},
 	"pkfail":     {"Not confirmed with your passkey, so nothing changed.", false},
 	"pkexpired":  {"That page waited too long or was already used, so nothing changed. Try again.", false},
 	"pkchanged":  {"What you were confirming changed in the meantime, so nothing changed. Try again.", false},
-	"badcode":    {"That code is not valid. Codes work once, for 10 minutes; get a new one on the computer running wasync.", false},
+	"badcode":    {"That code is not valid. Codes work once, for 10 minutes; get a new one on the computer running Watsagent.", false},
 	"deviceon":   {"This device is set up. Approvals here now ask for its passkey.", true},
 	"deviceoff":  {"That device can no longer approve anything.", true},
-	"devicehere": {"Add devices on the computer running wasync.", false},
+	"devicehere": {"Add devices on the computer running Watsagent.", false},
 	"toomany":    {"Too many devices are set up. Remove one first.", false},
 	"notailnet":  {"Opening Watsagent from your tailnet is off. Turn it on with watsagent tailnet allow.", false},
 	"saved":      {"Saved.", true},
@@ -251,14 +251,14 @@ var notices = map[string]struct {
 	"badname":    {"The name must be 1 to 32 characters: a to z, 0 to 9 and dashes.", false},
 	"connected":  {"Connected. watsagent-axi has its credential.", true},
 	"loginon":    {"On. Watsagent starts at every login.", true},
-	"loginhere":  {"Start-at-login is about the computer running wasync. Change it there.", false},
+	"loginhere":  {"Start-at-login is about the computer running Watsagent. Change it there.", false},
 	"loginoff":   {"Watsagent will no longer start by itself when you log in.", true},
 	"updstart":   {"Updating. Watsagent downloads and checks the update, installs it and restarts.", true},
 	"updnone":    {"There is no update to install. Check for updates again.", false},
 	"updbusy":    {"An update is already under way.", false},
 	"updhere":    {"Update Watsagent on the computer running it.", false},
 	"nofolder":   {"Watsagent could not open the folder on this computer.", false},
-	"folderhere": {"Open the folder on the computer running wasync.", false},
+	"folderhere": {"Open the folder on the computer running Watsagent.", false},
 }
 
 // pagePolicy runs no script. A page that lists Scripts (only Choose chats)
@@ -816,7 +816,7 @@ var uiTemplate = template.Must(template.New("ui").Funcs(uiFuncs).Parse(uiHead + 
 <h1>Approvals</h1>
 {{template "notice" .}}
 {{if .Gate}}<p class="mut">Each approval asks for {{.Gate}} on this {{if .Remote}}device{{else}}computer{{end}}, showing exactly what you approve. This page cannot approve anything by itself.</p>
-{{else if .Remote}}<p class="notice bad">To approve from this device, <a href="/ui/settings#devices">set it up with a passkey</a> once. Or approve on the computer running wasync.</p>
+{{else if .Remote}}<p class="notice bad">To approve from this device, <a href="/ui/settings#devices">set it up with a passkey</a> once. Or approve on the computer running Watsagent.</p>
 {{else}}<p class="notice bad">This computer cannot show a system confirmation, so this page only shows requests. Approve in a terminal with <code>watsagent actions approve REQUEST_ID</code>.</p>{{end}}
 <div class="label label-row"><span>Agents asking to send{{with .AgentPending}} · {{len .}}{{end}}</span>{{if gt (len .AgentPending) 1}}<form method="post" action="/ui/decide"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="ghost" name="action" value="decline-all">Not now to all</button></form>{{end}}</div>
 {{if .AgentPending}}{{template "requests" (requests .AgentPending .CSRF .Gate "")}}

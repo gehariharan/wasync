@@ -296,11 +296,11 @@ release. Its keys and screens are documented in [docs/tui.md](docs/tui.md).
 
 ## Your data
 
-Everything lives in one private folder: `~/Library/Application Support/wasync` on macOS,
-`~/.local/share/wasync` (or `$XDG_DATA_HOME/wasync`) on Linux, and `%LOCALAPPDATA%\wasync` on
-Windows (`%USERPROFILE%\.wasync` for the Microsoft Store edition). You never have to pick it:
-wasync creates it, the Set up page shows where it is, and data from an older version's folder
-moves there by itself. Override it with `--data-dir` or `WASYNC_DATA_DIR`. It holds the archive,
+Everything lives in one private folder: `~/Library/Application Support/watsagent` on macOS,
+`~/.local/share/watsagent` (or `$XDG_DATA_HOME/watsagent`) on Linux, and `%LOCALAPPDATA%\watsagent` on
+Windows (`%USERPROFILE%\.watsagent` for the Microsoft Store edition). You never have to pick it:
+Watsagent creates it, the Set up page shows where it is, and data from an older version's `wasync`
+folder moves there by itself, so you do not link WhatsApp again. Override it with `--data-dir` or `WASYNC_DATA_DIR`. It holds the archive,
 the WhatsApp session, credentials and settings, with owner-only permissions. wasync does **not** encrypt them at rest, so use full-disk encryption and
 keep backups private. See [docs/data-and-security.md](docs/data-and-security.md).
 

@@ -17,7 +17,7 @@ import (
 func TestRemoveApplyRefusesWithoutARequest(t *testing.T) {
 	app := &App{AppService: &loginItem{}, Service: &loginItem{}}
 	err := app.Run(context.Background(), []string{removeApplyCommand, filepath.Join(t.TempDir(), "missing.json")})
-	if err == nil || !strings.Contains(err.Error(), "no removal of wasync is waiting") {
+	if err == nil || !strings.Contains(err.Error(), "no removal of Watsagent is waiting") {
 		t.Fatalf("err %v", err)
 	}
 	if err := app.Run(context.Background(), []string{removeApplyCommand}); err == nil {
@@ -61,7 +61,7 @@ func TestRemoveApplyRemovesBothLoginItemsOnceWasyncHasStopped(t *testing.T) {
 	if err := app.Run(context.Background(), []string{removeApplyCommand, reqPath}); err != nil {
 		t.Fatal(err)
 	}
-	for name, item := range map[string]*loginItem{"app": appItem, "wasync serve": serveItem} {
+	for name, item := range map[string]*loginItem{"app": appItem, "watsagent serve": serveItem} {
 		if on, _ := item.Installed(); on {
 			t.Errorf("the %s login item must be removed", name)
 		}

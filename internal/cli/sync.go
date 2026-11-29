@@ -47,7 +47,7 @@ func (a *App) ownerCommand(ctx context.Context, cfg config.Config, method, path 
 		if owner, ok := liveOwner(cfg); ok {
 			return fmt.Errorf("could not reach %s: %w\nIf it is stuck, stop it with: %s", describeOwner(owner), err, commandFor(cfg, "stop"))
 		}
-		return fmt.Errorf("command channel unavailable; start wasync serve or the TUI: %w", err)
+		return fmt.Errorf("command channel unavailable; start watsagent serve or the TUI: %w", err)
 	}
 	defer response.Body.Close()
 	if err = printCommandJSON(a.Out, response.Body); err != nil {
@@ -111,7 +111,7 @@ func (a *App) runSync(ctx context.Context, cfg config.Config, args []string) (re
 		return fmt.Errorf("client does not support capture")
 	}
 	if !client.Paired() {
-		return fmt.Errorf("pair with wasync login first")
+		return fmt.Errorf("pair with watsagent login first")
 	}
 	configureMedia(client, cfg)
 	if lists, ok := client.(interface{ ConfigureLists(string) }); ok {

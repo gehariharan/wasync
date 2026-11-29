@@ -210,13 +210,13 @@ func Apply(ctx context.Context, dataDir string, d ApplyDeps) error {
 		}
 		switch {
 		case !restart:
-			result.Restart = "wasync is still running the version it had."
+			result.Restart = "Watsagent is still running the version it had."
 		case p.Relaunch.How == RelaunchNone || d.Start == nil:
 			result.Restart = restartWords(RelaunchNone)
 		default:
 			result.Restart = restartWords(p.Relaunch.How)
 			if err := d.Start(p.Relaunch); err != nil {
-				result.Restart = "wasync could not be started again (" + err.Error() + "). Open it yourself."
+				result.Restart = "Watsagent could not be started again (" + err.Error() + "). Open it yourself."
 			}
 		}
 		result.Finished = now().UTC()
@@ -231,7 +231,7 @@ func Apply(ctx context.Context, dataDir string, d ApplyDeps) error {
 	release, err := d.WaitOwner(waitCtx)
 	cancel()
 	if err != nil {
-		return finish(fmt.Errorf("wasync did not stop, so the update was not installed: %w", err), false)
+		return finish(fmt.Errorf("Watsagent did not stop, so the update was not installed: %w", err), false)
 	}
 	installErr := p.check(dir)
 	if installErr == nil {
@@ -267,7 +267,7 @@ func (p Plan) check(dir string) error {
 			return errors.New("the update plan is incomplete, so nothing was installed")
 		}
 	default:
-		return fmt.Errorf("wasync cannot install a %q update", p.Kind)
+		return fmt.Errorf("Watsagent cannot install a %q update", p.Kind)
 	}
 	return nil
 }
@@ -281,5 +281,5 @@ func restartWords(how string) string {
 	case RelaunchApp:
 		return "The app was opened again."
 	}
-	return "Start wasync again to use it."
+	return "Start Watsagent again to use it."
 }

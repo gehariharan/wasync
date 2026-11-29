@@ -89,7 +89,7 @@ func TestSetupForTheAppAnswersOnItsPipesAndStopsWhenTheAppGoes(t *testing.T) {
 		t.Fatalf("link %+v", link)
 	}
 	if strings.Contains(said.String(), "t=") || !strings.Contains(said.String(), "Local API") {
-		t.Fatalf("what wasync says for a person belongs on standard error, without the link:\n%s", said.String())
+		t.Fatalf("what Watsagent says for a person belongs on standard error, without the link:\n%s", said.String())
 	}
 	owner, ok := processlock.ReadOwner(dir)
 	if !ok || owner.StartedBy != startedByApp {
@@ -142,7 +142,7 @@ func TestSetupForTheAppAnswersOnItsPipesAndStopsWhenTheAppGoes(t *testing.T) {
 		t.Fatalf("app item %+v, serve item installed %v", item, serveItem.installed)
 	}
 	if item.starts() != 0 {
-		t.Fatal("turning on start-at-login must not start a second wasync: the app already runs one")
+		t.Fatal("turning on start-at-login must not start a second Watsagent: the app already runs one")
 	}
 
 	fromApp.Close() // the app quit

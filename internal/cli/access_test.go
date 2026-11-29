@@ -189,7 +189,7 @@ func TestServeAnnouncesSendRequestsWithoutNamingTheChatOrTextAndActionsListShows
 		t.Fatal(err)
 	}
 	line := <-output.writes
-	if !strings.Contains(line, "Agent jit") || !strings.Contains(line, "wasync actions approve "+r.ID) || strings.Contains(line, "15551234567") || strings.Contains(line, "Secret") {
+	if !strings.Contains(line, "Agent jit") || !strings.Contains(line, "watsagent actions approve "+r.ID) || strings.Contains(line, "15551234567") || strings.Contains(line, "Secret") {
 		t.Fatalf("console line %q", line)
 	}
 	// A repeated ask does not announce twice.

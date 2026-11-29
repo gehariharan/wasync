@@ -86,14 +86,14 @@ type unsupportedPlatform struct{}
 
 func (unsupportedPlatform) Probe(_ context.Context, ch *Channel) {
 	if ch.OneClick {
-		ch.OneClick, ch.Note = false, "wasync cannot update itself on this computer. Download the new wasync from "+releasePage+"."
+		ch.OneClick, ch.Note = false, "Watsagent cannot update itself on this computer. Download the new Watsagent from "+releasePage+"."
 	}
 }
 
 func (unsupportedPlatform) Prepare(context.Context, Channel, string, string) (Staged, error) {
-	return Staged{}, fmt.Errorf("wasync cannot update itself on this computer")
+	return Staged{}, fmt.Errorf("Watsagent cannot update itself on this computer")
 }
 
 func (unsupportedPlatform) Install(context.Context, Plan) error {
-	return fmt.Errorf("wasync cannot update itself on this computer")
+	return fmt.Errorf("Watsagent cannot update itself on this computer")
 }

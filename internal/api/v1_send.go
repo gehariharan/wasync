@@ -143,7 +143,7 @@ func (h *handler) authorizeSend(w http.ResponseWriter, r *http.Request, id strin
 		err := h.agents.AuthorizeAndAudit(c, agentauth.ScopeSend, target, "", id, true)
 		var denied *agentauth.Error
 		if numberGiven && errors.As(err, &denied) && denied.Code == agentauth.CodeForbidden {
-			denied.Help = "Sending to a number you were not given needs the person to approve it. For this one message, run `watsagent-axi send-request --to " + approval.PhoneNumber(target) + " --text TEXT` (or POST /api/v1/send-requests) and wait until they approve it in wasync. For many numbers, the person can approve a list for you, or switch on Open sending, on the Agents page of the Watsagent web app (watsagent web). Do not try another route."
+			denied.Help = "Sending to a number you were not given needs the person to approve it. For this one message, run `watsagent-axi send-request --to " + approval.PhoneNumber(target) + " --text TEXT` (or POST /api/v1/send-requests) and wait until they approve it in Watsagent. For many numbers, the person can approve a list for you, or switch on Open sending, on the Agents page of the Watsagent web app (watsagent web). Do not try another route."
 		}
 		return err
 	})

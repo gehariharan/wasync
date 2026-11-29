@@ -305,7 +305,7 @@ func Grant(dir string, req GrantRequest, now time.Time) (credential string, clie
 		for _, r := range reg.Clients {
 			ids[r.ID] = true
 			if r.Name == req.Name && r.RevokedAt == nil {
-				return fmt.Errorf("client %s already exists; revoke it first with wasync agents revoke %s", req.Name, req.Name)
+				return fmt.Errorf("client %s already exists; revoke it first with watsagent agents revoke %s", req.Name, req.Name)
 			}
 		}
 		id := ""
@@ -465,7 +465,7 @@ func load(dir string) (*registry, os.FileInfo, error) {
 		return nil, nil, fmt.Errorf("invalid %s: %w", FileName, err)
 	}
 	if reg.Version != FileVersion && reg.Version != FileVersionSynced {
-		return nil, nil, fmt.Errorf("unsupported %s version %d; upgrade wasync", FileName, reg.Version)
+		return nil, nil, fmt.Errorf("unsupported %s version %d; upgrade Watsagent", FileName, reg.Version)
 	}
 	ids := map[string]bool{}
 	active := map[string]bool{}
@@ -566,7 +566,7 @@ func acquire(path string) (*processlock.Lock, error) {
 			return lock, err
 		}
 		if time.Now().After(deadline) {
-			return nil, fmt.Errorf("another wasync process is updating agent credentials; retry")
+			return nil, fmt.Errorf("another Watsagent process is updating agent credentials; retry")
 		}
 		time.Sleep(20 * time.Millisecond)
 	}

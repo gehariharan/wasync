@@ -276,7 +276,7 @@ func TestEachScopeAllowedAndDenied(t *testing.T) {
 			if !errors.As(err, &e) || e.Code != CodeForbidden || e.Status != 403 {
 				t.Fatalf("%s granted %s: %v", scope, other, err)
 			}
-			if !strings.Contains(e.Help, other) || !strings.Contains(e.Help, "wasync agents grant "+name) {
+			if !strings.Contains(e.Help, other) || !strings.Contains(e.Help, "watsagent agents grant "+name) {
 				t.Fatalf("help %q", e.Help)
 			}
 		}
@@ -561,7 +561,7 @@ func TestLegacyOnDemandClientKeepsOnlyTheChatsAPersonApproved(t *testing.T) {
 		if !errors.As(err, &e) || e.Status != 403 || strings.Contains(e.Help, "access request") || strings.Contains(e.Help, "--on-demand") {
 			t.Fatalf("%s in %s: %v", check.scope, check.chat, err)
 		}
-		if check.scope == ScopeSend && !strings.Contains(e.Help, "wasync-axi send-request --chat "+check.chat) {
+		if check.scope == ScopeSend && !strings.Contains(e.Help, "watsagent-axi send-request --chat "+check.chat) {
 			t.Fatalf("send help does not point at a send request: %q", e.Help)
 		}
 	}

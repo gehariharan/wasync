@@ -17,6 +17,6 @@
 	<key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
 	<key>LSMinimumSystemVersion</key><string>15.0</string>
 	<key>NSHighResolutionCapable</key><true/>
-	<key>NSHumanReadableCopyright</key><string>Watsagent is an independent, open-source project, not made by or affiliated with WhatsApp or Meta. The setting names still start with WASYNC_.</string>
+	<key>NSHumanReadableCopyright</key><string>Watsagent is an independent, open-source project, not made by or affiliated with WhatsApp or Meta.</string>
 </dict>
 </plist>

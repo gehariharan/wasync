@@ -178,7 +178,7 @@ func TestStatusAndLogoutWorkFromAnyFolderWhileServeOwnsTheDirectory(t *testing.T
 	}
 	for _, want := range []string{"watsagent serve", "PID", owner.dir} {
 		if !strings.Contains(out.String(), want) {
-			t.Fatalf("status does not say which wasync it asked (%q missing):\n%s", want, out.String())
+			t.Fatalf("status does not say which Watsagent it asked (%q missing):\n%s", want, out.String())
 		}
 	}
 

@@ -70,7 +70,7 @@ func TestASignedOutPageSignsInAgainAfterTheSystemConfirmation(t *testing.T) {
 	f := setupAccessWith(t, humancheck.NewGate(stub))
 	c := newPageClient(t, f)
 	code, page, _ := c.get("/ui/agents")
-	if code != 401 || !strings.Contains(page, `action="/ui/signin"`) || !strings.Contains(page, `name="next" value="/ui/agents"`) || !strings.Contains(page, "watsagent web") || strings.Contains(page, "wasync approvals</code>") {
+	if code != 401 || !strings.Contains(page, `action="/ui/signin"`) || !strings.Contains(page, `name="next" value="/ui/agents"`) || !strings.Contains(page, "watsagent web") || strings.Contains(page, "watsagent approvals</code>") {
 		t.Fatalf("signed-out page: %d\n%s", code, page)
 	}
 	code, page, _ = c.post("/ui/signin", url.Values{"next": {"/ui/agents"}})

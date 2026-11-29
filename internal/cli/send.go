@@ -84,7 +84,7 @@ func (a *App) runSend(ctx context.Context, cfg config.Config, args []string) (re
 	}
 	defer func() { result = errors.Join(result, client.Close()) }()
 	if !client.Paired() {
-		return fmt.Errorf("pair using wasync first")
+		return fmt.Errorf("pair using Watsagent first")
 	}
 	sender, ok := client.(interface {
 		Send(context.Context, whatsapp.SendInput) (whatsapp.SendResult, error)

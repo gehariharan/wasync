@@ -55,7 +55,7 @@ func TestQueryDoctorWithoutArchiveCreatesNothing(t *testing.T) {
 		if d.Transport != "query" || d.Owner.Running || d.Owner.APIVersion != nil || d.Health != "offline" || d.Archive.Exists || d.DataDirPrivate || d.Paired == nil || *d.Paired || d.Agent != nil {
 			t.Fatalf("absent data dir: %+v", d)
 		}
-		if c := check(d, "archive"); c.Status != "fail" || c.Fix != "wasync login" {
+		if c := check(d, "archive"); c.Status != "fail" || c.Fix != "watsagent login" {
 			t.Fatalf("archive check %+v", c)
 		}
 	}
@@ -85,7 +85,7 @@ func TestQueryDoctorDetectsOwnerByLockWithoutHoldingIt(t *testing.T) {
 	if c := check(d, "agent"); c.Status != "pass" {
 		t.Fatalf("agent check %+v", c)
 	}
-	if c := check(d, "pairing"); c.Status != "fail" || c.Fix != "wasync login" {
+	if c := check(d, "pairing"); c.Status != "fail" || c.Fix != "watsagent login" {
 		t.Fatalf("pairing check %+v", c)
 	}
 	if after := dirEntries(t, dir); !slices.Equal(before, after) {
@@ -122,10 +122,10 @@ func TestQueryDoctorOwnerStopped(t *testing.T) {
 	if d.Owner.Running || d.Health != "offline" || !d.DataDirPrivate || d.Archive.Exists {
 		t.Fatalf("stopped owner: %+v", d)
 	}
-	if c := check(d, "owner"); c.Status != "warn" || c.Fix != "wasync serve" {
+	if c := check(d, "owner"); c.Status != "warn" || c.Fix != "watsagent serve" {
 		t.Fatalf("owner check %+v", c)
 	}
-	if c := check(d, "agent"); c.Status != "warn" || c.Fix != "wasync agents grant NAME --scope read.chats,read.messages,observe" {
+	if c := check(d, "agent"); c.Status != "warn" || c.Fix != "watsagent agents grant NAME --scope read.chats,read.messages,observe" {
 		t.Fatalf("agent check %+v", c)
 	}
 	if after := dirEntries(t, dir); !slices.Equal(before, after) {

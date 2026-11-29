@@ -65,7 +65,7 @@ func (a *App) runMedia(parent context.Context, cfg config.Config, args []string)
 	}
 	defer func() { result = errors.Join(result, lock.Close()) }()
 	if args[0] == "download" {
-		return fmt.Errorf("start wasync or wasync serve, then request this download")
+		return fmt.Errorf("start Watsagent or watsagent serve, then request this download")
 	}
 	store, err := storage.Open(ctx, filepath.Join(cfg.DataDir, "archive.db"))
 	if err != nil {

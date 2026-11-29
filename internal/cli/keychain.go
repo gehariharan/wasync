@@ -71,7 +71,7 @@ func (a *App) runKeychain(cfg config.Config, args []string) error {
 	}
 	items, err := approvecred.Items()
 	if errors.Is(err, errors.ErrUnsupported) {
-		_, err = fmt.Fprintln(a.Out, "This wasync keeps the approval credential in a private file in the data directory, not the Keychain (only a signed macOS release uses the Keychain), so there is nothing to clean up.")
+		_, err = fmt.Fprintln(a.Out, "This Watsagent keeps the approval credential in a private file in the data directory, not the Keychain (only a signed macOS release uses the Keychain), so there is nothing to clean up.")
 		return err
 	}
 	if err != nil {
@@ -100,11 +100,11 @@ func (a *App) runKeychain(cfg config.Config, args []string) error {
 	}
 	switch {
 	case len(rows) == 0:
-		_, err = fmt.Fprintln(a.Out, "wasync has no approval credentials in the Keychain.")
+		_, err = fmt.Fprintln(a.Out, "Watsagent has no approval credentials in the Keychain.")
 	case leftover == 0:
 		_, err = fmt.Fprintln(a.Out, "Nothing to remove.")
 	case !apply:
-		_, err = fmt.Fprintf(a.Out, "%d to remove. wasync keychain prune --apply removes them; the item for this data directory is never removed.\n", leftover)
+		_, err = fmt.Fprintf(a.Out, "%d to remove. watsagent keychain prune --apply removes them; the item for this data directory is never removed.\n", leftover)
 	}
 	if err != nil || !apply || leftover == 0 {
 		return err

@@ -213,7 +213,7 @@ func TestOtherTerminalErrorsKeepTheSavedLogin(t *testing.T) {
 
 func TestTheUnlinkedMessageDoesNotSendThePersonBackToAFailingCommand(t *testing.T) {
 	msg := ErrUnlinked.Error()
-	for _, want := range []string{"unlinked", "wasync login", "QR", "kept"} {
+	for _, want := range []string{"unlinked", "watsagent login", "QR", "kept"} {
 		if !strings.Contains(msg, want) {
 			t.Fatalf("message %q lacks %q", msg, want)
 		}

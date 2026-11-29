@@ -227,7 +227,7 @@ func TestV1ScopesAndAllowlist(t *testing.T) {
 	chatsOnly := f.grant(t, "chats-only", []string{agentauth.ScopeReadChats})
 	for _, path := range []string{"/api/v1/chats/one@g.us/messages", "/api/v1/messages/search?q=hello", "/api/v1/messages/" + ref, "/api/v1/messages/" + ref + "/thread"} {
 		body := f.get(t, path, chatsOnly, 403)
-		if body.ErrorCode != query.CodeForbidden || !strings.Contains(body.Help, "read.messages") || !strings.Contains(body.Help, "wasync agents grant chats-only") || strings.Contains(string(body.Data), "hello") {
+		if body.ErrorCode != query.CodeForbidden || !strings.Contains(body.Help, "read.messages") || !strings.Contains(body.Help, "watsagent agents grant chats-only") || strings.Contains(string(body.Data), "hello") {
 			t.Fatalf("%s: %+v", path, body)
 		}
 	}

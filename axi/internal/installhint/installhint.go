@@ -9,12 +9,12 @@ const tap = "brew tap --custom-remote gehariharan/tap https://github.com/geharih
 func CoreCommand(goos, operation string) string {
 	switch goos {
 	case "darwin", "linux":
-		if operation == "upgrade" {
-			return tap + "brew upgrade"
-		}
 		kind := " --cask "
 		if goos == "linux" {
 			kind = " --formula "
+		}
+		if operation == "upgrade" {
+			return tap + "(brew upgrade" + kind + "gehariharan/tap/watsagent || brew upgrade" + kind + "gehariharan/tap/wasync)"
 		}
 		return tap + "brew " + operation + kind + "gehariharan/tap/watsagent"
 	default:

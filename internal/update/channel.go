@@ -97,14 +97,14 @@ func Detect(h Host) Channel {
 	}
 	if homebrew(filepath.ToSlash(resolved)) || homebrew(filepath.ToSlash(h.Exe)) {
 		if h.GOOS == "darwin" {
-			return Channel{Kind: KindHomebrew, Note: "Watsagent was installed with Homebrew. Update it with: brew upgrade"}
+			return Channel{Kind: KindHomebrew, Note: "Watsagent was installed with Homebrew. Update it with: brew upgrade --cask gehariharan/tap/watsagent || brew upgrade --cask gehariharan/tap/wasync"}
 		}
-		return Channel{Kind: KindHomebrew, Note: "Watsagent was installed with Homebrew. Update it with: brew upgrade"}
+		return Channel{Kind: KindHomebrew, Note: "Watsagent was installed with Homebrew. Update it with: brew upgrade gehariharan/tap/watsagent || brew upgrade gehariharan/tap/wasync"}
 	}
 	switch h.GOOS {
 	case "windows":
 		if h.Distribution == "msix" {
-			return Channel{Kind: KindStore, Note: "Update wasync from the Microsoft Store."}
+			return Channel{Kind: KindStore, Note: "Update Watsagent from the Microsoft Store."}
 		}
 		dir := filepath.Dir(h.Exe)
 		// Setup always leaves its uninstaller beside the program it installed.
@@ -116,20 +116,20 @@ func Detect(h Host) Channel {
 		exe := filepath.ToSlash(h.Exe)
 		i := strings.Index(exe, ".app/")
 		if i < 0 {
-			return Channel{Kind: KindMacCommand, Note: "This copy was installed as a command-line program. Download the new wasync from " + releasePage + "."}
+			return Channel{Kind: KindMacCommand, Note: "This copy was installed as a command-line program. Download the new Watsagent from " + releasePage + "."}
 		}
 		bundle := filepath.FromSlash(exe[:i+len(".app")])
 		if strings.Contains(exe, "/AppTranslocation/") {
-			return Channel{Kind: KindMacApp, Note: "macOS is running wasync from a temporary copy. Move wasync to your Applications folder, open it from there, then update."}
+			return Channel{Kind: KindMacApp, Note: "macOS is running Watsagent from a temporary copy. Move the Watsagent app (wasync.app) to your Applications folder, open it from there, then update."}
 		}
 		if h.Writable == nil || !h.Writable(filepath.Dir(bundle)) {
-			return Channel{Kind: KindMacApp, Note: "wasync cannot replace itself in " + filepath.Dir(bundle) + ". Download the new disk image from " + releasePage + " and drag wasync to Applications, eject the disk, then open wasync from Applications."}
+			return Channel{Kind: KindMacApp, Note: "Watsagent cannot replace itself in " + filepath.Dir(bundle) + ". Download the new disk image from " + releasePage + " and drag the Watsagent app (wasync.app) to Applications, eject the disk, then open Watsagent from Applications."}
 		}
 		return Channel{Kind: KindMacApp, OneClick: true, Target: bundle, Arch: h.GOARCH}
 	case "linux":
 		return Channel{Kind: KindLinux, Note: "Download the new Linux archive from " + releasePage + " and run its install.sh."}
 	}
-	return Channel{Kind: KindUnsupported, Note: "Download the new wasync from " + releasePage + "."}
+	return Channel{Kind: KindUnsupported, Note: "Download the new Watsagent from " + releasePage + "."}
 }
 
 // homebrew reports whether a path is inside a Homebrew installation.

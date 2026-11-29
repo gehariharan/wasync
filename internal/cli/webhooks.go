@@ -112,7 +112,7 @@ func (a *App) webhooksAdd(ctx context.Context, cfg config.Config, args []string)
 	if existing, err := webhook.ActiveByName(cfg.DataDir, name); err != nil {
 		return err
 	} else if existing != nil {
-		return fmt.Errorf("endpoint %s already exists; remove it first with wasync webhooks remove %s", name, name)
+		return fmt.Errorf("endpoint %s already exists; remove it first with watsagent webhooks remove %s", name, name)
 	}
 	fmt.Fprintf(a.Err, "Add webhook endpoint %s\nURL: %s\n", name, *target)
 	if len(chats) > 0 {
@@ -138,7 +138,7 @@ func (a *App) webhooksAdd(ctx context.Context, cfg config.Config, args []string)
 		return err
 	}
 	auditErr := agentauth.NewAuditLog(cfg.DataDir).Append(agentauth.AuditEntry{Event: "webhook.add", ClientID: ep.ID, ClientName: ep.Name, Outcome: agentauth.OutcomeAllowed})
-	fmt.Fprintf(a.Err, "WARNING: the signing secret is shown once here; it is also stored in %s, readable only by you. Give it to the receiver and verify signatures. Remove with: wasync webhooks remove %s\n", webhook.FileName, ep.Name)
+	fmt.Fprintf(a.Err, "WARNING: the signing secret is shown once here; it is also stored in %s, readable only by you. Give it to the receiver and verify signatures. Remove with: watsagent webhooks remove %s\n", webhook.FileName, ep.Name)
 	if _, err = fmt.Fprintln(a.Out, secret); err != nil {
 		return err
 	}

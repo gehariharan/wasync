@@ -127,9 +127,11 @@ on macOS compare `shasum -a 256 FILE.pkg` with its line in `checksums.txt`.
 Stop wasync before upgrading (`wasync stop`), and start it again afterwards with
 `wasync service restart` if it runs at login. Installers only replace program files; archives,
 chat choices and pairing state remain in the per-user data directory:
-`~/Library/Application Support/wasync` on macOS, `%LOCALAPPDATA%\wasync` on Windows and
-`~/.local/share/wasync` on Linux. Upgrading from a version that used `%APPDATA%\wasync` or
-`~/.config/wasync` moves the data there on the first start, after checking the copy; see
+`~/Library/Application Support/watsagent` on macOS, `%LOCALAPPDATA%\watsagent` on Windows and
+`~/.local/share/watsagent` on Linux. Upgrading from a version that used a `wasync` folder
+(`~/Library/Application Support/wasync`, `%LOCALAPPDATA%\wasync`, `%APPDATA%\wasync`,
+`~/.local/share/wasync` or `~/.config/wasync`) moves the data there on the first start, after
+checking the copy; see
 [Data, files and security](data-and-security.md#moving-from-an-older-versions-folder).
 
 ### Updating from the web app
@@ -178,8 +180,8 @@ changes nothing. Then, in order, it:
    - Windows Setup: opens Setup's own uninstaller (the one Settings > Apps runs), which asks
      whether you are sure and removes the program files and the PATH entry;
    - the macOS app: moves `wasync.app` to the Bin. If the macOS package also installed
-     `/usr/local/bin/wasync-axi`, macOS asks for an administrator's password to remove it; a
-     `wasync-axi` that Homebrew owns is left alone.
+     `/usr/local/bin/watsagent-axi` and `/usr/local/bin/wasync-axi`, macOS asks for an
+     administrator's password to remove them; a copy that Homebrew owns is left alone.
 
 Your data is kept unless you ticked the box, so installing wasync again later finds your chats
 and settings. A short-lived helper does steps 3 to 5 once wasync has stopped; if wasync or the app
@@ -189,13 +191,18 @@ your temporary folder.
 
 Other installs leave the program files for you to remove, and the page says how:
 
-- Homebrew on macOS: `brew uninstall --cask gehariharan/tap/wasync`, and
-  `brew uninstall gehariharan/tap/wasync-axi` if you added it.
-- Homebrew on Linux: `brew uninstall gehariharan/tap/wasync-axi gehariharan/tap/wasync`.
-- Linux archive: delete `wasync` and `wasync-axi` from the folder `install.sh` put them in
-  (`~/.local/bin` unless you chose another).
-- macOS package: `sudo rm -f /usr/local/bin/wasync /usr/local/bin/wasync-axi
-  /usr/local/bin/whatsapp-axi && sudo rm -rf /usr/local/share/wasync`.
+- Homebrew on macOS: `brew uninstall --cask gehariharan/tap/wasync; brew uninstall --cask
+  gehariharan/tap/watsagent`, and `brew uninstall gehariharan/tap/wasync-axi; brew uninstall
+  gehariharan/tap/watsagent-axi` if you added it. A line that says a package is not installed
+  is fine.
+- Homebrew on Linux: `brew uninstall gehariharan/tap/wasync-axi; brew uninstall
+  gehariharan/tap/watsagent-axi; brew uninstall gehariharan/tap/wasync; brew uninstall
+  gehariharan/tap/watsagent`.
+- Linux archive: delete `watsagent`, `watsagent-axi`, `wasync` and `wasync-axi` from the folder
+  `install.sh` put them in (`~/.local/bin` unless you chose another).
+- macOS package: `sudo rm -f /usr/local/bin/watsagent /usr/local/bin/watsagent-axi
+  /usr/local/bin/wasync /usr/local/bin/wasync-axi /usr/local/bin/whatsapp-axi && sudo rm -rf
+  /usr/local/share/wasync`.
 - Windows ZIP: delete the folder you unpacked it into.
 - Microsoft Store: uninstall it from the Start menu or Settings > Apps.
 

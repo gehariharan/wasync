@@ -74,7 +74,7 @@ func TestStartWritesAPrivateRequestOutsideTheDataDirectoryAndMarksTheRemoval(t *
 		t.Fatal(err)
 	}
 	if !Pending(dir) {
-		t.Fatal("the wasync app must see that wasync is stopping to be removed")
+		t.Fatal("the Watsagent app must see that Watsagent is stopping to be removed")
 	}
 	if len(got.args) != 2 || got.args[0] != ApplyCommand {
 		t.Fatalf("helper started as %q", got.args)
@@ -262,7 +262,7 @@ func TestKeepingTheDataRemovesTheLoginItemsAndMovesTheAppToTheBin(t *testing.T) 
 		t.Fatalf("both login items must go: app %d, legacy %d", w.app.removed, w.legacy.removed)
 	}
 	if len(w.waited) != 1 || w.waited[0] != 4242 {
-		t.Fatalf("the helper must wait for the wasync app to quit: %v", w.waited)
+		t.Fatalf("the helper must wait for the Watsagent app to quit: %v", w.waited)
 	}
 	if len(w.trashed) != 1 || w.trashed[0] != app {
 		t.Fatalf("trashed %v, want the app", w.trashed)
@@ -371,12 +371,12 @@ func TestNothingIsRemovedWhileWasyncOrTheAppStillRuns(t *testing.T) {
 		stuck func(w *world)
 		why   string
 	}{
-		{"wasync does not stop", func(w *world) {
+		{"Watsagent does not stop", func(w *world) {
 			w.sys.WaitOwner = func(context.Context, string) (func(), error) { return nil, context.DeadlineExceeded }
-		}, "wasync did not stop"},
+		}, "Watsagent did not stop"},
 		{"the app does not quit", func(w *world) {
 			w.sys.WaitExit = func(context.Context, int) error { return context.DeadlineExceeded }
-		}, "The wasync app (process 7) did not quit"},
+		}, "The Watsagent app (process 7) did not quit"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			w := newWorld(t)
@@ -388,13 +388,13 @@ func TestNothingIsRemovedWhileWasyncOrTheAppStillRuns(t *testing.T) {
 				t.Fatal("a removal that was given up must be reported")
 			}
 			if _, err := os.Stat(dir); err != nil {
-				t.Fatalf("data a running wasync may use must not be deleted: %v", err)
+				t.Fatalf("data a running Watsagent may use must not be deleted: %v", err)
 			}
 			if w.app.removed+w.legacy.removed != 0 || len(w.forgot) != 0 || len(w.trashed) != 0 || len(w.launched) != 0 || len(w.ran) != 0 {
 				t.Fatalf("nothing may change: items %d/%d, keys %v, trashed %v, launched %v, ran %v", w.app.removed, w.legacy.removed, w.forgot, w.trashed, w.launched, w.ran)
 			}
 			if Pending(dir) {
-				t.Fatal("the marker must be cleared, so the app and a later wasync start normally")
+				t.Fatal("the marker must be cleared, so the app and a later Watsagent start normally")
 			}
 			logged, _ := os.ReadFile(LogPath(dir))
 			if !strings.Contains(string(logged), tc.why) || !strings.Contains(string(logged), "Nothing was removed") {

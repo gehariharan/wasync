@@ -8,10 +8,10 @@ in it, which credentials protect what, and what wasync does and does not protect
 
 All commands use the same private data directory, normally:
 
-- macOS: `~/Library/Application Support/wasync`
-- Linux: `$XDG_DATA_HOME/wasync` or `~/.local/share/wasync`
-- Windows Setup/ZIP: `%LOCALAPPDATA%\wasync`
-- Windows Microsoft Store build: `%USERPROFILE%\.wasync` (see
+- macOS: `~/Library/Application Support/watsagent`
+- Linux: `$XDG_DATA_HOME/watsagent` or `~/.local/share/watsagent`
+- Windows Setup/ZIP: `%LOCALAPPDATA%\watsagent`
+- Windows Microsoft Store build: `%USERPROFILE%\.watsagent` (see
   [Store archive location and migration](windows.md#store-archive-location-and-migration))
 
 The **About** section of Settings says where it is, and **Show folder** opens it in
@@ -22,14 +22,17 @@ Global flags precede the command.
 
 ### Moving from an older version's folder
 
-Versions before this one kept the data in `%APPDATA%\wasync` on Windows, which Windows copies
-between computers on managed profiles, and in `$XDG_CONFIG_HOME/wasync` (`~/.config/wasync`) on
-Linux, which is meant for settings. The first time wasync starts after the update (`wasync
-setup`, `wasync serve`, the login item, the terminal UI or a command such as `wasync status`), it
+Versions before the rename to Watsagent kept the data in a `wasync` folder in the same place:
+`~/Library/Application Support/wasync` on macOS, `%LOCALAPPDATA%\wasync` on Windows,
+`%USERPROFILE%\.wasync` for the Microsoft Store edition and `$XDG_DATA_HOME/wasync` on Linux.
+Older versions still used `%APPDATA%\wasync` on Windows, which Windows copies between computers on
+managed profiles, and `$XDG_CONFIG_HOME/wasync` (`~/.config/wasync`) on Linux, which is meant for
+settings. The first time Watsagent starts after the update (`watsagent
+setup`, `watsagent serve`, the login item, the terminal UI or a command such as `watsagent status`), it
 moves the data to the new folder by itself; until then, read-only queries and agents keep reading
 the old one:
 
-1. It waits until no other wasync uses the old folder, then holds it so none can start.
+1. It waits until no other copy of Watsagent uses the old folder, then holds it so none can start.
 2. It copies everything to a temporary folder beside the new one and checks the copy: every
    file and folder is there with its size, nothing changed in the old folder meanwhile, and each
    SQLite database passes `PRAGMA integrity_check`.
@@ -43,8 +46,8 @@ the old one:
 If anything fails, wasync says why, removes the copy and keeps using the old folder as it was;
 the next start tries again. A login item or script that still passes the old folder with
 `--data-dir` (or `WASYNC_DATA_DIR`) keeps working: naming either default folder means the one in
-use. Any other `--data-dir` or `WASYNC_DATA_DIR` is never moved. macOS and the Microsoft Store
-edition keep their folders, so nothing moves there.
+use. Any other `--data-dir` or `WASYNC_DATA_DIR` is never moved. The setting names still start
+with `WASYNC_`.
 
 ```sh
 wasync --data-dir "$PWD/.local/wasync" serve

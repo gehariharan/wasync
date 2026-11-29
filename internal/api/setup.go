@@ -378,7 +378,7 @@ var runningTemplate = template.Must(template.New("running").Funcs(uiFuncs).Parse
 <p class="lead">Watsagent syncs your chats and answers your agents only while it runs.</p>
 <section class="card">
 {{if not .Available}}<p>On this computer Watsagent runs while its window or terminal is open.</p>
-{{else if .Remote}}<p><strong>Start Watsagent when I log in</strong> is {{if .On}}on{{else}}off{{end}}. Change it on the computer running wasync.</p>
+{{else if .Remote}}<p><strong>Start Watsagent when I log in</strong> is {{if .On}}on{{else}}off{{end}}. Change it on the computer running Watsagent.</p>
 {{else}}<form method="post" action="/ui/setup/service" class="switch-row"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="back" value="/ui/setup/running">
 <button class="switch" role="switch" aria-checked="{{.On}}" aria-labelledby="login-label" name="action" value="{{if .On}}remove{{else}}install{{end}}"></button>
 <span class="switch-text"><strong id="login-label">Start Watsagent when I log in</strong><span class="mut">{{.Quietly}}</span></span></form>{{end}}

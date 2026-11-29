@@ -94,7 +94,7 @@ func (a *App) runQuery(ctx context.Context, cfg config.Config, args []string) (r
 	v1 := slices.Contains(args[1:], "--v1") || slices.Contains(args[1:], "--v1=true") || command == "thread"
 	defer func() { result = a.v1Failure(v1, result) }()
 	if !slices.Contains(queryCommands, command) {
-		return queryErr(query.CodeInvalidArgument, fmt.Errorf("unknown query command %q; use wasync query --help", command))
+		return queryErr(query.CodeInvalidArgument, fmt.Errorf("unknown query command %q; use watsagent query --help", command))
 	}
 	fs := a.flags("query " + command)
 	fs.Usage = func() { _ = a.writeHelp(fs.Output(), "query "+command) }
@@ -148,7 +148,7 @@ func (a *App) runQuery(ctx context.Context, cfg config.Config, args []string) (r
 		positional = nil
 	}
 	if len(positional) != 0 {
-		return queryErr(query.CodeInvalidArgument, fmt.Errorf("unexpected arguments; use wasync query --help"))
+		return queryErr(query.CodeInvalidArgument, fmt.Errorf("unexpected arguments; use watsagent query --help"))
 	}
 	if !*jsonOutput {
 		return queryErr(query.CodeInvalidArgument, fmt.Errorf("query commands always return JSON; omit --json=false"))
@@ -176,7 +176,7 @@ func (a *App) runQuery(ctx context.Context, cfg config.Config, args []string) (r
 		return queryErr(query.CodeInvalidArgument, fmt.Errorf("search requires a phrase of 1 to 1024 bytes"))
 	}
 	if command == "messages" && group == "" {
-		return queryErr(query.CodeInvalidArgument, fmt.Errorf("messages requires --chat CHAT_ID (or --group); list IDs with wasync query chats"))
+		return queryErr(query.CodeInvalidArgument, fmt.Errorf("messages requires --chat CHAT_ID (or --group); list IDs with watsagent query chats"))
 	}
 	var ref msgref.Ref
 	if command == "message" || command == "thread" {
@@ -222,7 +222,7 @@ func (a *App) runQuery(ctx context.Context, cfg config.Config, args []string) (r
 		return fmt.Errorf("read archive account: %w", err)
 	}
 	if account == nil {
-		return queryErr(query.CodeNoAccount, fmt.Errorf("no account in the archive; start wasync and pair first"))
+		return queryErr(query.CodeNoAccount, fmt.Errorf("no account in the archive; start Watsagent and pair first"))
 	}
 	if command == "message" || command == "thread" {
 		m, err := store.MessageByRef(ctx, account.ID, account.JID, ref)
@@ -297,7 +297,7 @@ func (a *App) runQuery(ctx context.Context, cfg config.Config, args []string) (r
 			}
 		}
 		if !found {
-			return queryErr(query.CodeNotFound, fmt.Errorf("group is not in the current account's archive; list IDs with wasync query groups"))
+			return queryErr(query.CodeNotFound, fmt.Errorf("group is not in the current account's archive; list IDs with watsagent query groups"))
 		}
 	}
 	scope := queryScope(account.ID, group, q)
