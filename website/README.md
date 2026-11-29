@@ -1,18 +1,19 @@
-# wasync website
+# Watsagent website
 
-The pages at `https://gehariharan.com/wasync/`:
+The pages at `https://gehariharan.com/watsagent/` (the old `/wasync/` paths
+redirect there):
 
-- `/wasync/` is the landing page. Three tiles (Mac, Windows, Linux) with the
+- `/watsagent/` is the landing page. Three tiles (Mac, Windows, Linux) with the
   visitor's own system already selected, and its download button under them.
   The Mac tile also lists the install steps from
-  [Installing wasync](../docs/install.md#macos-app).
+  [Installing Watsagent](../docs/install.md#macos-app).
   On a Mac whose browser does not report the chip (Safari, Firefox), the Mac tile
   offers Apple silicon and Intel. Phones get a "send the link to my computer"
   button instead. Below the four feature notes, app screenshots from
-  `public/wasync/img/` (WebP in light and dark, with a PNG fallback) show the
+  `public/watsagent/img/` (WebP in light and dark, with a PNG fallback) show the
   app with sample chats.
-- `/wasync/installoptions/` lists every download with its size, install steps,
-  Homebrew, system requirements, checksums and the full "wasync is not WhatsApp"
+- `/watsagent/installoptions/` lists every download with its size, install steps,
+  Homebrew, system requirements, checksums and the full "Watsagent is not WhatsApp"
   note.
 
 A dedicated Cloudflare Worker serves only these paths on the existing domain and
@@ -21,9 +22,10 @@ its `www` host; the rest of the site is served by its own Worker. The Worker
 
 | Path | Answer |
 | --- | --- |
-| `/wasync/releases.json` | The newest GitHub release that has every app installer (both Mac `.dmg` files, the Windows Setup `.exe`, both Linux `.tar.gz`), with file names and sizes. 404 until such a release exists; the pages then say the first release is on its way. |
-| `/wasync/download/<key>` | A redirect to that file in the release, for example `mac-arm64`, `windows-amd64` or `linux-amd64`. Without a release it opens the GitHub releases list. |
-| `/wasync/download`, `/downloads/wasync[/...]` | A permanent redirect to `/wasync/installoptions/`. |
+| `/watsagent/releases.json` | The newest GitHub release that has every app installer (both Mac `.dmg` files, the Windows Setup `.exe`, both Linux `.tar.gz`), with file names and sizes. 404 until such a release exists; the pages then say the first release is on its way. |
+| `/watsagent/download/<key>` | A redirect to that file in the release, for example `mac-arm64`, `windows-amd64` or `linux-amd64`. Without a release it opens the GitHub releases list. |
+| `/watsagent/download`, `/wasync/download`, `/downloads/wasync[/...]` | A permanent redirect to `/watsagent/installoptions/`. |
+| `/wasync/`, `/wasync/<path>` | A permanent redirect to the same page under `/watsagent/`, keeping the query string. |
 
 Everything else is a static file from `public/`. Release information comes from
 the public GitHub Releases API and is cached for two minutes, so new releases
@@ -32,13 +34,13 @@ data are used by this website.
 
 The pages use the app's own design system. `npm run design` copies `tokens.css`,
 `components.css`, the bundled Inter font and the logo from
-`internal/api/webassets/` into `public/wasync/ui/` (git-ignored), and every dev,
+`internal/api/webassets/` into `public/watsagent/ui/` (git-ignored), and every dev,
 check and deploy command runs it first. Edit those files in the app, never here.
 
 The platform tiles show the Apple and Windows logos and Tux, and the install
 options page names their owners. Apple's and Microsoft's trademark guidelines ask
 for permission to use their logos; to switch a tile to a neutral icon, replace
-its `svg.logo` in `public/wasync/index.html`.
+its `svg.logo` in `public/watsagent/index.html`.
 
 ## Develop and test
 
@@ -48,7 +50,7 @@ From `website/`:
 ```sh
 npm ci
 npm test        # the Worker's routes, the platform detection and the screenshots
-npm run dev     # serves http://localhost:8787/wasync/ with the real Worker
+npm run dev     # serves http://localhost:8787/watsagent/ with the real Worker
 npm run check   # builds exactly what a deploy uploads, and uploads nothing
 ```
 
@@ -83,7 +85,7 @@ cd website
 npm ci
 npm run check
 npm run deploy
-curl -sI https://gehariharan.com/wasync/
+curl -sI https://gehariharan.com/watsagent/
 ```
 
 Never commit tokens, `.cloudflare/` or `.wrangler/` state. Application releases

@@ -1,6 +1,6 @@
 name: Deploy website
 
-# Publishes website/ (gehariharan.com/wasync) with the project's pinned cf CLI.
+# Publishes website/ (gehariharan.com/watsagent) with the project's pinned cf CLI.
 # Needs the repository secrets CLOUDFLARE_API_TOKEN (Workers Scripts edit, and
 # Workers Routes edit plus Zone read on gehariharan.com) and CLOUDFLARE_ACCOUNT_ID.
 # Without them the run stops early with a notice instead of failing.
@@ -71,7 +71,7 @@ jobs:
       - name: Check the published pages
         if: steps.credentials.outputs.ready == 'true'
         run: |
-          for path in /wasync/ /wasync/installoptions/; do
+          for path in /watsagent/ /watsagent/installoptions/ /wasync/; do
             curl -fsS --retry 5 --retry-delay 5 --retry-all-errors -o /dev/null "https://gehariharan.com$path"
           done
           # releases.json answers 200 with a release, or 404 with this error
@@ -80,14 +80,14 @@ jobs:
           # about two minutes; any other answer fails the run at once.
           body="$RUNNER_TEMP/releases.json"
           for attempt in $(seq 1 12); do
-            code=$(curl -s -o "$body" -w '%{http_code}' https://gehariharan.com/wasync/releases.json || true)
+            code=$(curl -s -o "$body" -w '%{http_code}' https://gehariharan.com/watsagent/releases.json || true)
             case "$code" in
               200)
                 echo "releases.json answered 200"
                 exit 0 ;;
               404)
-                if jq -e '.error == "No release has the wasync app yet"' "$body" >/dev/null 2>&1; then
-                  echo "releases.json answered 404: no release has the wasync app yet"
+                if jq -e '.error == "No release has the Watsagent app yet"' "$body" >/dev/null 2>&1; then
+                  echo "releases.json answered 404: no release has the Watsagent app yet"
                   exit 0
                 fi
                 echo "::error::releases.json answered 404 without the no-release answer: $(head -c 300 "$body")"

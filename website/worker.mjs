@@ -1,12 +1,13 @@
-// Worker for gehariharan.com/wasync. The pages are static files in ./public:
-// /wasync/ is the landing page and /wasync/installoptions/ lists every download.
-// This code answers only:
-//   /wasync/releases.json       the newest release that has the app installers
-//   /wasync/download/<key>      a redirect to that release's file on GitHub
-//   /wasync/download, /downloads/wasync[/...]   a redirect to the install options
+// Worker for gehariharan.com/watsagent. The pages are static files in ./public.
+// /wasync and /downloads/wasync redirect here. This code answers:
+//   /watsagent/releases.json
+//   /watsagent/download/<key>
+//   /watsagent/download, /wasync/download, /downloads/wasync[/...]   a redirect to the install options
+//   /wasync, /wasync/<path>   a redirect to the same page under /watsagent, keeping the query
 const repository = "gehariharan/wasync";
 const github = `https://github.com/${repository}`;
-const base = "/wasync";
+const base = "/watsagent";
+const legacyBase = "/wasync";
 const versionPattern = /^v([0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9][A-Za-z0-9.-]*)?)$/;
 
 // Page key -> release file suffix. A release is offered only when it has every
@@ -74,8 +75,15 @@ export default {
   async fetch(request, env, context) {
     const url = new URL(request.url);
     if (url.pathname === "/downloads/wasync" || url.pathname.startsWith("/downloads/wasync/") ||
-        url.pathname === `${base}/download` || url.pathname === `${base}/download/`) {
+        url.pathname === `${base}/download` || url.pathname === `${base}/download/` ||
+        url.pathname === `${legacyBase}/download` || url.pathname === `${legacyBase}/download/`) {
       return Response.redirect(new URL(`${base}/installoptions/`, url).toString(), 301);
+    }
+    if (url.pathname === legacyBase) {
+      return Response.redirect(new URL(`${base}/${url.search}`, url).toString(), 301);
+    }
+    if (url.pathname.startsWith(`${legacyBase}/`)) {
+      return Response.redirect(new URL(base + url.pathname.slice(legacyBase.length) + url.search, url).toString(), 301);
     }
     const key = url.pathname.startsWith(`${base}/download/`) ? url.pathname.slice(`${base}/download/`.length) : null;
     const download = key !== null && Object.hasOwn(assets, key);
@@ -90,7 +98,7 @@ export default {
         return new Response(null, { status: 302, headers: { Location: target, "Cache-Control": "public, max-age=60" } });
       }
       if (!info) {
-        return Response.json({ error: "No release has the wasync app yet", html_url: `${github}/releases` }, {
+        return Response.json({ error: "No release has the Watsagent app yet", html_url: `${github}/releases` }, {
           status: 404, headers: { "Cache-Control": "public, max-age=60" },
         });
       }
