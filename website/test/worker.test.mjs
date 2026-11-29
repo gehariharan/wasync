@@ -60,6 +60,8 @@ test("the old /wasync pages move to /watsagent and keep the query", async () => 
   for (const [path, target] of [
     ["/wasync", "https://gehariharan.com/watsagent/"],
     ["/wasync/", "https://gehariharan.com/watsagent/"],
+    ["/wasync?ref=x", "https://gehariharan.com/watsagent/?ref=x"],
+    ["/wasync/?ref=x", "https://gehariharan.com/watsagent/?ref=x"],
     ["/wasync/download", "https://gehariharan.com/watsagent/installoptions/"],
     ["/wasync/download/", "https://gehariharan.com/watsagent/installoptions/"],
     ["/wasync/installoptions/", "https://gehariharan.com/watsagent/installoptions/"],
