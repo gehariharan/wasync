@@ -1,5 +1,5 @@
-// Shared by /wasync/ (landing) and /wasync/installoptions/ (install options).
-// Every link works without this script: /wasync/download/<key> is a redirect the
+// Shared by /watsagent/ (landing) and /watsagent/installoptions/ (install options).
+// Every link works without this script: /watsagent/download/<key> is a redirect the
 // Worker resolves to the newest release file.
 import { archFrom, chipFor, megabytes, osFromUA, shortVersion } from "./detect.mjs";
 
@@ -110,9 +110,9 @@ function wireCopy() {
   if (share) {
     if (!navigator.share) share.hidden = true;
     share.addEventListener("click", () => navigator.share({
-      title: "wasync",
-      text: "Open this on your computer to download wasync.",
-      url: "https://gehariharan.com/wasync/",
+      title: "Watsagent",
+      text: "Open this on your computer to download Watsagent.",
+      url: "https://gehariharan.com/watsagent/",
     }).catch(() => {}));
   }
 }

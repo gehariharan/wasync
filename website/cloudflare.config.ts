@@ -11,47 +11,29 @@ export default defineConfig({
 		workersDev: false,
 		assets: {
 			runWorkerFirst: [
-				"/wasync/releases.json",
-				"/wasync/download",
-				"/wasync/download/*",
+				"/watsagent/releases.json",
+				"/watsagent/download",
+				"/watsagent/download/*",
+				"/wasync",
+				"/wasync/*",
 				"/downloads/wasync",
 				"/downloads/wasync/*",
 			],
 		},
 		triggers: [
-			triggers.fetch({
-				pattern: "gehariharan.com/wasync",
-				zone: "gehariharan.com",
-			}),
-			triggers.fetch({
-				pattern: "gehariharan.com/wasync/*",
-				zone: "gehariharan.com",
-			}),
-			triggers.fetch({
-				pattern: "www.gehariharan.com/wasync",
-				zone: "gehariharan.com",
-			}),
-			triggers.fetch({
-				pattern: "www.gehariharan.com/wasync/*",
-				zone: "gehariharan.com",
-			}),
-			triggers.fetch({
-				pattern: "gehariharan.com/downloads/wasync",
-				zone: "gehariharan.com",
-			}),
-			triggers.fetch({
-				pattern: "gehariharan.com/downloads/wasync/*",
-				zone: "gehariharan.com",
-			}),
-			triggers.fetch({
-				pattern: "www.gehariharan.com/downloads/wasync",
-				zone: "gehariharan.com",
-			}),
-			triggers.fetch({
-				pattern: "www.gehariharan.com/downloads/wasync/*",
-				zone: "gehariharan.com",
-			}),
-		],
+			"gehariharan.com/watsagent",
+			"gehariharan.com/watsagent/*",
+			"www.gehariharan.com/watsagent",
+			"www.gehariharan.com/watsagent/*",
+			"gehariharan.com/wasync",
+			"gehariharan.com/wasync/*",
+			"www.gehariharan.com/wasync",
+			"www.gehariharan.com/wasync/*",
+			"gehariharan.com/downloads/wasync",
+			"gehariharan.com/downloads/wasync/*",
+			"www.gehariharan.com/downloads/wasync",
+			"www.gehariharan.com/downloads/wasync/*",
+		].map(pattern => triggers.fetch({ pattern, zone: "gehariharan.com" })),
 		env: {
 			ASSETS: bindings.assets(),
 		},

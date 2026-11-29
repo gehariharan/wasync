@@ -1,7 +1,7 @@
 // Which download the pages offer for real browsers' identities.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { archFrom, chipFor, megabytes, osFromUA, shortVersion } from "../public/wasync/detect.mjs";
+import { archFrom, chipFor, megabytes, osFromUA, shortVersion } from "../public/watsagent/detect.mjs";
 
 const ua = {
   macChrome: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
