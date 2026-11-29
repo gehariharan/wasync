@@ -4,7 +4,7 @@ Set-StrictMode -Version Latest
 if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted') { throw 'Run this fixture only on a disposable GitHub-hosted Windows runner' }
 Set-Location (Join-Path $PSScriptRoot '..')
 $identity = 'Wasync.StoreIntegration'
-$data = Join-Path $env:USERPROFILE '.wasync'
+$data = Join-Path $env:USERPROFILE '.watsagent'
 if ((Test-Path $data) -or (Get-AppxPackage -Name $identity)) { throw 'Refusing to touch an existing archive or test package' }
 function Check-Exit { if ($LASTEXITCODE -ne 0) { throw "Command failed with exit code $LASTEXITCODE" } }
 $sdk = Get-ChildItem "${env:ProgramFiles(x86)}/Windows Kits/10/bin" -Directory |

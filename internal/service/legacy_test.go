@@ -80,7 +80,8 @@ func TestStartMovesALoginItemThatHasOnlyThePreviousName(t *testing.T) {
 		}
 		return nil
 	}}
-	spec := Spec{Exe: "/opt/homebrew/bin/wasync", DataDir: "/Users/a/Library/Application Support/wasync"}
+	// Start checks that both paths are absolute, so they must be absolute on every OS.
+	spec := Spec{Exe: filepath.ToSlash(filepath.Join(t.TempDir(), "bin", "wasync")), DataDir: filepath.Join(t.TempDir(), "wasync")}
 	dir := filepath.Join(home, "Library", "LaunchAgents")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
