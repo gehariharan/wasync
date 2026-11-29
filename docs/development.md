@@ -11,9 +11,9 @@ C compiler. On macOS, install the Xcode Command Line Tools if needed.
 ```sh
 git clone https://github.com/gehariharan/wasync.git
 cd wasync
-go build -tags sqlite_fts5 -o bin/wasync ./cmd/wasync
-(cd axi && go build -o ../bin/wasync-axi ./cmd/wasync-axi)
-./bin/wasync setup
+go build -tags sqlite_fts5 -o bin/watsagent ./cmd/watsagent
+(cd axi && go build -o ../bin/watsagent-axi ./cmd/watsagent-axi)
+./bin/watsagent setup
 ```
 
 The archive migrates automatically; do not delete your existing data directory. To use a
@@ -24,7 +24,7 @@ To install the built executable for commands from any directory:
 
 ```sh
 mkdir -p "$HOME/.local/bin"
-install -m 755 bin/wasync "$HOME/.local/bin/wasync"
+install -m 755 bin/watsagent "$HOME/.local/bin/watsagent"
 export PATH="$HOME/.local/bin:$PATH"
 ```
 
@@ -37,7 +37,7 @@ The web app's look lives in two shared stylesheets in `internal/api/webassets`:
 `tokens.css` holds the colours, type, spacing and shapes (light and dark), and
 `components.css` builds every page from them, including the icon rail. Pages
 carry no `<style>` blocks or `style` attributes, and their content policy only
-allows wasync's own stylesheets (`style-src 'self'`), so a new look is a class
+allows Watsagent's own stylesheets (`style-src 'self'`), so a new look is a class
 in `components.css`. `TestNoTemplateCarriesItsOwnStyles` fails on any inline
 style. The Inter typeface is bundled as a latin subset of Inter 4.1
 (`inter.woff2`, weights 400 to 700) with its licence beside it.
@@ -62,10 +62,10 @@ Tests never touch your real login Keychain: a test binary is given no Keychain
 unless you set `WASYNC_TEST_KEYCHAIN=1`, which only the Keychain's own round-trip
 test in `internal/approvecred` uses (`WASYNC_TEST_KEYCHAIN=1 go test -tags
 sqlite_fts5 ./internal/approvecred`); the other Keychain tests use a throwaway
-keychain file. A `wasync` you build from source keeps the private `approve.token`
+keychain file. A `watsagent` you build from source keeps the private `approve.token`
 file unless `WASYNC_TEST_KEYCHAIN=1` is set. Anything that starts a signed release
 (or a source build with that variable) with a throwaway `--data-dir` does make a
-real Keychain item, because each data directory has its own (`wasync keychain
+real Keychain item, because each data directory has its own (`watsagent keychain
 prune` removes leftovers).
 
 Tests use synthetic events and temporary files. They cover archive migration,
@@ -87,14 +87,14 @@ send protocol requests to a real account.
 Real account delivery and historical completeness cannot be established by the
 synthetic tests. With a paired test account:
 
-1. Start wasync (`wasync serve`) and confirm it reuses your paired session and enabled chats.
+1. Start Watsagent (`watsagent serve`) and confirm it reuses your paired session and enabled chats.
 2. Have someone send a text in an enabled and a disabled chat. Only the enabled
-   chat's message should appear in the archive (`wasync web`). No conversation messages are
+   chat's message should appear in the archive (`watsagent web`). No conversation messages are
    sent unless you explicitly send one.
 3. Toggle capture in the web app's chat picker; confirm subsequent messages follow the preference.
-4. Browse and search in the web app and with `wasync query`.
+4. Browse and search in the web app and with `watsagent query`.
 5. Restart and verify the archive and preferences persist without duplicate rows.
-6. Interrupt and restore the network; verify `wasync query status` reports the
+6. Interrupt and restore the network; verify `watsagent query status` reports the
    uncertainty. History may or may not be delivered.
 7. Test purge on disposable archived data; confirm the chat is disabled and its
    messages disappear from browsing and search.

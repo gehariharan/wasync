@@ -210,7 +210,7 @@ var connectTemplate = template.Must(template.New("connect").Funcs(uiFuncs).Parse
 <p>For an app that runs a local tool server (MCP). Watsagent saves a credential where watsagent-axi reads it, then you paste this block into the app's settings.</p>
 {{if .Agents}}<p class="mut">Agents already connected: {{range $i, $a := .Agents}}{{if $i}}, {{end}}{{$a.Name}}{{end}}.</p>{{end}}
 {{if .Gate}}<form method="post" action="/ui/setup/agent"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="back" value="{{.Back}}"><input type="hidden" name="app" value="other">
-<label>Name <input type="text" name="name" value="wasync-axi" maxlength="32" pattern="[a-z0-9-]{1,32}"></label>
+<label>Name <input type="text" name="name" value="watsagent-axi" maxlength="32" pattern="[a-z0-9-]{1,32}"></label>
 {{if .HasSavedCred}}<label><input type="checkbox" name="replace" value="yes"> Replace the credential watsagent-axi already has saved</label>{{end}}
 <div class="btn-row"><button class="go">Connect</button> <span class="sub">Asks for {{.Gate}}. The credential goes to {{.AxiPath}} and is never shown.</span></div></form>
 {{else if .Remote}}<p class="notice bad">Connect agents on the computer running Watsagent, or <a href="/ui/settings#devices">set up this device</a> with a passkey first.</p>

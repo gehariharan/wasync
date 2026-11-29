@@ -37,10 +37,10 @@ You do not need Go or a compiler.
 
 | Platform | Download | How |
 | --- | --- | --- |
-| macOS 15+ (Apple Silicon or Intel), the wasync app | `wasync_VERSION_darwin_arm64.dmg` / `_amd64.dmg` | Drag wasync to Applications, eject the wasync disk, then open wasync from Applications or Spotlight ([the wasync app](docs/desktop.md)) |
+| macOS 15+ (Apple Silicon or Intel), the Watsagent app | `wasync_VERSION_darwin_arm64.dmg` / `_amd64.dmg` | Drag Watsagent to Applications, eject the Watsagent disk, then open Watsagent from Applications or Spotlight ([the Watsagent app](docs/desktop.md)) |
 | macOS 15+ (Apple Silicon or Intel), the command only | `wasync_VERSION_darwin_arm64.pkg` / `_amd64.pkg` | Open the package and follow Installer |
 | Linux x86-64 or ARM64, glibc 2.35+ | `wasync_VERSION_linux_amd64.tar.gz` / `_arm64.tar.gz` | Extract and run `./install.sh` |
-| Windows 10/11 x64 | `wasync_VERSION_windows_amd64-setup.exe` or `.zip` | Per-user Setup of the wasync app, or portable ZIP ([Windows](docs/windows.md)) |
+| Windows 10/11 x64 | `wasync_VERSION_windows_amd64-setup.exe` or `.zip` | Per-user Setup of the Watsagent app, or portable ZIP ([Windows](docs/windows.md)) |
 
 Each release has a `checksums.txt` with SHA-256 hashes. Upgrades keep your archive, chat choices
 and pairing. Platform details, signing, checksums and the Microsoft Store edition are in
@@ -180,7 +180,7 @@ watsagent logout                # unlink this computer from WhatsApp; the archiv
 
 `watsagent stop` does not unlink the phone or remove the login item (`watsagent service uninstall`
 does). After `logout`, run `watsagent setup` again to link a phone. See
-[docs/cli.md](docs/cli.md#one-running-wasync-owns-the-data).
+[docs/cli.md](docs/cli.md#one-running-watsagent-owns-the-data).
 
 ## Agents
 
@@ -360,7 +360,7 @@ and Homebrew definitions. To build from source:
 ```sh
 git clone https://github.com/gehariharan/wasync.git
 cd wasync
-go build -tags sqlite_fts5 -o bin/wasync ./cmd/wasync
+go build -tags sqlite_fts5 -o bin/watsagent ./cmd/watsagent
 bash scripts/check.sh
 ```
 

@@ -96,7 +96,7 @@ func (a *App) runKeychain(cfg config.Config, args []string) error {
 		fmt.Fprintf(a.Out, "%s  %s  %s\n", verb, row.Account, row.Why)
 	}
 	if unknown > 0 {
-		fmt.Fprintf(a.Out, "%d item(s) were made before wasync recorded their folder, so prune cannot tell whether they are still in use and never removes them. To remove one by hand, open Keychain Access, search for wasync, and delete the item with that name.\n", unknown)
+		fmt.Fprintf(a.Out, "%d item(s) were made before Watsagent recorded their folder, so prune cannot tell whether they are still in use and never removes them. To remove one by hand, open Keychain Access, search for wasync, and delete the item with that name.\n", unknown)
 	}
 	switch {
 	case len(rows) == 0:

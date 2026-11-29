@@ -11,7 +11,7 @@ Agent-friendly access to your local WhatsApp archive through Watsagent: reads by
 
 Run `watsagent-axi` for recent chats and next steps, `watsagent-axi help` for commands.
 
-The watsagent core must be installed separately. Pairing and starting capture belong
+The Watsagent core must be installed separately. Pairing and starting capture belong
 to the user; watsagent-axi never starts watsagent or connects to WhatsApp.
 
 ## Command discovery
@@ -77,16 +77,16 @@ Only ask for a write when the user asked for it. `watsagent-axi send --chat CHAT
 sends a new message to a synced chat, and `--to PHONE_NUMBER` to a number on the list the person
 approved for you or while they have switched on open sending. To send to a chat that is not synced or to
 a new number, ask with `watsagent-axi send-request (--chat JID | --to PHONE) --text TEXT`: the person
-approves that one message on their own computer, nothing is sent until they do, and watsagent then sends
+approves that one message on their own computer, nothing is sent until they do, and Watsagent then sends
 exactly that text once. Tell them the request ID and approval command it prints, check with
 `watsagent-axi send-request status ID`, never send the same message yourself as well, and do not ask
 again after a decline unless the person asks. A request expires after 30 minutes. `watsagent-axi reply REF --text TEXT`
 quotes an archived message in its chat; `--mentions` takes user JIDs and the text must
 tag each as @NUMBER. `watsagent-axi react REF EMOJI` (or `--remove`) sets or clears your reaction, and
-`watsagent-axi edit REF --text TEXT` rewrites one of your own recent text messages (watsagent refuses
+`watsagent-axi edit REF --text TEXT` rewrites one of your own recent text messages (Watsagent refuses
 other people's messages and edits past WhatsApp's window of about 20 minutes).
 Writes need the running API and a credential the user granted the matching scope
-(`send` for sends and replies, `react` for reactions, `edit.own` for edits); watsagent refuses anything else and says why, and
+(`send` for sends and replies, `react` for reactions, `edit.own` for edits); Watsagent refuses anything else and says why, and
 watsagent-axi adds no rules of its own. Never grant yourself access or work around a
 refusal. A write is sent once: an acknowledgement is not proof of delivery, and after
 a `send_failed` or other unknown outcome, check WhatsApp rather than retrying. Text you

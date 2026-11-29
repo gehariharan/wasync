@@ -44,7 +44,7 @@ gets read.chats,read.messages. There is no destructive scope: clean, delete,
 revoke and purge always need human approval.
 The scopes send, react, edit.own, chat.state, group.admin and capture.manage need a chat
 list. Normally use --synced-chats: the client uses every chat you sync in
-wasync, now and later, and wasync keeps its chat list in step as you sync or
+Watsagent, now and later, and Watsagent keeps its chat list in step as you sync or
 unsync chats. To message any other chat or a new number it asks
 (wasync-axi send-request) and you approve each message in the web app, the
 TUI or with wasync actions approve.
@@ -55,7 +55,7 @@ name is refused. --chat and --synced-chats cannot be combined.
 --rate is requests per minute (default 60). --expires is a duration; omit it
 for no expiry.
 
-After granting, wasync offers to save the credential where wasync-axi
+After granting, Watsagent offers to save the credential where wasync-axi
 reads it (WASYNC_AXI_CONFIG_DIR, else the user config directory), private
 and written atomically, so you do not copy it by hand. It never replaces a
 different saved credential without asking. If you decline it is printed once

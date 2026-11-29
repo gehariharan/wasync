@@ -232,7 +232,7 @@ func TestDoctorOwnerDownFallsBackToQuery(t *testing.T) {
 	if r.Transport != "query" || r.Summary.Result != statusWarn || !strings.Contains(r.TransportNote, "not scoped") {
 		t.Fatalf("%+v", r)
 	}
-	if c := r.check(t, "api", sourceAXI); c.Status != statusWarn || c.Fix != "wasync serve" {
+	if c := r.check(t, "api", sourceAXI); c.Status != statusWarn || c.Fix != "watsagent serve" {
 		t.Fatalf("%+v", c)
 	}
 	if c := r.check(t, "owner", sourceWasync); c.Status != statusWarn || c.Fix != "wasync serve" {
@@ -261,7 +261,7 @@ func TestDoctorAPIWithoutCredentialUsesQuery(t *testing.T) {
 	if code != ExitOK || r.Transport != "query" {
 		t.Fatalf("exit %d\n%s", code, out)
 	}
-	if c := r.check(t, "credential", sourceAXI); c.Status != statusWarn || c.Fix != "watsagent agents grant wasync-axi --scope read.chats,read.messages" {
+	if c := r.check(t, "credential", sourceAXI); c.Status != statusWarn || c.Fix != "watsagent agents grant watsagent-axi --scope read.chats,read.messages" {
 		t.Fatalf("%+v", c)
 	}
 	for _, req := range srv.Requests {

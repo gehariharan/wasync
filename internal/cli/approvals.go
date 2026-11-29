@@ -17,7 +17,7 @@ const approvalsUsage = `Usage: wasync approvals
 
 Open the approval page in your browser, without a terminal: the messages agents
 are asking to send, each approved on its own, and your own delete confirmations.
-It needs wasync running (the TUI or serve). The link works once and only for two
+It needs Watsagent running (the TUI or serve). The link works once and only for two
 minutes, so run this command again for a fresh one.
 
 Nothing on the page approves by itself. Each approval still asks for Touch ID or
@@ -42,13 +42,13 @@ func (a *App) runApprovals(ctx context.Context, cfg config.Config, args []string
 
 const webUsage = `Usage: wasync web
 
-Open the web app in your browser: the chats wasync is syncing and their
+Open the web app in your browser: the chats Watsagent is syncing and their
 recent messages, and a picker to choose which chats to sync. It needs wasync
 running (the TUI or serve). The link works once and only for two minutes, so run
 this command again for a fresh one.
 
 The page shows message text, so open it only on a computer you trust. Choosing
-chats changes what wasync keeps; agents still see only what you gave them.
+chats changes what Watsagent keeps; agents still see only what you gave them.
 `
 
 // runWeb opens the chats page the same way runApprovals opens the approval page.

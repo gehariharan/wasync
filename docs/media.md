@@ -1,6 +1,6 @@
 # Media and attachments
 
-wasync archives attachment *details* (type, size, filename and so on) for every synced chat, and
+Watsagent archives attachment *details* (type, size, filename and so on) for every synced chat, and
 by default also downloads the files: the **Also save photos, videos and files** box on Choose chats
 starts ticked. Untick it to keep text only. You can still choose per chat, and download a single
 attachment on request.
@@ -11,14 +11,14 @@ Download selection has two layers:
 
 - Enable capture for the chats you want to archive.
 - Pick how files download in each chat: a saved per-chat policy, a one-time request for a
-  single message, or the wasync default for chats whose policy is `inherit`. The default is the
+  single message, or the Watsagent default for chats whose policy is `inherit`. The default is the
   **Also save photos, videos and files** setting (on unless you untick it), and the
   `--download-media` flag turns it on whatever the setting says. With the default off and no
   per-chat override, attachments remain available for manual download.
 
-In the web app (`wasync web`), an attachment that is not downloaded yet has a **Download** button
+In the web app (`watsagent web`), an attachment that is not downloaded yet has a **Download** button
 in a syncing chat, and the chat header's **Downloads** setting sets that chat's policy ("Only
-when I ask", "Always in this chat", "Same as wasync default"). Downloaded photos, videos and
+when I ask", "Always in this chat", "Same as Watsagent default"). Downloaded photos, videos and
 voice notes show in the chat; documents open on request. In the [terminal UI](tui.md), **m** on a
 chat cycles `manual` → `auto` → `inherit`, and **m** on a message requests its attachment once.
 
@@ -29,23 +29,23 @@ by WhatsApp account. Capture selection remains independent and must be enabled.
 
 | Policy | Behavior |
 | --- | --- |
-| `manual` | No automatic file downloads, even with the wasync default on. Request individual attachments. |
-| `auto` | Automatically download newly delivered eligible attachments in this chat, even with the wasync default off. |
-| `inherit` (default) | Follow the wasync default: the **Also save photos, videos and files** setting, or `--download-media` / `WASYNC_DOWNLOAD_MEDIA`. With both off, download manually. |
+| `manual` | No automatic file downloads, even with the Watsagent default on. Request individual attachments. |
+| `auto` | Automatically download newly delivered eligible attachments in this chat, even with the Watsagent default off. |
+| `inherit` (default) | Follow the Watsagent default: the **Also save photos, videos and files** setting, or `--download-media` / `WASYNC_DOWNLOAD_MEDIA`. With both off, download manually. |
 
 ```sh
-wasync media policy --chat CHAT_ID --mode manual
-wasync media policy --chat CHAT_ID --mode auto
-wasync media policy --chat CHAT_ID --mode inherit
-wasync media policy --chat CHAT_ID
+watsagent media policy --chat CHAT_ID --mode manual
+watsagent media policy --chat CHAT_ID --mode auto
+watsagent media policy --chat CHAT_ID --mode inherit
+watsagent media policy --chat CHAT_ID
 ```
 
-Policy changes work with or without a running wasync. They do not change capture
+Policy changes work with or without a running Watsagent. They do not change capture
 selection, remove downloaded files, or bulk-download old attachments. Disabling chat capture
 stops its downloads too. Media policies survive a local chat purge, so re-enabling capture
 restores the previous media behavior.
 
-### The wasync default
+### The Watsagent default
 
 The **Also save photos, videos and files** box on the Choose chats page (`/ui/chats/pick`) is the
 default for every chat whose policy is `inherit`. It is saved in `settings.json` in the data
@@ -53,9 +53,9 @@ directory, starts ticked, and a change applies to the next attachment that arriv
 restart. It never downloads attachments that arrived before it was ticked.
 
 ```sh
-wasync --download-media serve
+watsagent --download-media serve
 # Equivalent environment setting:
-WASYNC_DOWNLOAD_MEDIA=1 wasync serve
+WASYNC_DOWNLOAD_MEDIA=1 watsagent serve
 ```
 
 The flag is a setting for that process launch, not a preference written into every chat. An
@@ -67,18 +67,18 @@ default on for chats whose policy is `inherit`, even when the box is unticked.
 **A per-message request is one-time**, and changes no policy:
 
 ```sh
-# Keep wasync running (serve, the setup page or the terminal UI):
-wasync serve
+# Keep watsagent running (serve, the setup page or the terminal UI):
+watsagent serve
 # In another terminal:
-wasync media download --chat CHAT_ID --message-id WHATSAPP_MESSAGE_ID
-wasync query messages --chat CHAT_ID
+watsagent media download --chat CHAT_ID --message-id WHATSAPP_MESSAGE_ID
+watsagent query messages --chat CHAT_ID
 ```
 
 The command returns `queued` or `already_downloaded`; queued is not a success
 receipt for the transfer. Inspect `media_metadata.download_state` for `available`,
 `queued`, `downloading`, `downloaded`, `failed`, `queue_full` or `interrupted`.
 Repeated active requests are deduplicated. Re-request an interrupted/failed file
-to retry. Commands reuse the running wasync's signed local channel and `send.token`;
+to retry. Commands reuse the running Watsagent's signed local channel and `send.token`;
 read-only query commands never trigger downloads. Media-control endpoints require
 `send.token` and reject `api.token`. With `--no-api`, use the terminal UI instead. Offline mode
 can edit policies and browse the archive, but cannot download from WhatsApp.
@@ -89,7 +89,7 @@ Images, documents, videos, audio/voice notes and ordinary WebP stickers are
 eligible in enabled chats. Lottie stickers retain metadata only. View-once and disappearing
 attachments are excluded. Downloads run in a bounded background queue and
 use whatsmeow's authenticated decryption and integrity checking. Files are streamed to disk
-without a wasync-specific size cap and stored under the private `media/ACCOUNT/CHAT_HASH/`
+without a Watsagent-specific size cap and stored under the private `media/ACCOUNT/CHAT_HASH/`
 directory. Sender filenames are display metadata only and are never used as paths: downloads
 use hashed names and a fixed safe MIME-to-extension mapping. Unknown types use `.bin`.
 
@@ -116,7 +116,7 @@ downloaded files.
 Download cleanup failures (for example, a file open in another Windows program)
 do not stop message capture. A background sweep retries removal of orphaned
 managed downloads at startup and every thirty seconds while the media folders hold files;
-once a sweep finds them empty it rests until wasync writes a file there again. Unrecognized
+once a sweep finds them empty it rests until Watsagent writes a file there again. Unrecognized
 files placed in the media directory are not swept. Close other programs holding downloaded
 files if cleanup remains pending.
 
@@ -144,7 +144,7 @@ or pairing status.
 
 ## Media size
 
-wasync has no fixed 25 MiB sending or download limit. Uploads use whatsmeow's
+Watsagent has no fixed 25 MiB sending or download limit. Uploads use whatsmeow's
 streaming encryption/upload API; downloads write to disk and verify the message's
 advertised length plus upstream cryptographic integrity. WhatsApp's current
 service/type limits and media availability still apply; removing an application
@@ -160,9 +160,9 @@ An image an agent sends through the API must likewise be a JPEG or PNG of at mos
 For a long explicit upload, increase the CLI's command timeout, for example:
 
 ```sh
-wasync --timeout 30m send --to CHAT_ID --file ./large-report.pdf
+watsagent --timeout 30m send --to CHAT_ID --file ./large-report.pdf
 ```
 
-The running wasync's authenticated send route honors client cancellation rather
+The running Watsagent's authenticated send route honors client cancellation rather
 than imposing the ordinary short query timeout. Only an explicit send invocation
 uploads a file; enabling downloads never sends a conversation message.

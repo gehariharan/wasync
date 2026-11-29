@@ -16,7 +16,7 @@ const tailnetUsage = `Usage: wasync tailnet allow --host NAME --login LOGIN
        wasync tailnet status
 
 Open the web app from your other computers on your Tailscale network, through
-` + "`tailscale serve`" + ` on this computer. wasync keeps listening on loopback only.
+` + "`tailscale serve`" + ` on this computer. Watsagent keeps listening on loopback only.
 
   allow   --host is this computer's tailnet name, as in its HTTPS address
           (for example machine.example.ts.net). --login is the Tailscale login

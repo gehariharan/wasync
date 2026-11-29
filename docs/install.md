@@ -13,8 +13,8 @@ release workflow produces these downloads:
 
 | Platform | Download | Installation |
 | --- | --- | --- |
-| macOS 15+, Apple Silicon, the wasync app | `wasync_VERSION_darwin_arm64.dmg` | Open the disk image and follow the [macOS app](#macos-app) steps |
-| macOS 15+, Intel, the wasync app | `wasync_VERSION_darwin_amd64.dmg` | Open the disk image and follow the [macOS app](#macos-app) steps |
+| macOS 15+, Apple Silicon, the Watsagent app | `wasync_VERSION_darwin_arm64.dmg` | Open the disk image and follow the [macOS app](#macos-app) steps |
+| macOS 15+, Intel, the Watsagent app | `wasync_VERSION_darwin_amd64.dmg` | Open the disk image and follow the [macOS app](#macos-app) steps |
 | macOS 15+, Apple Silicon, the command only | `wasync_VERSION_darwin_arm64.pkg` | Open the package and follow Installer |
 | macOS 15+, Intel, the command only | `wasync_VERSION_darwin_amd64.pkg` | Open the package and follow Installer |
 | Linux x86-64, glibc 2.35+ | `wasync_VERSION_linux_amd64.tar.gz` | Extract and run `./install.sh` |
@@ -50,8 +50,8 @@ and the old environment variables, config folder, skill and hooks still work.
 | macOS `.pkg` | Always installed. The installer lists **AXI for agents (watsagent-axi)** next to Watsagent, both locked on. |
 | Linux archive | Always installed by `./install.sh`, without asking. |
 | macOS `.dmg` (the Watsagent app) | Always inside `wasync.app`. |
-| Windows Setup | Always installed beside `wasync.exe` and the Watsagent app, including by a silent install. |
-| Windows ZIP | The ZIP already contains `wasync-axi.exe` next to `wasync.exe`; extracting installs and configures nothing. |
+| Windows Setup | Always installed beside `watsagent.exe` and the Watsagent app, including by a silent install. |
+| Windows ZIP | The ZIP already contains `watsagent-axi.exe` next to `watsagent.exe`; extracting installs and configures nothing. |
 | Homebrew | `brew install gehariharan/tap/watsagent-axi` (see [Homebrew](#homebrew)). |
 | Microsoft Store | Not offered: the Store edition is Watsagent only (see [Windows](windows.md#microsoft-store-edition)). |
 
@@ -63,15 +63,15 @@ archive, connect it from Watsagent's **Connect an agent** step.
 Open the downloaded disk image, then:
 
 1. Drag Watsagent to Applications.
-2. Eject the "wasync" installer disk.
+2. Eject the "Watsagent" installer disk.
 3. Open Watsagent from Applications or Spotlight.
 
 The disk image window says the same. The mounted disk stays on the desktop until you eject it; its icon opens that installer window again, not the app.
 
 ## macOS package
 
-The package installs `/usr/local/bin/wasync` and dependency notices under
-`/usr/local/share/wasync`, and **AXI for agents** at `/usr/local/bin/wasync-axi`. It asks
+The package installs `/usr/local/bin/watsagent` and dependency notices under
+`/usr/local/share/wasync`, and **AXI for agents** at `/usr/local/bin/watsagent-axi`. It asks
 for administrator approval. After installation,
 open Terminal and run:
 
@@ -81,7 +81,7 @@ watsagent setup
 ```
 
 If an earlier manual or Homebrew installation is still on PATH, check
-`command -v wasync`. This package installs `/usr/local/bin/wasync`; use that
+`command -v watsagent`. This package installs `/usr/local/bin/watsagent`; use that
 explicit path to verify it, and keep only one installation method active.
 
 Starting with `0.1.0-preview.5`, macOS executables use Developer ID Application
@@ -90,8 +90,8 @@ signatures and include validated stapled notarization tickets. Older previews
 were unsigned/ad hoc. No installer removes quarantine or bypasses Gatekeeper.
 
 The package rejects the wrong CPU architecture, unsupported macOS versions and an existing
-`/usr/local/bin/wasync` symlink owned by another installation method (for example Homebrew).
-When another installation method already owns `/usr/local/bin/wasync-axi` as a symlink, the
+`/usr/local/bin/watsagent` symlink owned by another installation method (for example Homebrew).
+When another installation method already owns `/usr/local/bin/watsagent-axi` as a symlink, the
 package keeps that copy and installs Watsagent as usual.
 
 ## Linux archive
@@ -143,7 +143,7 @@ On a copy installed by Windows Setup, and on the macOS app in your Applications 
 downloads the installer for your computer and checks its SHA-256 against the release's
 `checksums.txt` and against GitHub's own digest of the file. Then:
 
-- Windows: when your installed `wasync.exe` is signed, the new Setup must be signed by the
+- Windows: when your installed `watsagent.exe` is signed, the new Setup must be signed by the
   same publisher (older unsigned previews use the checksum alone). Setup runs silently, in
   the same folder and with the choices you made before.
 - macOS: Watsagent copies the app out of the release's disk image
@@ -227,7 +227,7 @@ purpose, so the agent tool can be installed, upgraded or removed on its own. The
 combined release's core source formula is Linux-only. The source formulas use Homebrew's Go and allow
 Go to download the project-selected toolchain when needed.
 
-Each release generates `wasync.rb`, a Homebrew **cask** that installs the
+Each release generates `watsagent.rb`, a Homebrew **cask** that installs the
 prebuilt native macOS executable and verifies its archive checksum. It performs
 no source build. The public tap downloads signed release assets without GitHub
 authentication:
@@ -248,17 +248,17 @@ watsagent version
 ```
 
 A line that says a package is not installed is fine: a copy from before the rename has only
-`wasync`, and a new installation may have only `watsagent`.
+`watsagent`, and a new installation may have only `watsagent`.
 
 If AXI is installed, upgrade it with
 `brew upgrade gehariharan/tap/watsagent-axi; brew upgrade gehariharan/tap/wasync-axi`
-(a line that says a package is not installed is fine). The `wasync` and `wasync-axi`
+(a line that says a package is not installed is fine). The `watsagent` and `watsagent-axi`
 commands still work for existing installs.
 Homebrew upgrades preserve the local archive, capture preferences and pairing.
 
 Releases from `0.1.0-preview.5` onward are Developer ID signed and notarized.
 Homebrew's quarantine behavior is preserved; no cask hook disables Gatekeeper.
 Existing manual launchers may
-precede the Homebrew binary; check `command -v wasync` and use
-`/usr/local/bin/wasync` on Intel or `/opt/homebrew/bin/wasync` on Apple Silicon to
+precede the Homebrew binary; check `command -v watsagent` and use
+`/usr/local/bin/watsagent` on Intel or `/opt/homebrew/bin/watsagent` on Apple Silicon to
 select the installed release explicitly.
