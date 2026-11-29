@@ -86,6 +86,9 @@ func (a *App) tuiAction(offline bool) action {
 		if lists, ok := client.(interface{ ConfigureLists(string) }); ok {
 			lists.ConfigureLists(cfg.DataDir)
 		}
+		if err = recordEarlierUnlink(clientCtx, cfg.DataDir, store, client); err != nil {
+			return err
+		}
 		if stateDir, ok := client.(interface{ ConfigureStateDir(string) }); ok {
 			stateDir.ConfigureStateDir(cfg.DataDir)
 		}

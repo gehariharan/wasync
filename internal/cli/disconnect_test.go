@@ -306,3 +306,114 @@ func TestServeNotifiesOnLoggedOutAndRelinksInAppBackToNormal(t *testing.T) {
 		t.Fatalf("serve exit: %v", err)
 	}
 }
+
+func openRealClient(ctx context.Context, path string, log *slog.Logger) (Client, error) {
+	return whatsapp.Open(ctx, path, log)
+}
+
+func TestServeShowsUnlinkedScreenWhenAnEarlierReleaseSawTheLogout(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	dir := filepath.Join(t.TempDir(), "data")
+	if err := localfs.EnsureDir(dir); err != nil {
+		t.Fatal(err)
+	}
+	_ = firstopen.Done(dir, time.Now().Add(-time.Hour))
+	doneSetup := true
+	_, _ = prefs.Open(dir).Update(func(s *prefs.Settings) { s.Use = prefs.UseAgents; s.SetupDone = &doneSetup })
+
+	// The archive belongs to an account that received messages, but session.db
+	// has no device: WhatsApp logged this computer out under an earlier release,
+	// which neither kept the device nor wrote connection-state.json.
+	store, err := storage.Open(ctx, filepath.Join(dir, "archive.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	account, err := store.UseAccount(ctx, "15550000000@s.whatsapp.net")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := store.SaveGroups(ctx, account, []storage.Group{{ID: "g1@g.us", Name: "Family"}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.SetEnabled(ctx, account, []string{"g1@g.us"}, true); err != nil {
+		t.Fatal(err)
+	}
+	beforeLast := time.Now().Add(-time.Millisecond)
+	if _, err := store.Apply(ctx, account, []storage.Message{{GroupID: "g1@g.us", MessageID: "LAST", Timestamp: time.Now(), Type: "text", Text: "hi", Source: "live"}}); err != nil {
+		t.Fatal(err)
+	}
+	afterLast := time.Now()
+	if err := store.Close(); err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(50 * time.Millisecond)
+
+	app := &App{Out: io.Discard, Err: io.Discard, Human: humancheck.NewGate(&humanStub{}), OpenClient: openRealClient}
+	apiAddr := "127.0.0.1:" + freePort(t)
+	runDone := make(chan error, 1)
+	go func() { runDone <- app.Run(ctx, []string{"--data-dir", dir, "--api-addr", apiAddr, "serve"}) }()
+
+	jar := &simpleJarCLI{}
+	browser := &http.Client{Jar: jar, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	var enter *http.Response
+	for deadline := time.Now().Add(10 * time.Second); ; {
+		select {
+		case err := <-runDone:
+			t.Fatalf("serve exited instead of staying up for relinking: %v", err)
+		default:
+		}
+		if app.NewLink != nil {
+			if enter, err = browser.Get(app.NewLink("chats")); err == nil {
+				break
+			}
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("serve did not start its local API")
+		}
+		time.Sleep(25 * time.Millisecond)
+	}
+	enter.Body.Close()
+	if enter.Header.Get("Location") != "/ui/connection" {
+		t.Fatalf("NewLink('chats') redirected to %q, want /ui/connection", enter.Header.Get("Location"))
+	}
+	res, err := browser.Get("http://" + apiAddr + "/ui/connection")
+	if err != nil {
+		t.Fatal(err)
+	}
+	page, _ := io.ReadAll(res.Body)
+	res.Body.Close()
+	if !strings.Contains(string(page), "WhatsApp unlinked this computer") || !strings.Contains(string(page), "Link WhatsApp again") {
+		t.Fatalf("connection page:\n%s", page)
+	}
+
+	d, ok := linkstate.Read(dir)
+	if !ok || d.Kind != linkstate.LoggedOut {
+		t.Fatalf("recorded disconnect = %+v ok=%v, want logged_out", d, ok)
+	}
+	if d.At.Before(beforeLast.Truncate(time.Millisecond)) || d.At.After(afterLast) {
+		t.Fatalf("disconnect time %v is not the last received message (between %v and %v)", d.At, beforeLast, afterLast)
+	}
+
+	cancel()
+	if err := <-runDone; err != nil {
+		t.Fatalf("serve exit: %v", err)
+	}
+}
+
+func TestServeOnFreshInstallKeepsFirstRunAndRecordsNoUnlink(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "data")
+	if err := localfs.EnsureDir(dir); err != nil {
+		t.Fatal(err)
+	}
+	app := &App{Out: io.Discard, Err: io.Discard, Human: humancheck.NewGate(&humanStub{}), OpenClient: openRealClient}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	err := app.Run(ctx, []string{"--data-dir", dir, "--api-addr", "127.0.0.1:" + freePort(t), "serve"})
+	if err == nil || !strings.Contains(err.Error(), "pair using watsagent login first") {
+		t.Fatalf("serve on a fresh install = %v, want the first-run pairing error", err)
+	}
+	if d, ok := linkstate.Read(dir); ok {
+		t.Fatalf("fresh install recorded a disconnect: %+v", d)
+	}
+}

@@ -393,13 +393,6 @@ func DescribeTray(st cli.OwnerStatus, own bool, lastExit string) TrayState {
 		ts.Action = info.TrayMenu
 		ts.ActionPage = "connection"
 		ts.Tooltip = info.TrayTooltip
-		return ts
-	}
-	if st.Connection == "attention required" || st.Connection == "capture stopped" || st.Connection == "unlinked" {
-		ts.Attention = true
-		ts.Action = "WhatsApp needs attention — Open Watsagent…"
-		ts.ActionPage = "connection"
-		ts.Tooltip = "Watsagent — Needs attention"
 	}
 	return ts
 }

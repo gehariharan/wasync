@@ -51,21 +51,13 @@ var (
 func main() {
 	regular := flag.String("font-regular", "", "Inter Regular .ttf")
 	semibold := flag.String("font-semibold", "", "Inter SemiBold .ttf")
-	trayOnly := flag.Bool("tray-only", false, "only regenerate the attention tray icons")
 	flag.Parse()
-	if !*trayOnly && (*regular == "" || *semibold == "") {
+	if *regular == "" || *semibold == "" {
 		log.Fatal("pass -font-regular and -font-semibold (Inter, from https://rsms.me/inter)")
 	}
 	logo := read(filepath.Join(desktop, "logo.svg"))
 	glyph := read(filepath.Join(desktop, "tray-template.svg"))
 	glyphAttention := read(filepath.Join(desktop, "tray-template-attention.svg"))
-
-	if *trayOnly {
-		writePNG(filepath.Join(appIcons, "tray-attention.png"), trayAttention(logoAt(logo, 64)))
-		writePNG(filepath.Join(appIcons, "tray-template-attention.png"), menuBarGlyph(glyphAttention))
-		fmt.Println("tray attention assets written")
-		return
-	}
 
 	// The app's own icon, and the icons its menu-bar or tray icon uses.
 	writePNG(filepath.Join(appIcons, "tray.png"), logoAt(logo, 64))

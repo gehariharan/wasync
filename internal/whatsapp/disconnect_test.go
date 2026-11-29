@@ -146,3 +146,37 @@ func TestLoggedOutRelinkTransitionBackToNormalAndFailedRetryKeepsDisconnect(t *t
 		t.Fatal("connection-state.json remained after relink")
 	}
 }
+
+func TestReconnectAfterPermanentDisconnectReportsTheNewAttempt(t *testing.T) {
+	ctx := context.Background()
+	dir := privateTestDir(t)
+	session := filepath.Join(dir, "session.db")
+	savePairedFixture(t, session)
+
+	c, err := Open(ctx, session, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	c.ConfigureStateDir(dir)
+
+	// A permanent disconnect while nothing waits on the connection leaves its error queued.
+	c.handleEvent(&events.StreamReplaced{})
+	if c.Status().Disconnect.Kind != linkstate.StreamReplaced {
+		t.Fatalf("disconnect = %+v", c.Status().Disconnect)
+	}
+
+	// The next dial authenticates; Connect must report that success, not the earlier error.
+	c.dial = func(context.Context) error {
+		go c.handleEvent(&events.Connected{})
+		return nil
+	}
+	waitCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+	if err := c.Connect(waitCtx); err != nil {
+		t.Fatalf("Connect after an earlier permanent disconnect = %v, want nil", err)
+	}
+	if st := c.Status(); st.Connection != "online" || st.Disconnect.Active() {
+		t.Fatalf("after reconnect: %+v", st)
+	}
+}

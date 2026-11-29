@@ -160,6 +160,31 @@ func (a *App) startWebhooks(ctx context.Context, cfg config.Config, store *stora
 	}
 }
 
+// recordEarlierUnlink records a LoggedOut disconnect when the archive already
+// belongs to a linked account but session.db no longer holds a device and no
+// disconnect is on record, as after a logout seen by an earlier release.
+func recordEarlierUnlink(ctx context.Context, dataDir string, store *storage.Store, client Client) error {
+	if client.Paired() {
+		return nil
+	}
+	if _, ok := linkstate.Read(dataDir); ok {
+		return nil
+	}
+	account, err := store.Account(ctx)
+	if err != nil || account == nil {
+		return err
+	}
+	d := linkstate.Disconnect{Kind: linkstate.LoggedOut}
+	snap, err := store.ArchiveStatus(ctx, account.ID)
+	if err != nil {
+		return err
+	}
+	if snap.LastReceived != nil {
+		d.At = *snap.LastReceived
+	}
+	return linkstate.Record(dataDir, d)
+}
+
 func (a *App) serveAction(offline bool) action { return a.ownerAction(offline, false, false) }
 
 // setupAction is serve that also links WhatsApp from a page in the browser and
@@ -190,6 +215,9 @@ func (a *App) ownerAction(offline, setupMode, appMode bool) action {
 				return err
 			}
 			defer func() { result = errors.Join(result, client.Close()) }()
+			if err = recordEarlierUnlink(ctx, cfg.DataDir, store, client); err != nil {
+				return err
+			}
 			if stateDir, ok := client.(interface{ ConfigureStateDir(string) }); ok {
 				stateDir.ConfigureStateDir(cfg.DataDir)
 			}

@@ -267,6 +267,7 @@ func (c *Client) Connect(ctx context.Context) error {
 	if !c.Paired() {
 		return ErrNotPaired
 	}
+	c.drainSignals()
 	c.connection.Store("connecting")
 	connect := c.wa().ConnectContext
 	if c.dial != nil {
@@ -388,7 +389,15 @@ func (c *Client) startFreshDevice(ctx context.Context) error {
 	c.anchorMu.Unlock()
 	c.useDevice(c.container.NewDevice())
 	c.unlinked.Store(false)
-	// Forget signals left over from the rejected login.
+	c.drainSignals()
+	c.lastError.Store("")
+	c.connection.Store("offline")
+	return nil
+}
+
+// drainSignals forgets fatal and connected signals left over from an earlier
+// connection, so the next wait reports only the attempt that follows.
+func (c *Client) drainSignals() {
 	select {
 	case <-c.fatal:
 	default:
@@ -397,9 +406,6 @@ func (c *Client) startFreshDevice(ctx context.Context) error {
 	case <-c.connected:
 	default:
 	}
-	c.lastError.Store("")
-	c.connection.Store("offline")
-	return nil
 }
 func (c *Client) waitAuthenticated(ctx context.Context) error {
 	select {

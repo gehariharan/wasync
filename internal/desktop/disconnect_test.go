@@ -30,11 +30,11 @@ func TestDescribeTrayCoversAllPermanentDisconnectsAndRecovery(t *testing.T) {
 		wantAction string
 		wantStatus string
 	}{
-		{linkstate.LoggedOut, &no, "WhatsApp unlinked — Link again…", "WhatsApp unlinked this computer"},
-		{linkstate.StreamReplaced, &yes, "Session replaced — Reconnect…", "WhatsApp session replaced elsewhere"},
-		{linkstate.TemporaryBan, &yes, "Account restricted — Open Watsagent…", "WhatsApp temporarily restricted this account"},
-		{linkstate.ClientOutdated, &yes, "Update required — Open Watsagent…", "Update Watsagent to reconnect"},
-		{linkstate.Other, &yes, "WhatsApp needs attention — Open Watsagent…", "WhatsApp stopped syncing"},
+		{linkstate.LoggedOut, &no, "WhatsApp unlinked - Link again…", "WhatsApp unlinked this computer"},
+		{linkstate.StreamReplaced, &yes, "Session replaced - Reconnect…", "WhatsApp session replaced elsewhere"},
+		{linkstate.TemporaryBan, &yes, "Account restricted - Open Watsagent…", "WhatsApp temporarily restricted this account"},
+		{linkstate.ClientOutdated, &yes, "Update required - Open Watsagent…", "Update Watsagent to reconnect"},
+		{linkstate.Other, &yes, "WhatsApp needs attention - Open Watsagent…", "WhatsApp stopped syncing"},
 	} {
 		st := cli.OwnerStatus{
 			Running:    true,
@@ -46,6 +46,13 @@ func TestDescribeTrayCoversAllPermanentDisconnectsAndRecovery(t *testing.T) {
 		got := DescribeTray(st, true, "")
 		if !got.Attention || got.Action != tc.wantAction || got.ActionPage != "connection" || got.Status != tc.wantStatus {
 			t.Fatalf("%s: DescribeTray = %+v", tc.kind, got)
+		}
+	}
+
+	for _, conn := range []string{"attention required", "capture stopped", "unlinked"} {
+		got := DescribeTray(cli.OwnerStatus{Running: true, Answered: true, Paired: &yes, Connection: conn}, true, "")
+		if got.Attention || got.Action != "" || got.ActionPage != "" || got.Tooltip != "Watsagent" {
+			t.Fatalf("connection %q without a recorded disconnect raised tray attention: %+v", conn, got)
 		}
 	}
 
