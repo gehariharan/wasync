@@ -10,7 +10,7 @@ import (
 // Windows has no Dock: the taskbar button comes and goes with the window.
 func showInDock(bool) {}
 
-func wasyncName() string { return "wasync.exe" }
+func wasyncName(command string) string { return command + ".exe" }
 
 // wasyncCommand starts wasync with no console window of its own.
 func wasyncCommand(name string, args ...string) *exec.Cmd {

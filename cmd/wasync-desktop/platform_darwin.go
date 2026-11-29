@@ -32,6 +32,6 @@ func showInDock(show bool) {
 	application.InvokeSync(func() { C.wasync_show_in_dock(v) })
 }
 
-func wasyncName() string { return "wasync" }
+func wasyncName(command string) string { return command }
 
 func wasyncCommand(name string, args ...string) *exec.Cmd { return exec.Command(name, args...) }

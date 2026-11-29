@@ -27,6 +27,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/gehariharan/wasync/internal/brand"
 	"github.com/gehariharan/wasync/internal/buildinfo"
 	"github.com/gehariharan/wasync/internal/cli"
 	"github.com/gehariharan/wasync/internal/config"
@@ -72,7 +73,7 @@ func run() error {
 	background := flags.Bool(service.BackgroundFlag[2:], false, "start in the menu bar or notification area only, as at login")
 	flags.StringVar(&cfg.DataDir, "data-dir", cfg.DataDir, "dedicated private data directory")
 	flags.StringVar(&cfg.APIAddr, "api-addr", cfg.APIAddr, "local API loopback address for the Watsagent the app starts")
-	wasync := flags.String("wasync", "", "the wasync command to start (default: the one beside this app)")
+	wasync := flags.String("wasync", "", "the watsagent command to start (default: the one beside this app)")
 	version := flags.Bool("version", false, "show installed build information")
 	if err = flags.Parse(os.Args[1:]); err != nil {
 		return err
@@ -89,7 +90,7 @@ func run() error {
 		return err
 	}
 	if *wasync == "" {
-		*wasync = filepath.Join(filepath.Dir(self), wasyncName())
+		*wasync = besideApp(filepath.Dir(self))
 	}
 	cfg, logFile, err := openData(context.Background(), cfg)
 	if err != nil {
@@ -399,4 +400,17 @@ func (d *desktopApp) load(w *application.WebviewWindow) {
 func problemPage(err error) string {
 	return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Watsagent</title></head><body><h1>Watsagent could not start</h1><p>` +
 		html.EscapeString(err.Error()) + `</p><p>Close this window and open Watsagent again from its icon to try again.</p></body></html>`
+}
+
+// besideApp is the core command in dir: watsagent, or the older wasync when
+// only that one is there.
+func besideApp(dir string) string {
+	path := filepath.Join(dir, wasyncName(brand.Command))
+	if _, err := os.Stat(path); err != nil {
+		legacy := filepath.Join(dir, wasyncName(brand.LegacyCommand))
+		if _, err := os.Stat(legacy); err == nil {
+			return legacy
+		}
+	}
+	return path
 }
