@@ -82,7 +82,34 @@ image again, then signs, notarizes and staples the image. It uses the same ident
 Keychain and notary profile as the rest of the step. `scripts/test-macos-dmg.sh` checks
 an image, and on GitHub-hosted runners starts the app from it with a new data directory.
 
-## Preview publication
+## Release publication
+
+A release version without a `-` pre-release suffix (such as `1.0.0`) produces a
+normal (final, non-pre-release) GitHub release and release notes without
+"preview" wording. A version with a pre-release suffix (such as
+`0.1.0-preview.YYYYMMDDHHMMSS`) keeps GitHub pre-release status and preview
+release notes. The in-app updater, Homebrew tap publisher
+(`scripts/publish-tap.sh`), Windows install script and website release lookup
+all order versions with Semantic Versioning, so a final release outranks every
+`0.1.0-preview.*` build and existing preview installs are offered it
+automatically.
+
+To cut a final release, dispatch **Build prebuilt installers** (`release.yml`)
+with a plain version (for example `1.0.0`) to create a draft release, run
+**Sign draft macOS release** (`sign-release.yml`) with that version or tag to
+sign and notarize both Mac architectures on the `wasync-signing` runner and
+upload the signed Mac assets, `checksums.txt`, `watsagent.rb` and `wasync.rb`
+back to the draft, then run **Verify and publish signed release**
+(`publish-signed.yml`). Do not bypass notarization by publishing a draft
+directly.
+
+To require older copies to update, pass the optional `min_version` input (for
+example `1.0.0`; default empty) when dispatching `release.yml`. When set, the
+workflow publishes `update-policy.json` (`{"min_version":"1.0.0"}`) with the
+release and covers it in `checksums.txt`. Copies older than `min_version` show
+a blocking **Update required** screen with the install action (even when
+automatic checks are turned off) and tell `watsagent-axi` and MCP clients that
+an update is required.
 
 Main updates start `auto-release.yml`, except ordinary documentation and generated
 Homebrew-only commits. Changes to the embedded `axi/skills/wasync-axi/SKILL.md`
@@ -103,24 +130,18 @@ identifier are unchanged by the repository rename. AXI's signing identifier is
 
 `publish-signed.yml` independently verifies the signed draft on both Mac CPUs
 and Windows, checks the full asset checksum manifest and generated formula
-contents, and publishes it. It updates `Casks/watsagent.rb`, `Formula/watsagent.rb`, `Formula/watsagent-axi.rb` and
+contents, and publishes it (as a normal release for plain versions, or as a
+pre-release when the version carries a pre-release suffix). It updates
+`Casks/watsagent.rb`, `Formula/watsagent.rb`, `Formula/watsagent-axi.rb` and
 the deprecated `Casks/wasync.rb`, `Formula/wasync.rb`, `Formula/wasync-axi.rb` and
 `Formula/whatsapp-axi.rb` on this same repository's main branch with the normal
 workflow token, then runs Homebrew installation checks. A failed publishing step
 can be retried; it must not change already published binaries or tags.
 
-The root `release.yml` also supports a manually requested version or root tag,
-producing a draft only. To sign and publish such a draft when `auto-release.yml`
-is disabled, run **Sign draft macOS release** (`sign-release.yml`,
-`workflow_dispatch` only) with the draft version or tag. It downloads the draft,
-signs and notarizes both Mac architectures on the `wasync-signing` runner, and
-uploads the signed Mac assets, `checksums.txt`, `watsagent.rb` and `wasync.rb` back to the draft.
-Then run **Verify and publish signed release** (`publish-signed.yml`). Do
-not bypass notarization by publishing a draft directly. Windows release
-executables and the Setup installer are Authenticode signed and timestamped in
-`release.yml` using Microsoft Artifact Signing (`windows-signing` environment,
-OIDC) and verified before the draft is created. Linux core binaries target
-glibc 2.35+; AXI binaries are static.
+Windows release executables and the Setup installer are Authenticode signed and
+timestamped in `release.yml` using Microsoft Artifact Signing (`windows-signing`
+environment, OIDC) and verified before the draft is created. Linux core binaries
+target glibc 2.35+; AXI binaries are static.
 
 ### Signing runner operation
 
@@ -149,7 +170,7 @@ Run on macOS or Linux with Go, a C compiler, Python 3 and the platform's packagi
 tools installed:
 
 ```sh
-scripts/package.sh 0.1.0-preview.1
+scripts/package.sh 1.0.0
 ```
 
 Outputs are written under `dist/VERSION/OS_ARCH/` (ignored by Git). Each build

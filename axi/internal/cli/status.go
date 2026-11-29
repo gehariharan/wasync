@@ -206,6 +206,13 @@ func (a *App) writeWasync(o *output.Writer, d detection, detail bool) {
 
 func (a *App) hints(d detection) []string {
 	var h []string
+	if d.sel.Version != nil && d.sel.Version.UpdateRequired {
+		msg := "Watsagent update required; ask the user to update Watsagent"
+		if d.sel.Version.MinVersion != "" {
+			msg = "Watsagent update required (minimum supported version " + d.sel.Version.MinVersion + "); ask the user to update Watsagent"
+		}
+		h = append(h, msg)
+	}
 	switch d.state {
 	case StateNotInstalled:
 		h = append(h, "Install Watsagent: "+installhint.InstallCore(),
@@ -588,6 +595,12 @@ func (a *App) writeBrief(d detection, waWarn *whatsappWarning, chats *contract.C
 			out["warning"] = waWarn.Summary
 			out["whatsapp"] = waWarn
 		}
+		if d.sel.Version != nil && d.sel.Version.UpdateRequired {
+			out["update_required"] = true
+			if d.sel.Version.MinVersion != "" {
+				out["min_version"] = d.sel.Version.MinVersion
+			}
+		}
 		if hasLast {
 			out["last_session"] = last
 		}
@@ -605,6 +618,13 @@ func (a *App) writeBrief(d detection, waWarn *whatsappWarning, chats *contract.C
 	if waWarn != nil {
 		o.Field(0, "whatsapp", waWarn.State)
 		o.Field(0, "warning", waWarn.Summary)
+	}
+	if d.sel.Version != nil && d.sel.Version.UpdateRequired {
+		msg := "Watsagent update required"
+		if d.sel.Version.MinVersion != "" {
+			msg += " (minimum supported version " + d.sel.Version.MinVersion + ")"
+		}
+		o.Field(0, "update_required", msg)
 	}
 	if c.Status != "ok" {
 		o.Field(0, "compatibility", c.Status)

@@ -419,3 +419,34 @@ func TestHomeShowsAnApprovedSendList(t *testing.T) {
 		}
 	}
 }
+
+func TestUpdateRequiredIsReportedToAgentsWithoutOfflineFallback(t *testing.T) {
+	srv := testutil.NewAPI(t)
+	v := testutil.FakeVersion()
+	v.UpdateRequired = true
+	v.MinVersion = "1.0.0"
+	srv.Version = v
+	updErr := map[string]any{
+		"request_id": "r-upd",
+		"error_code": contract.CodeUpdateRequired,
+		"error":      "Watsagent update required: running 0.1.0-preview.20261129192033, minimum supported version is 1.0.0",
+		"help":       "Ask the user to update Watsagent to 1.0.0 in the Watsagent app",
+	}
+	srv.Routes["/chats"] = updErr
+	srv.Routes["/diagnostics"] = updErr
+	bin, _ := testutil.FakeWasync(t, testutil.ModeOK)
+	h := newHarness(t)
+	h.env["WASYNC_API_ADDR"] = srv.Addr()
+	h.env["WASYNC_BIN"] = bin // even with offline binary available, must not fall back
+	h.env["WHATSAPP_AXI_TOKEN"] = "wsa_test"
+
+	if out, code := h.run(t, "chats"); code != ExitError || !strings.Contains(out, "update_required") || !strings.Contains(strings.ToLower(out), "update required") {
+		t.Fatalf("chats with update required: code=%d\n%s", code, out)
+	}
+	if out, code := h.run(t, "doctor"); code != ExitError || !strings.Contains(strings.ToLower(out), "update required") {
+		t.Fatalf("doctor with update required: code=%d\n%s", code, out)
+	}
+	if out, code := h.run(t); code != ExitOK || !strings.Contains(out, "update_required") || !strings.Contains(strings.ToLower(out), "update required") {
+		t.Fatalf("home with update required: code=%d\n%s", code, out)
+	}
+}

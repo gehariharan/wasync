@@ -140,6 +140,17 @@ jobs:
           '@ | Set-Content -Path $list -Encoding utf8
           $unverifiable = Join-Path $env:RUNNER_TEMP 'install-windows-no-checksums.json'
           '[{"tag_name": "v0.1.0-preview.4", "draft": false, "assets": [{"name": "wasync_0.1.0-preview.4_windows_amd64-setup.exe", "browser_download_url": "https://example.invalid/4.exe"}]}]' | Set-Content -Path $unverifiable -Encoding utf8
+          $withFinal = Join-Path $env:RUNNER_TEMP 'install-windows-with-final.json'
+          @'
+          [
+            {"tag_name": "v0.1.0-preview.20261129192033", "draft": false, "prerelease": true, "assets": [
+              {"name": "wasync_0.1.0-preview.20261129192033_windows_amd64-setup.exe", "browser_download_url": "https://example.invalid/preview.exe"},
+              {"name": "checksums.txt", "browser_download_url": "https://example.invalid/preview.txt"}]},
+            {"tag_name": "v0.1.0", "draft": false, "prerelease": false, "assets": [
+              {"name": "wasync_0.1.0_windows_amd64-setup.exe", "browser_download_url": "https://example.invalid/final.exe"},
+              {"name": "checksums.txt", "browser_download_url": "https://example.invalid/final.txt"}]}
+          ]
+          '@ | Set-Content -Path $withFinal -Encoding utf8
           foreach ($shell in 'powershell', 'pwsh') {
             $err = & $shell -NoProfile -ExecutionPolicy Bypass -File ./scripts/install-windows.ps1 -DryRun -ReleasesJson $unverifiable 2>&1 | Out-String
             if ($LASTEXITCODE -eq 0) { throw "install-windows.ps1 in $shell accepted a release with no checksums.txt" }
@@ -148,6 +159,10 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw "install-windows.ps1 failed in ${shell}: $out" }
             if ($out -notmatch 'Release:\s+v0\.1\.0-preview\.2\s') { throw "install-windows.ps1 in $shell did not choose v0.1.0-preview.2: $out" }
             if ($out -notmatch 'Setup:\s+wasync_0\.1\.0-preview\.2_windows_amd64-setup\.exe') { throw "install-windows.ps1 in $shell chose the wrong Setup program: $out" }
+            $finalOut = & $shell -NoProfile -ExecutionPolicy Bypass -File ./scripts/install-windows.ps1 -DryRun -ReleasesJson $withFinal | Out-String
+            if ($LASTEXITCODE -ne 0) { throw "install-windows.ps1 (final) failed in ${shell}: $finalOut" }
+            if ($finalOut -notmatch 'Release:\s+v0\.1\.0\s') { throw "install-windows.ps1 in $shell did not prefer v0.1.0 over preview: $finalOut" }
+            if ($finalOut -notmatch 'Setup:\s+wasync_0\.1\.0_windows_amd64-setup\.exe') { throw "install-windows.ps1 in $shell chose the wrong final Setup program: $finalOut" }
           }
         shell: pwsh
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

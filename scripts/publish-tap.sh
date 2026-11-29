@@ -26,16 +26,43 @@ if [[ -z "$new_version" ]]; then
   echo "publish-tap: cannot read version from $asset_directory/wasync.rb" >&2
   exit 1
 fi
+if [[ ! "$new_version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[A-Za-z0-9][A-Za-z0-9.-]*)?$ ]]; then
+  echo "publish-tap: invalid version in $asset_directory/wasync.rb: $new_version" >&2
+  exit 1
+fi
 
-# Stale-write protection. Versions are compared with GNU `sort -V` semantics:
-# numeric runs compare as numbers, so 0.1.0-preview.20261019000000 sorts after
-# 0.1.0-preview.20261018060349 and after 0.1.0-preview.5. Returns 0 when the
-# tap already holds a strictly newer wasync version.
+# Stale-write protection using Semantic Versioning 2.0.0 ordering:
+# a final version such as 0.1.0 or 1.0.0 sorts after every 0.1.0-preview.*,
+# and numeric pre-release identifiers compare as numbers (so
+# 0.1.0-preview.20261019000000 sorts after 0.1.0-preview.20261018060349 and
+# after 0.1.0-preview.5). Returns 0 when $1 is strictly newer than $2.
+version_is_newer() {
+  python3 - "$1" "$2" <<'PY'
+import re, sys
+
+def parse(v):
+    m = re.fullmatch(r'(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-([A-Za-z0-9][A-Za-z0-9.-]*))?', v)
+    if not m:
+        raise ValueError(f"invalid version: {v!r}")
+    core = tuple(int(x) for x in m.groups()[:3])
+    pre = m.group(4)
+    if pre is None:
+        return (core, 1, ())
+    parts = pre.split('.')
+    if any(p == '' for p in parts):
+        raise ValueError(f"invalid version: {v!r}")
+    return (core, 0, tuple((0, int(p)) if p.isdigit() else (1, p) for p in parts))
+
+sys.exit(0 if parse(sys.argv[1]) > parse(sys.argv[2]) else 1)
+PY
+}
+
+# Returns 0 when the tap already holds a strictly newer wasync version.
 tap_has_newer() {
   local current
   current="$(git show "origin/$tap_branch:Casks/wasync.rb" 2>/dev/null | cask_version || true)"
   [[ -n "$current" && "$current" != "$new_version" ]] || return 1
-  [[ "$(printf '%s\n%s\n' "$current" "$new_version" | sort -V | tail -n 1)" == "$current" ]] || return 1
+  version_is_newer "$current" "$new_version" || return 1
   echo "publish-tap: tap already has wasync $current, newer than $new_version; not publishing." >&2
   return 0
 }

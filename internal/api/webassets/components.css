@@ -131,6 +131,14 @@ body.bare main { max-width: 30rem; padding-top: 12vh; }
 .notice.ok { background: var(--brand-50); border-color: var(--brand-100); color: var(--fg); }
 .notice.bad { background: var(--danger-50); border-color: var(--danger); color: var(--fg); }
 .notice.warn { background: var(--warn-50); border-color: var(--warn); color: var(--fg); }
+.notice-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+}
+.notice-row button, .notice-row .btn { margin: 0; }
 main.full > .notice { margin-bottom: var(--s3); }
 
 /* cards and sections */

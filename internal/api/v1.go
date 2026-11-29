@@ -28,7 +28,12 @@ func (h *handler) serveV1(w http.ResponseWriter, r *http.Request) {
 			v1Fail(w, id, 405, query.CodeInvalidArgument, "method not allowed", "use GET /api/v1/version")
 			return
 		}
-		writeJSON(w, 200, query.V1Response{RequestID: id, Data: query.Version()})
+		v := query.Version()
+		if st, ok := h.requiredUpdate(); ok {
+			v.UpdateRequired = true
+			v.MinVersion = st.MinVersion
+		}
+		writeJSON(w, 200, query.V1Response{RequestID: id, Data: v})
 		return
 	}
 	h.v1Once.Do(h.buildV1)
@@ -77,11 +82,31 @@ var v1Routes []v1Route
 
 func registerV1(route v1Route) { v1Routes = append(v1Routes, route) }
 
+func (h *handler) v1RequireUpdate(w http.ResponseWriter, id string) bool {
+	st, ok := h.requiredUpdate()
+	if !ok {
+		return false
+	}
+	msg := "Watsagent update required"
+	if st.Current != "" && st.MinVersion != "" {
+		msg = "Watsagent update required: running " + st.Current + ", minimum supported version is " + st.MinVersion
+	}
+	help := "Ask the user to update Watsagent in the Watsagent app"
+	if st.Latest != nil && st.Latest.Version != "" {
+		help = "Ask the user to update Watsagent to " + st.Latest.Version + " in the Watsagent app"
+	}
+	v1Fail(w, id, http.StatusUpgradeRequired, query.CodeUpdateRequired, msg, help)
+	return true
+}
+
 func (h *handler) buildV1() {
 	h.v1Mux = http.NewServeMux()
 	for _, route := range v1Routes {
 		h.v1Mux.HandleFunc(route.Pattern, func(w http.ResponseWriter, r *http.Request) {
 			id, _ := r.Context().Value(v1IDKey{}).(string)
+			if h.v1RequireUpdate(w, id) {
+				return
+			}
 			if route.Authorize != nil {
 				if !route.Authorize(h, w, r, id) {
 					return
@@ -101,6 +126,9 @@ func (h *handler) buildV1() {
 	}
 	h.v1Mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		id, _ := r.Context().Value(v1IDKey{}).(string)
+		if h.v1RequireUpdate(w, id) {
+			return
+		}
 		if !h.v1Authorize(w, r, id, "", "", false, false) {
 			return
 		}
