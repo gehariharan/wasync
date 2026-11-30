@@ -244,7 +244,7 @@ func (m *Manager) StartAuto() {
 			}
 			_, err := m.check(m.ctx, mode)
 			ok = err == nil
-			if ok {
+			if ok && mode == checkAuto {
 				lastOK = m.cfg.Now().Round(0)
 			}
 		}

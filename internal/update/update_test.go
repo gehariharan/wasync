@@ -1090,3 +1090,45 @@ func TestRequiredUpdateCheckIsRetriedUntilItSucceedsWhenAutoChecksAreOff(t *test
 		t.Fatalf("with automatic checks off, nothing more is checked after a success, got %d after %d", got, n)
 	}
 }
+
+func TestTurningAutoChecksOnChecksSoonAfterARequiredOnlyCheck(t *testing.T) {
+	old := autoPollInterval
+	autoPollInterval = 5 * time.Millisecond
+	t.Cleanup(func() { autoPollInterval = old })
+
+	rel := &Release{
+		Tag:     "v1.0.1",
+		PageURL: "https://github.com/gehariharan/wasync/releases/tag/v1.0.1",
+		Assets:  []Asset{{Name: "wasync_1.0.1_windows_amd64-setup.exe", URL: "https://github.com/dl/setup.exe", Size: 10}},
+	}
+	clock := &fakeClock{now: time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC)}
+	var autoOn sync.Mutex
+	enabled := false
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	src := &fakeSource{release: rel}
+	dir := filepath.Join(t.TempDir(), "data")
+	_ = os.Mkdir(dir, 0o700)
+	m := NewManager(ctx, Config{
+		DataDir: dir, Current: "1.0.0", Channel: windowsChannel,
+		Source: src, Platform: &fakePlatform{}, Now: clock.Now,
+		Launch: func(string) error { return nil }, Stop: func() {},
+		AutoEnabled: func() bool { autoOn.Lock(); defer autoOn.Unlock(); return enabled },
+		CheckInterval: 24 * time.Hour,
+	})
+	m.StartAuto()
+	waitCalls(t, src, 1)
+	time.Sleep(50 * time.Millisecond)
+	if st := m.Status(); src.latestCalls() != 1 || st.State != StateIdle {
+		t.Fatalf("with automatic checks off, only the required-update check runs and shows nothing: %d checks, %+v", src.latestCalls(), st)
+	}
+
+	clock.advance(5 * time.Minute)
+	autoOn.Lock()
+	enabled = true
+	autoOn.Unlock()
+	st := waitState(t, m, StateAvailable)
+	if st.Latest == nil || st.Latest.Version != "1.0.1" || !st.CanInstall {
+		t.Fatalf("turning automatic checks on must surface the update without waiting a day: %+v", st)
+	}
+}
