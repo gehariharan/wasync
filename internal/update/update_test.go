@@ -1113,7 +1113,7 @@ func TestTurningAutoChecksOnChecksSoonAfterARequiredOnlyCheck(t *testing.T) {
 		DataDir: dir, Current: "1.0.0", Channel: windowsChannel,
 		Source: src, Platform: &fakePlatform{}, Now: clock.Now,
 		Launch: func(string) error { return nil }, Stop: func() {},
-		AutoEnabled: func() bool { autoOn.Lock(); defer autoOn.Unlock(); return enabled },
+		AutoEnabled:   func() bool { autoOn.Lock(); defer autoOn.Unlock(); return enabled },
 		CheckInterval: 24 * time.Hour,
 	})
 	m.StartAuto()
