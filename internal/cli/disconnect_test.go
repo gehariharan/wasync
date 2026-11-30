@@ -349,7 +349,10 @@ func TestServeShowsUnlinkedScreenWhenAnEarlierReleaseSawTheLogout(t *testing.T) 
 	}
 	time.Sleep(50 * time.Millisecond)
 
-	app := &App{Out: io.Discard, Err: io.Discard, Human: humancheck.NewGate(&humanStub{}), OpenClient: openRealClient}
+	// serve prints its "Local API" line only after it has set app.NewLink, so
+	// waiting for that line through a locked writer orders the read below.
+	said := &lockedBuffer{}
+	app := &App{Out: said, Err: io.Discard, Human: humancheck.NewGate(&humanStub{}), OpenClient: openRealClient}
 	apiAddr := "127.0.0.1:" + freePort(t)
 	runDone := make(chan error, 1)
 	go func() { runDone <- app.Run(ctx, []string{"--data-dir", dir, "--api-addr", apiAddr, "serve"}) }()
@@ -363,7 +366,7 @@ func TestServeShowsUnlinkedScreenWhenAnEarlierReleaseSawTheLogout(t *testing.T) 
 			t.Fatalf("serve exited instead of staying up for relinking: %v", err)
 		default:
 		}
-		if app.NewLink != nil {
+		if strings.Contains(said.String(), "Local API") {
 			if enter, err = browser.Get(app.NewLink("chats")); err == nil {
 				break
 			}
