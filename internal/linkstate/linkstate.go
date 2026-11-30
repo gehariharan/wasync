@@ -18,7 +18,8 @@ import (
 )
 
 // FileName is the private JSON record written in the data directory when a
-// permanent disconnect occurs and removed as soon as WhatsApp connects again.
+// permanent disconnect occurs, or as the SignedOut note after a deliberate
+// logout, and removed as soon as WhatsApp connects again.
 const FileName = "connection-state.json"
 
 // Known permanent disconnect kinds distinguished by the WhatsApp client.

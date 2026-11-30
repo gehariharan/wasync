@@ -103,7 +103,9 @@ watsagent logout
 
 Cached list and preference commands open no WhatsApp connection. `--refresh`
 connects only to refresh discovery. `status` inspects local state (through the running owner
-when there is one); it cannot tell whether the saved device was revoked remotely. Observation
+when there is one); it cannot tell whether the saved device was revoked remotely, except that it
+names a permanent disconnect (such as WhatsApp unlinking this computer) that a running Watsagent
+recorded. Observation
 counts all received events but discards bodies, even for enabled chats.
 
 ## Reading the archive (agent CLI queries)
@@ -162,9 +164,13 @@ had, the same for all chats) and `potential_chat_gaps` (only those that overlap 
 capture has been on for that chat). `sync_enabled` is the capture state; a chat whose
 capture is on only so an agent's approved number list sees replies, not because you synced
 it, also carries `list_capture: true`, and connected agents do not get it. `query status` reports persisted archive counts,
-capture timestamps, history observations and potential gaps. Its `connection` is always `unknown`: an
+capture timestamps, history observations and potential gaps. Its `connection` is `unknown`: an
 unfinished capture run or recent heartbeat cannot prove that capture is currently
-running or connected. Querying works with capture stopped, but the archive only
+running or connected. The exception is a permanent disconnect that a running Watsagent recorded
+(for example WhatsApp unlinking this computer): then `connection` names it (`unlinked`,
+`session_replaced`, `temporarily_restricted`, `client_outdated` or `attention_required`), and
+`disconnect_reason`, `disconnected_at` and `disconnect_summary` say what happened and since when,
+until WhatsApp connects again. Querying works with capture stopped, but the archive only
 updates while capture is active. Pagination reads the live archive rather than a
 frozen snapshot and is not a complete replication feed.
 
