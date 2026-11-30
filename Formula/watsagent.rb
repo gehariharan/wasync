@@ -2,9 +2,9 @@
 class Watsagent < Formula
   desc "Local WhatsApp archive, terminal UI, and API for people and agents"
   homepage "https://github.com/gehariharan/wasync"
-  url "https://api.github.com/repos/gehariharan/wasync/tarball/v0.1.0-preview.20261129192033"
-  version "0.1.0-preview.20261129192033"
-  sha256 "46948ec666ec5556fd086d1b6e02c5acf4ad7918d11d28793c479ddc0a217f94"
+  url "https://api.github.com/repos/gehariharan/wasync/tarball/v1.0.0"
+  version "1.0.0"
+  sha256 "fe9c2910df87e2097a72d0784b3c1dab09e2cb08e18c5b0feddb56d5dd8c359f"
   license "MIT"
 
   depends_on :linux
@@ -17,7 +17,7 @@ class Watsagent < Formula
     ldflags = %W[
       -s -w
       -X github.com/gehariharan/wasync/internal/buildinfo.Version=#{version}
-      -X github.com/gehariharan/wasync/internal/buildinfo.Commit=58d5b1ec8687
+      -X github.com/gehariharan/wasync/internal/buildinfo.Commit=72a0634f06f8
       -X github.com/gehariharan/wasync/internal/buildinfo.BuiltAt=#{time.iso8601}
     ]
     system "go", "build", *std_go_args(ldflags:), "-tags", "sqlite_fts5", "./cmd/watsagent"
