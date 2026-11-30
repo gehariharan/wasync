@@ -2,6 +2,7 @@ package whatsapp
 
 import (
 	"context"
+	"errors"
 	"io"
 	"log/slog"
 	"path/filepath"
@@ -193,9 +194,7 @@ func TestDeliberateLogoutLeavesASignOutNoteThatIsNoAlertAndRelinkingClearsIt(t *
 	}
 	defer c.Close()
 	c.ConfigureStateDir(dir)
-	c.signOut = func(ctx context.Context) error {
-		return c.container.DeleteDevice(ctx, c.wa().Store)
-	}
+	c.signOut = func(ctx context.Context) error { return c.wa().Store.Delete(ctx) }
 
 	if err := c.Logout(ctx); err != nil {
 		t.Fatal(err)
@@ -225,5 +224,125 @@ func TestDeliberateLogoutLeavesASignOutNoteThatIsNoAlertAndRelinkingClearsIt(t *
 	c.handleEvent(&events.Connected{})
 	if linkstate.WasSignedOut(dir) {
 		t.Fatal("sign-out note remained after linking again")
+	}
+}
+
+func openSignOutClient(t *testing.T) (*Client, string, func() int) {
+	t.Helper()
+	ctx := context.Background()
+	dir := privateTestDir(t)
+	session := filepath.Join(dir, "session.db")
+	savePairedFixture(t, session)
+	c, err := Open(ctx, session, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { c.Close() })
+	c.ConfigureStateDir(dir)
+	var mu sync.Mutex
+	alerts := 0
+	c.ConfigureOnDisconnect(func(linkstate.Disconnect) { mu.Lock(); alerts++; mu.Unlock() })
+	return c, dir, func() int {
+		time.Sleep(50 * time.Millisecond)
+		mu.Lock()
+		defer mu.Unlock()
+		return alerts
+	}
+}
+
+// deviceRemoved is what WhatsApp's device_removed stream error does to the
+// client: it reports LoggedOut and deletes the saved device.
+func deviceRemoved(ctx context.Context, c *Client) {
+	c.handleEvent(&events.LoggedOut{Reason: events.ConnectFailureLoggedOut})
+	_ = c.wa().Store.Delete(ctx)
+}
+
+func TestDeliberateLogoutIsNeverReportedAsWhatsAppUnlinking(t *testing.T) {
+	dropped := &whatsmeow.DisconnectedError{Action: "info query"}
+	cases := []struct {
+		name    string
+		signOut func(context.Context, *Client) error
+		after   func(context.Context, *Client)
+		wantErr bool
+	}{
+		{"logged out event before a clean reply", func(ctx context.Context, c *Client) error {
+			deviceRemoved(ctx, c)
+			return nil
+		}, nil, false},
+		{"logged out event and device removal before the request fails", func(ctx context.Context, c *Client) error {
+			deviceRemoved(ctx, c)
+			return dropped
+		}, nil, false},
+		{"logged out event after logout returned", func(ctx context.Context, c *Client) error {
+			return c.wa().Store.Delete(ctx)
+		}, deviceRemoved, false},
+		{"stream error beats the reply and the event comes later", func(context.Context, *Client) error {
+			return dropped
+		}, deviceRemoved, true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := context.Background()
+			c, dir, alerts := openSignOutClient(t)
+			c.signOut = func(ctx context.Context) error { return tc.signOut(ctx, c) }
+			err := c.Logout(ctx)
+			if (err != nil) != tc.wantErr {
+				t.Fatalf("Logout = %v, want error %v", err, tc.wantErr)
+			}
+			if tc.after != nil {
+				tc.after(ctx, c)
+			}
+			if !linkstate.WasSignedOut(dir) {
+				t.Fatal("connection state lost the deliberate sign-out note")
+			}
+			if d, ok := linkstate.Read(dir); ok {
+				t.Fatalf("deliberate logout recorded a disconnect: %+v", d)
+			}
+			if st := c.Status(); st.Disconnect.Active() || st.Paired {
+				t.Fatalf("status after deliberate logout: %+v", st)
+			}
+			if n := alerts(); n != 0 {
+				t.Fatalf("deliberate logout sent %d unlink alerts", n)
+			}
+		})
+	}
+}
+
+func TestFailedLogoutStillReportsALaterRealUnlink(t *testing.T) {
+	ctx := context.Background()
+	c, dir, alerts := openSignOutClient(t)
+	c.signOut = func(context.Context) error { return errors.New("logout request rejected") }
+	if err := c.Logout(ctx); err == nil {
+		t.Fatal("Logout succeeded although WhatsApp rejected it")
+	}
+	if linkstate.WasSignedOut(dir) {
+		t.Fatal("failed logout left a sign-out note")
+	}
+	deviceRemoved(ctx, c)
+	if d, ok := linkstate.Read(dir); !ok || d.Kind != linkstate.LoggedOut {
+		t.Fatalf("real unlink after a failed logout recorded %+v ok=%v", d, ok)
+	}
+	if n := alerts(); n != 1 {
+		t.Fatalf("real unlink sent %d alerts, want 1", n)
+	}
+}
+
+func TestRelinkingAfterALogoutReportsALaterRealUnlink(t *testing.T) {
+	ctx := context.Background()
+	c, dir, alerts := openSignOutClient(t)
+	c.signOut = func(ctx context.Context) error { return c.wa().Store.Delete(ctx) }
+	if err := c.Logout(ctx); err != nil {
+		t.Fatal(err)
+	}
+	c.handleEvent(&events.Connected{})
+	if linkstate.WasSignedOut(dir) {
+		t.Fatal("linking again kept the sign-out note")
+	}
+	c.handleEvent(&events.LoggedOut{Reason: events.ConnectFailureLoggedOut})
+	if d, ok := linkstate.Read(dir); !ok || d.Kind != linkstate.LoggedOut {
+		t.Fatalf("real unlink after relinking recorded %+v ok=%v", d, ok)
+	}
+	if n := alerts(); n != 1 {
+		t.Fatalf("real unlink sent %d alerts, want 1", n)
 	}
 }
