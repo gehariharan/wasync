@@ -37,7 +37,7 @@ disables that command with `wasync_too_old` and an upgrade hint.
 Success: `{"request_id", "data", "page": {"next_cursor", "has_more"}}`
 Error: `{"request_id", "error_code", "error", "help", "state"}`
 
-Error codes: `unauthorized`, `forbidden`, `not_found`, `invalid_argument`, `invalid_cursor`, `cursor_expired`, `chat_ambiguous`, `owner_offline`, `no_account`, `archive_unavailable`, `schema_incompatible`, `rate_limited`, `target_unavailable`, `not_editable`, `edit_window_expired`, `send_failed`, `internal`. The `wasync query --v1` mode emits the same envelope so AXI parses both transports identically.
+Error codes: `unauthorized`, `forbidden`, `not_found`, `invalid_argument`, `invalid_cursor`, `cursor_expired`, `chat_ambiguous`, `owner_offline`, `no_account`, `archive_unavailable`, `schema_incompatible`, `rate_limited`, `target_unavailable`, `not_editable`, `edit_window_expired`, `send_failed`, `update_required`, `internal`. `update_required` (426) answers every v1 route except `GET /api/v1/version` while the running owner is older than the minimum supported version a release declares; the version response then reports `update_required` and `min_version`. The `wasync query --v1` mode emits the same envelope so AXI parses both transports identically.
 
 Message-list and search responses add optional `data.total`, advertised by the
 `messages.total` feature. The archive owner counts all matching messages for the
