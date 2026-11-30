@@ -143,11 +143,17 @@ jobs:
           $withFinal = Join-Path $env:RUNNER_TEMP 'install-windows-with-final.json'
           @'
           [
-            {"tag_name": "v0.1.0-preview.20261129192033", "draft": false, "prerelease": true, "assets": [
-              {"name": "wasync_0.1.0-preview.20261129192033_windows_amd64-setup.exe", "browser_download_url": "https://example.invalid/preview.exe"},
-              {"name": "checksums.txt", "browser_download_url": "https://example.invalid/preview.txt"}]},
-            {"tag_name": "v0.1.0", "draft": false, "prerelease": false, "assets": [
-              {"name": "wasync_0.1.0_windows_amd64-setup.exe", "browser_download_url": "https://example.invalid/final.exe"},
+            {"tag_name": "v0.1.0-preview.20261203000000", "draft": false, "prerelease": true, "assets": [
+              {"name": "wasync_0.1.0-preview.20261203000000_windows_amd64-setup.exe", "browser_download_url": "https://example.invalid/preview3.exe"},
+              {"name": "checksums.txt", "browser_download_url": "https://example.invalid/preview3.txt"}]},
+            {"tag_name": "v0.1.0-preview.20261202000000", "draft": false, "prerelease": true, "assets": [
+              {"name": "wasync_0.1.0-preview.20261202000000_windows_amd64-setup.exe", "browser_download_url": "https://example.invalid/preview2.exe"},
+              {"name": "checksums.txt", "browser_download_url": "https://example.invalid/preview2.txt"}]},
+            {"tag_name": "v0.1.0-preview.20261201000000", "draft": false, "prerelease": true, "assets": [
+              {"name": "wasync_0.1.0-preview.20261201000000_windows_amd64-setup.exe", "browser_download_url": "https://example.invalid/preview1.exe"},
+              {"name": "checksums.txt", "browser_download_url": "https://example.invalid/preview1.txt"}]},
+            {"tag_name": "v1.0.0", "draft": false, "prerelease": false, "assets": [
+              {"name": "wasync_1.0.0_windows_amd64-setup.exe", "browser_download_url": "https://example.invalid/final.exe"},
               {"name": "checksums.txt", "browser_download_url": "https://example.invalid/final.txt"}]}
           ]
           '@ | Set-Content -Path $withFinal -Encoding utf8
@@ -161,8 +167,8 @@ jobs:
             if ($out -notmatch 'Setup:\s+wasync_0\.1\.0-preview\.2_windows_amd64-setup\.exe') { throw "install-windows.ps1 in $shell chose the wrong Setup program: $out" }
             $finalOut = & $shell -NoProfile -ExecutionPolicy Bypass -File ./scripts/install-windows.ps1 -DryRun -ReleasesJson $withFinal | Out-String
             if ($LASTEXITCODE -ne 0) { throw "install-windows.ps1 (final) failed in ${shell}: $finalOut" }
-            if ($finalOut -notmatch 'Release:\s+v0\.1\.0\s') { throw "install-windows.ps1 in $shell did not prefer v0.1.0 over preview: $finalOut" }
-            if ($finalOut -notmatch 'Setup:\s+wasync_0\.1\.0_windows_amd64-setup\.exe') { throw "install-windows.ps1 in $shell chose the wrong final Setup program: $finalOut" }
+            if ($finalOut -notmatch 'Release:\s+v1\.0\.0\s') { throw "install-windows.ps1 in $shell did not prefer v1.0.0 over previews: $finalOut" }
+            if ($finalOut -notmatch 'Setup:\s+wasync_1\.0\.0_windows_amd64-setup\.exe') { throw "install-windows.ps1 in $shell chose the wrong final Setup program: $finalOut" }
           }
         shell: pwsh
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

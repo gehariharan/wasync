@@ -21,7 +21,7 @@ import (
 // so reading the list lets both final releases and pre-releases be compared by
 // version (as scripts/install-windows.ps1 does), with final versions ordered
 // above pre-releases of the same or lower number.
-const releasesURL = "https://api.github.com/repos/gehariharan/wasync/releases?per_page=20"
+const releasesURL = "https://api.github.com/repos/gehariharan/wasync/releases?per_page=100"
 
 const (
 	// ChecksumsAsset is the release's SHA-256 list (see .github/workflows/release.yml).

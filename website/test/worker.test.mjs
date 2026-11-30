@@ -179,12 +179,27 @@ test("final versions are accepted and ordered above every 0.1.0-preview build", 
     ]);
     const response = await get("/watsagent/releases.json");
     assert.equal(response.status, 200);
+    assert.match(githubCalls[0].url, /per_page=100$/);
     const info = await response.json();
     assert.equal(info.version, finalVersion);
     const download = await get("/watsagent/download/mac-arm64");
     assert.equal(download.status, 302);
     assert.equal(download.headers.get("Location"), `${github}/releases/download/v${finalVersion}/wasync_${finalVersion}_darwin_arm64.dmg`);
   }
+});
+
+test("a final release older than more than 20 previews still wins", async () => {
+  const previews = Array.from({ length: 25 }, (_, i) => {
+    const day = String(25 - i).padStart(2, "0");
+    return release(`0.1.0-preview.202612${day}000000`, { published: `2026-12-${day}T00:00:00Z`, files: appFiles });
+  });
+  githubAnswer = () => Response.json([
+    ...previews,
+    release("1.0.0", { published: "2026-11-30T00:00:00Z", files: appFiles }),
+  ]);
+  const response = await get("/watsagent/releases.json");
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).version, "1.0.0");
 });
 
 test("a successful release lookup is cached for an hour and refreshes in the background after that", async () => {

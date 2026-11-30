@@ -74,7 +74,7 @@ function Compare-WasyncVersion($A, $B) {
 # (final releases sort above pre-releases of the same or lower number).
 # Windows PowerShell 5.1 passes a JSON array down a pipeline as one item, so walk it with foreach.
 if ($ReleasesJson) { $list = Get-Content -Raw -Path $ReleasesJson | ConvertFrom-Json }
-else { $list = Invoke-RestMethod -Headers $headers -Uri "https://api.github.com/repos/$repo/releases?per_page=20" }
+else { $list = Invoke-RestMethod -Headers $headers -Uri "https://api.github.com/repos/$repo/releases?per_page=100" }
 $release = $null
 $bestVersion = $null
 foreach ($candidate in $list) {

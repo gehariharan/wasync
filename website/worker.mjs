@@ -129,7 +129,7 @@ function stateFor(cache) {
 
 async function fetchRelease() {
   const headers = { Accept: "application/vnd.github+json", "User-Agent": "wasync-site" };
-  const response = await fetch(`https://api.github.com/repos/${repository}/releases?per_page=20`, {
+  const response = await fetch(`https://api.github.com/repos/${repository}/releases?per_page=100`, {
     headers, signal: AbortSignal.timeout(10000),
   });
   if (!response.ok) throw new Error("Release service is temporarily unavailable");

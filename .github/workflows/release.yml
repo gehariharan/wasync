@@ -19,7 +19,7 @@ on:
         required: true
         type: string
       min_version:
-        description: "Optional minimum supported version (e.g. 1.0.0); older copies show a blocking Update required screen (leave empty for none)"
+        description: "Optional minimum supported version (e.g. 1.0.0); empty carries forward the latest published release's minimum, and lowering it is refused"
         required: false
         default: ""
         type: string
@@ -53,13 +53,55 @@ jobs:
             echo "Invalid version" >&2
             exit 1
           fi
-          min_version="${REQUESTED_MIN_VERSION#v}"
-          if [[ -n "$min_version" ]]; then
-            if [[ ! "$min_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9][A-Za-z0-9.-]*)?$ ]]; then
-              echo "Invalid min_version" >&2
-              exit 1
-            fi
-            python3 - "$min_version" "$version" <<'PY'
+          min_version="$(printf '%s' "$REQUESTED_MIN_VERSION" | tr -d '[:space:]')"
+          min_version="${min_version#v}"
+          tmp_policy="$(mktemp -d)"
+          trap 'rm -rf "$tmp_policy"' EXIT
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" > "$tmp_policy/releases.json"
+          prev_policy_tag="$(python3 - "$tmp_policy/releases.json" <<'PY'
+          import json, re, sys
+
+          def parse(v):
+              m = re.fullmatch(r'(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-([A-Za-z0-9][A-Za-z0-9.-]*))?', v)
+              if not m:
+                  return None
+              core = tuple(int(x) for x in m.groups()[:3])
+              pre = m.group(4)
+              if pre is None:
+                  return (core, 1, ())
+              parts = pre.split('.')
+              if any(p == '' for p in parts):
+                  return None
+              return (core, 0, tuple((0, int(p)) if p.isdigit() else (1, p) for p in parts))
+
+          with open(sys.argv[1], encoding="utf-8") as f:
+              releases = json.load(f)
+          best = None
+          for r in releases:
+              if r.get("draft"):
+                  continue
+              tag = r.get("tag_name") or ""
+              if not tag.startswith("v"):
+                  continue
+              p = parse(tag[1:])
+              if p is None:
+                  continue
+              if best is None or p > best[0]:
+                  best = (p, r)
+          if best is None:
+              sys.exit(0)
+          for asset in best[1].get("assets") or []:
+              if asset.get("name") == "update-policy.json":
+                  print(best[1]["tag_name"])
+                  sys.exit(0)
+          PY
+          )"
+          prev_min_version=""
+          if [[ -n "$prev_policy_tag" ]]; then
+            gh release download "$prev_policy_tag" --repo "$GITHUB_REPOSITORY" --pattern update-policy.json --dir "$tmp_policy"
+            prev_min_version="$(python3 -c 'import json, sys; print((json.load(open(sys.argv[1], encoding="utf-8")).get("min_version") or "").strip().lstrip("v"))' "$tmp_policy/update-policy.json")"
+          fi
+          min_version="$(python3 - "$min_version" "$prev_min_version" "$version" <<'PY'
           import re, sys
 
           def parse(v):
@@ -75,10 +117,22 @@ jobs:
                   raise SystemExit(f"Invalid version: {v!r}")
               return (core, 0, tuple((0, int(p)) if p.isdigit() else (1, p) for p in parts))
 
-          if parse(sys.argv[1]) > parse(sys.argv[2]):
-              raise SystemExit(f"min_version ({sys.argv[1]}) cannot be newer than release version ({sys.argv[2]})")
+          req, prev, rel = sys.argv[1], sys.argv[2], sys.argv[3]
+          rel_v = parse(rel)
+          prev_v = parse(prev) if prev else None
+          if req:
+              req_v = parse(req)
+              if prev_v is not None and req_v < prev_v:
+                  raise SystemExit(f"min_version ({req}) cannot be lower than the current published minimum ({prev})")
+              if req_v > rel_v:
+                  raise SystemExit(f"min_version ({req}) cannot be newer than release version ({rel})")
+              print(req)
+          elif prev:
+              if prev_v > rel_v:
+                  raise SystemExit(f"carried-forward min_version ({prev}) cannot be newer than release version ({rel})")
+              print(prev)
           PY
-          fi
+          )"
           # Create the immutable release tag while this commit is still HEAD.
           # A later release upload then needs only the normal contents permission.
           for tag in "v$version" "axi/v$version"; do

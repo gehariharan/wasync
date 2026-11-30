@@ -678,7 +678,8 @@ func TestMinimumSupportedVersionRequiresUpdateForOlderCopiesOnly(t *testing.T) {
 		}
 	}
 
-	// A tampered policy file whose checksum does not match checksums.txt must be refused.
+	// A tampered or failing policy file must not set Required, and must not
+	// hide the valid newer release either.
 	badRel, badFiles := releaseWithPolicy("1.0.0", "1.0.0", true)
 	dir := filepath.Join(t.TempDir(), "data")
 	_ = os.Mkdir(dir, 0o700)
@@ -687,9 +688,133 @@ func TestMinimumSupportedVersionRequiresUpdateForOlderCopiesOnly(t *testing.T) {
 		Source: &fakeSource{release: badRel, files: badFiles}, Platform: &fakePlatform{},
 		Launch: func(string) error { return nil }, Stop: func() {},
 	})
-	if s := m.Check(context.Background()); s.State != StateFailed || s.Required {
-		t.Fatalf("tampered policy must fail without setting Required: %+v", s)
+	if s := m.Check(context.Background()); s.State != StateAvailable || s.Required || s.MinVersion != "" || s.Latest == nil || s.Latest.Version != "1.0.0" {
+		t.Fatalf("tampered policy must not set Required and must still offer release: %+v", s)
 	}
+
+	// Once a valid policy has been verified, a later transient policy failure
+	// keeps the last known MinVersion and Required=true while still offering the release.
+	goodAndThenBad := &fakeSource{release: rel, files: files}
+	dir2 := filepath.Join(t.TempDir(), "data")
+	_ = os.Mkdir(dir2, 0o700)
+	m2 := NewManager(context.Background(), Config{
+		DataDir: dir2, Current: "0.9.0", Channel: windowsChannel,
+		Source: goodAndThenBad, Platform: &fakePlatform{},
+		Launch: func(string) error { return nil }, Stop: func() {},
+	})
+	if s := m2.Check(context.Background()); !s.Required || s.MinVersion != "1.0.0" {
+		t.Fatalf("initial verified policy: %+v", s)
+	}
+	goodAndThenBad.mu.Lock()
+	goodAndThenBad.files = map[string][]byte{} // policy + checksums transiently unavailable
+	goodAndThenBad.mu.Unlock()
+	if s := m2.Check(context.Background()); s.State != StateAvailable || !s.Required || s.MinVersion != "1.0.0" {
+		t.Fatalf("transient policy failure must keep last verified MinVersion and offer release: %+v", s)
+	}
+}
+
+func TestFinalReleaseOlderThanManyPreviewsStillWins(t *testing.T) {
+	if !strings.Contains(releasesURL, "per_page=100") {
+		t.Fatalf("releasesURL should request per_page=100, got %q", releasesURL)
+	}
+	base := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+	var list []Release
+	// 25 previews published after 1.0.0 (more than the old 20-release window).
+	for i := 25; i >= 1; i-- {
+		list = append(list, Release{
+			Tag:         fmt.Sprintf("v0.1.0-preview.202612%02d000000", i),
+			Prerelease:  true,
+			PublishedAt: base.Add(time.Duration(i) * 24 * time.Hour),
+		})
+	}
+	list = append(list, Release{
+		Tag:         "v1.0.0",
+		Prerelease:  false,
+		PublishedAt: base,
+	})
+	if got := newest(list); got == nil || got.Tag != "v1.0.0" {
+		t.Fatalf("newest with 25 newer previews ahead of v1.0.0 = %+v", got)
+	}
+}
+
+type blockingSource struct {
+	release     *Release
+	latestEnter chan struct{}
+	latestGate  chan struct{}
+	fetchEnter  chan struct{}
+	fetchGate   chan struct{}
+}
+
+func (b *blockingSource) Latest(context.Context) (*Release, error) {
+	select {
+	case b.latestEnter <- struct{}{}:
+	default:
+	}
+	<-b.latestGate
+	return b.release, nil
+}
+
+func (b *blockingSource) Fetch(_ context.Context, _ string, _ io.Writer, _ int64, _ func(int64)) error {
+	select {
+	case b.fetchEnter <- struct{}{}:
+	default:
+	}
+	<-b.fetchGate
+	return errors.New("canceled")
+}
+
+func TestBackgroundCheckDoesNotClobberInProgressInstall(t *testing.T) {
+	rel := &Release{
+		Tag:     "v1.0.0",
+		PageURL: "https://github.com/gehariharan/wasync/releases/tag/v1.0.0",
+		Assets: []Asset{
+			{Name: "wasync_1.0.0_windows_amd64-setup.exe", URL: "https://github.com/dl/setup.exe", Size: 16},
+		},
+	}
+	src := &blockingSource{
+		release:     rel,
+		latestEnter: make(chan struct{}, 2),
+		latestGate:  make(chan struct{}),
+		fetchEnter:  make(chan struct{}, 1),
+		fetchGate:   make(chan struct{}),
+	}
+	dir := filepath.Join(t.TempDir(), "data")
+	_ = os.Mkdir(dir, 0o700)
+	m := NewManager(context.Background(), Config{
+		DataDir: dir, Current: "0.1.0-preview.20261129192033", Channel: windowsChannel,
+		Source: src, Platform: &fakePlatform{},
+		Launch: func(string) error { return nil }, Stop: func() {},
+	})
+	// Prime m into StateAvailable.
+	src.latestGate = make(chan struct{})
+	close(src.latestGate)
+	if s := m.Check(context.Background()); s.State != StateAvailable || !s.CanInstall {
+		t.Fatalf("initial check: %+v", s)
+	}
+
+	// Now block the next background check inside Latest().
+	src.latestEnter = make(chan struct{}, 1)
+	src.latestGate = make(chan struct{})
+	bgDone := make(chan Status, 1)
+	go func() { bgDone <- m.check(context.Background(), checkAuto) }()
+	<-src.latestEnter
+
+	// While the background check is waiting on GitHub, the user clicks Install.
+	if st, err := m.Start("1.0.0"); err != nil || st.State != StateDownloading {
+		t.Fatalf("Start during background check: %+v %v", st, err)
+	}
+	<-src.fetchEnter
+
+	// Let the background check finish: it must NOT overwrite StateDownloading.
+	close(src.latestGate)
+	<-bgDone
+	if st := m.Status(); st.State != StateDownloading || st.CanInstall {
+		t.Fatalf("background check clobbered active download: %+v", st)
+	}
+	if _, err := m.Start("1.0.0"); !errors.Is(err, ErrBusy) {
+		t.Fatalf("second Start while downloading should return ErrBusy, got %v", err)
+	}
+	close(src.fetchGate)
 }
 
 func TestAutoCheckRunsAtStartAndPeriodicallyAndRespectsSetting(t *testing.T) {

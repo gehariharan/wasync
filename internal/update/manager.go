@@ -309,8 +309,14 @@ func (m *Manager) check(ctx context.Context, mode checkMode) Status {
 		}
 		rel, err := m.cfg.Source.Latest(checkCtx)
 		var pol Policy
+		var policyOK bool
 		if err == nil && rel != nil {
-			pol, err = fetchPolicy(checkCtx, m.cfg.Source, *rel)
+			// A transient policy download or verification failure must not hide
+			// a valid newer release; keep the last verified minVersion instead.
+			// Installer downloads are checksum-verified independently in stage().
+			if p, pErr := fetchPolicy(checkCtx, m.cfg.Source, *rel); pErr == nil {
+				pol, policyOK = p, true
+			}
 		}
 		cancel()
 
@@ -321,6 +327,16 @@ func (m *Manager) check(ctx context.Context, mode checkMode) Status {
 		m.checking = false
 		m.checkDone = nil
 		close(done)
+
+		// If Start() began downloading, verifying, or installing while this
+		// background check waited on GitHub, drop the result so we never
+		// clobber the active install state or allow a second Start().
+		if mode != checkManual && m.busyLocked() {
+			s := m.statusLocked()
+			m.mu.Unlock()
+			s.LastResult = m.lastResult()
+			return s
+		}
 
 		if err != nil {
 			if mode == checkManual {
@@ -333,7 +349,11 @@ func (m *Manager) check(ctx context.Context, mode checkMode) Status {
 			s.LastResult = m.lastResult()
 			return s
 		}
-		required := pol.MinVersion != "" && Newer(pol.MinVersion, m.cfg.Current)
+		minVersion := m.minVersion
+		if policyOK {
+			minVersion = pol.MinVersion
+		}
+		required := minVersion != "" && Newer(minVersion, m.cfg.Current)
 		if mode == checkRequiredOnly && !required {
 			s := m.statusLocked()
 			m.mu.Unlock()
@@ -341,7 +361,7 @@ func (m *Manager) check(ctx context.Context, mode checkMode) Status {
 			return s
 		}
 		m.checked = m.cfg.Now().UTC()
-		m.release, m.asset, m.minVersion, m.note, m.err = rel, nil, pol.MinVersion, "", ""
+		m.release, m.asset, m.minVersion, m.note, m.err = rel, nil, minVersion, "", ""
 		switch {
 		case rel == nil || (!Newer(rel.Version(), m.cfg.Current) && !required):
 			m.state = StateCurrent
