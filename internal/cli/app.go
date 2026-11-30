@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/gehariharan/wasync/internal/config"
+	"github.com/gehariharan/wasync/internal/linkstate"
 	"github.com/gehariharan/wasync/internal/service"
 )
 
@@ -36,7 +37,7 @@ type AppMessage struct {
 	Event string `json:"event,omitempty"`
 	// Op is set on requests from the app: "link".
 	Op string `json:"op,omitempty"`
-	// Page is the page a link opens: "", "setup" or "chats".
+	// Page is the page a link opens: "", "setup", "chats" or "connection".
 	Page string `json:"page,omitempty"`
 	// URL is the one-time link (link) or the local API address (ready).
 	URL   string `json:"url,omitempty"`
@@ -45,7 +46,7 @@ type AppMessage struct {
 }
 
 // appPages are the pages the app may open; they are the ones a one-time link can name.
-var appPages = map[string]bool{"": true, "setup": true, "chats": true}
+var appPages = map[string]bool{"": true, "setup": true, "chats": true, "connection": true}
 
 // serveAppChannel answers the app until it closes standard input, then calls
 // stop. Each request gets exactly one reply line.
@@ -73,7 +74,7 @@ func serveAppChannel(ctx context.Context, in io.Reader, out io.Writer, apiURL st
 		case req.Op == "link" && appPages[req.Page]:
 			send(AppMessage{Event: "link", Page: req.Page, URL: newLink(req.Page)})
 		case req.Op == "link":
-			send(AppMessage{Event: "error", Op: req.Op, Error: `page must be "", "setup" or "chats"`})
+			send(AppMessage{Event: "error", Op: req.Op, Error: `page must be "", "setup", "chats" or "connection"`})
 		default:
 			send(AppMessage{Event: "error", Op: req.Op, Error: "unknown request"})
 		}
@@ -128,6 +129,7 @@ type OwnerStatus struct {
 	// Paired is nil when it did not say (it has no WhatsApp connection).
 	Paired      *bool
 	Connection  string
+	Disconnect  *linkstate.Disconnect
 	SyncedChats int
 }
 
@@ -153,13 +155,18 @@ func (a *App) Status(ctx context.Context, cfg config.Config) OwnerStatus {
 		Owner struct {
 			PID int `json:"pid"`
 		} `json:"owner"`
-		Connection string `json:"connection"`
-		Paired     *bool  `json:"paired"`
+		Connection string                `json:"connection"`
+		Paired     *bool                 `json:"paired"`
+		Disconnect *linkstate.Disconnect `json:"disconnect"`
 	}
 	if json.Unmarshal(data, &who) != nil || who.Owner.PID != owner.PID {
 		return st
 	}
 	st.Answered, st.Connection, st.Paired = true, who.Connection, who.Paired
+	if who.Disconnect != nil && who.Disconnect.Active() {
+		d := *who.Disconnect
+		st.Disconnect = &d
+	}
 	var counts struct {
 		Chats int `json:"enabled_chats"`
 	}
@@ -174,7 +181,7 @@ func (a *App) Status(ctx context.Context, cfg config.Config) OwnerStatus {
 // only. The app uses it to show the pages of a wasync it did not start.
 func (a *App) PageLink(ctx context.Context, cfg config.Config, page string) (string, error) {
 	if !appPages[page] {
-		return "", fmt.Errorf(`page must be "", "setup" or "chats"`)
+		return "", fmt.Errorf(`page must be "", "setup", "chats" or "connection"`)
 	}
 	return a.pageLink(ctx, withOwnerAPI(cfg), page)
 }

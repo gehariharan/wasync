@@ -126,10 +126,17 @@ type diagnostics struct {
 		APIVersion *int `json:"api_version"`
 	} `json:"owner"`
 	Health                string            `json:"health"`
+	Disconnect            *wasyncDisconnect `json:"disconnect,omitempty"`
+	DisconnectSummary     string            `json:"disconnect_summary,omitempty"`
 	Agent                 *diagnosticsAgent `json:"agent"`
 	AgentsRegistryPrivate bool              `json:"agents_registry_private"`
 	JournalAvailable      bool              `json:"journal_available"`
 	Checks                []wasyncCheck     `json:"checks"`
+}
+
+type wasyncDisconnect struct {
+	Kind string    `json:"kind"`
+	At   time.Time `json:"at"`
 }
 
 type diagnosticsAgent struct {
@@ -156,6 +163,8 @@ type deepHealth struct {
 	ArchiveReady     bool       `json:"archive_ready"`
 	OpenGaps         int64      `json:"open_gaps"`
 	CaptureError     *string    `json:"capture_error"`
+	DisconnectReason string     `json:"disconnect_reason,omitempty"`
+	DisconnectedAt   *time.Time `json:"disconnected_at,omitempty"`
 }
 
 // facts is what doctor learned from wasync.
@@ -319,6 +328,7 @@ func (a *App) doctorReport(d detection, f facts) doctorReport {
 	}
 	if r.Health != nil {
 		r.Health.State = scrub(r.Health.State, secret)
+		r.Health.DisconnectReason = scrub(r.Health.DisconnectReason, secret)
 		if r.Health.CaptureError != nil {
 			s := scrub(*r.Health.CaptureError, secret)
 			r.Health.CaptureError = &s
@@ -609,6 +619,9 @@ func (a *App) writeDoctor(r doctorReport) error {
 	s := r.Summary
 	o.Field(0, "result", s.Result)
 	o.Field(0, "summary", strconv.Itoa(s.Pass)+" pass, "+strconv.Itoa(s.Warn)+" warn, "+strconv.Itoa(s.Fail)+" fail, "+strconv.Itoa(s.Skip)+" skip")
+	if r.Diagnostics != nil && r.Diagnostics.DisconnectSummary != "" {
+		o.Field(0, "warning", r.Diagnostics.DisconnectSummary)
+	}
 	rows := make([][]string, 0, len(r.Checks))
 	for _, c := range r.Checks {
 		rows = append(rows, []string{c.Area, c.Name, c.Status, c.Source, c.Detail, c.Fix})
@@ -618,6 +631,15 @@ func (a *App) writeDoctor(r doctorReport) error {
 		o.Object(0, "health")
 		o.Field(1, "state", h.State)
 		o.Field(1, "connected", strconv.FormatBool(h.Connected))
+		if h.DisconnectReason != "" {
+			o.Field(1, "disconnect_reason", h.DisconnectReason)
+		}
+		if h.DisconnectedAt != nil {
+			o.Field(1, "disconnected_at", h.DisconnectedAt.UTC().Format(time.RFC3339))
+		}
+		if h.CaptureError != nil && *h.CaptureError != "" {
+			o.Field(1, "detail", *h.CaptureError)
+		}
 		if h.LastEventAt != nil {
 			o.Field(1, "last_event_at", h.LastEventAt.UTC().Format(time.RFC3339))
 		} else {
@@ -646,8 +668,11 @@ func scrub(s, secret string) string {
 }
 
 func scrubDiagnostics(d *diagnostics, secret string) {
-	for _, p := range []*string{&d.Transport, &d.WasyncVersion, &d.Distribution, &d.OS, &d.Arch, &d.Health} {
+	for _, p := range []*string{&d.Transport, &d.WasyncVersion, &d.Distribution, &d.OS, &d.Arch, &d.Health, &d.DisconnectSummary} {
 		*p = scrub(*p, secret)
+	}
+	if d.Disconnect != nil {
+		d.Disconnect.Kind = scrub(d.Disconnect.Kind, secret)
 	}
 	for i := range d.Checks {
 		c := &d.Checks[i]

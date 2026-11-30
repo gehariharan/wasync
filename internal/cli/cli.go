@@ -23,6 +23,7 @@ import (
 	"github.com/gehariharan/wasync/internal/buildinfo"
 	"github.com/gehariharan/wasync/internal/config"
 	"github.com/gehariharan/wasync/internal/humancheck"
+	"github.com/gehariharan/wasync/internal/linkstate"
 	"github.com/gehariharan/wasync/internal/localfs"
 	"github.com/gehariharan/wasync/internal/notify"
 	"github.com/gehariharan/wasync/internal/processlock"
@@ -82,8 +83,12 @@ type App struct {
 	AppService service.Manager
 	// Executable replaces os.Executable when recording what the login item starts, for tests.
 	Executable func() (string, error)
-	// Setup is what the setup page shows while WhatsApp is linked (setup mode only).
+	// Setup is what the setup page shows while WhatsApp is linked.
 	Setup *setup.State
+	// Relink starts a fresh QR pairing after WhatsApp unlinked this device.
+	Relink func(context.Context) bool
+	// Reconnect retries the saved WhatsApp session without clearing it.
+	Reconnect func(context.Context) error
 	// NewLink returns a one-time link to a page of the running owner's local web page.
 	NewLink func(page string) string
 	// UpdateSource, UpdatePlatform and UpdateLaunch replace where updates come
@@ -532,6 +537,9 @@ func (a *App) parse(args []string) (action, error) {
 				return err
 			}
 			fmt.Fprintf(a.Out, "Saved session: %t (local state only; no network check)\nData directory: %s\n", paired, cfg.DataDir)
+			if d, ok := linkstate.Read(cfg.DataDir); ok {
+				fmt.Fprintf(a.Out, "Last connection state: %s\n", linkstate.AgentSummary(d))
+			}
 			if account == nil {
 				fmt.Fprintln(a.Out, "No groups discovered. Run watsagent login.")
 			} else {
@@ -669,6 +677,9 @@ func (a *App) withClient(ctx context.Context, cfg config.Config, log *slog.Logge
 	defer func() { err = errors.Join(err, c.Close()) }()
 	if history, ok := c.(interface{ ConfigurePairingHistory(bool) }); ok {
 		history.ConfigurePairingHistory(cfg.PairingFullHistory)
+	}
+	if stateDir, ok := c.(interface{ ConfigureStateDir(string) }); ok {
+		stateDir.ConfigureStateDir(cfg.DataDir)
 	}
 	return fn(c)
 }

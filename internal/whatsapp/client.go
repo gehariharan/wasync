@@ -14,6 +14,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/gehariharan/wasync/internal/linkstate"
 	"github.com/gehariharan/wasync/internal/storage"
 	"github.com/mdp/qrterminal/v3"
 	"go.mau.fi/whatsmeow"
@@ -69,9 +70,14 @@ type Client struct {
 	names           nameSource                  // test seam; nil uses the device's contact and LID stores
 	pairing         pairer                      // test seam; nil uses the whatsmeow client
 	dial            func(context.Context) error // test seam; nil connects the whatsmeow client
+	signOut         func(context.Context) error // test seam; nil logs out through the whatsmeow client
 	background      context.Context
 	deviceID        atomic.Pointer[types.JID]                                  // the linked device row in session.db, for clearing it
 	unlinked        atomic.Bool                                                // WhatsApp rejected the saved login; it must be replaced
+	signingOut      atomic.Bool                                                // the owner asked to unlink; WhatsApp's logout reply is not an alert
+	disconnect      atomic.Pointer[linkstate.Disconnect]                       // active permanent disconnect; nil when connected/normal
+	stateDir        string                                                     // data directory for persisting connection-state.json
+	onDisconnect    func(linkstate.Disconnect)                                 // notified once per permanent disconnect episode
 	groupInfo       func(context.Context, types.JID) (*types.GroupInfo, error) // test seam; nil uses the whatsmeow client
 	outbound        outbound                                                   // test seam; nil sends through the whatsmeow client
 	pictureInfo     pictureInfo                                                // test seam; nil asks the whatsmeow client
@@ -162,10 +168,43 @@ func (c *Client) AccountJID() string {
 	}
 	return id.ToNonAD().String()
 }
+
+// ConfigureStateDir points the client at the data directory where it persists
+// permanent disconnect state (for offline query status/doctor) and clears it on
+// reconnection. Calling it also restores any previously recorded disconnect.
+func (c *Client) ConfigureStateDir(dir string) {
+	c.stateDir = dir
+	if d, ok := linkstate.Read(dir); ok {
+		dCopy := d
+		c.disconnect.Store(&dCopy)
+		c.connection.Store("attention required")
+		if d.Kind == linkstate.LoggedOut {
+			c.unlinked.Store(true)
+			c.health.paired.Store(false)
+			c.lastError.Store(ErrUnlinked.Error())
+		} else {
+			c.lastError.Store(linkstate.Describe(d).Headline)
+		}
+	}
+}
+
+// ConfigureOnDisconnect registers a callback invoked once per permanent
+// disconnect episode (e.g., to send one desktop notification).
+func (c *Client) ConfigureOnDisconnect(fn func(linkstate.Disconnect)) {
+	c.onDisconnect = fn
+}
+
 func (c *Client) onEvent(evt any) {
 	switch v := evt.(type) {
 	case *events.Connected:
+		c.signingOut.Store(false)
 		c.connection.Store("online")
+		c.lastError.Store("")
+		c.unlinked.Store(false)
+		c.disconnect.Store(nil)
+		if c.stateDir != "" {
+			_ = linkstate.Clear(c.stateDir)
+		}
 		c.log.Info("whatsapp authenticated")
 		select {
 		case c.connected <- struct{}{}:
@@ -175,21 +214,40 @@ func (c *Client) onEvent(evt any) {
 		id := v.ID
 		c.deviceID.Store(&id)
 	case events.PermanentDisconnect:
+		if _, ok := v.(*events.LoggedOut); ok && c.signingOut.Load() {
+			c.log.Info("whatsapp confirmed the requested unlink")
+			c.markSignedOut()
+			return
+		}
 		c.connection.Store("attention required")
 		c.log.Warn("whatsapp connection requires attention", "event", fmt.Sprintf("%T", v))
 		var err error
+		var kind string
 		switch v.(type) {
 		case *events.LoggedOut:
 			c.unlinked.Store(true)
+			kind = linkstate.LoggedOut
 			err = ErrUnlinked
 		case *events.StreamReplaced:
+			kind = linkstate.StreamReplaced
 			err = fmt.Errorf("WhatsApp session replaced; stop any other client using this device store")
 		case *events.ClientOutdated:
+			kind = linkstate.ClientOutdated
 			err = fmt.Errorf("WhatsApp rejected this client version; update the pinned dependency")
 		case *events.TemporaryBan:
+			kind = linkstate.TemporaryBan
 			err = fmt.Errorf("WhatsApp temporarily restricted this account; stop and check the phone")
 		default:
+			kind = linkstate.Other
 			err = fmt.Errorf("WhatsApp rejected the connection (%T); check the phone before retrying", v)
+		}
+		d := linkstate.Disconnect{Kind: kind, At: time.Now().UTC()}
+		prev := c.disconnect.Swap(&d)
+		if c.stateDir != "" {
+			_ = linkstate.Record(c.stateDir, d)
+		}
+		if c.onDisconnect != nil && (prev == nil || prev.Kind != d.Kind) {
+			go c.onDisconnect(d)
 		}
 		c.lastError.Store(err.Error())
 		select {
@@ -217,6 +275,8 @@ func (c *Client) Connect(ctx context.Context) error {
 	if !c.Paired() {
 		return ErrNotPaired
 	}
+	c.signingOut.Store(false)
+	c.drainSignals()
 	c.connection.Store("connecting")
 	connect := c.wa().ConnectContext
 	if c.dial != nil {
@@ -272,7 +332,11 @@ func (c *Client) login(ctx context.Context, display func(string), notice func(st
 	defer func() {
 		if err != nil {
 			p.Disconnect()
-			c.connection.Store("offline")
+			if c.disconnect.Load() != nil {
+				c.connection.Store("attention required")
+			} else {
+				c.connection.Store("offline")
+			}
 			go func() {
 				for range qr {
 				}
@@ -334,7 +398,15 @@ func (c *Client) startFreshDevice(ctx context.Context) error {
 	c.anchorMu.Unlock()
 	c.useDevice(c.container.NewDevice())
 	c.unlinked.Store(false)
-	// Forget signals left over from the rejected login.
+	c.drainSignals()
+	c.lastError.Store("")
+	c.connection.Store("offline")
+	return nil
+}
+
+// drainSignals forgets fatal and connected signals left over from an earlier
+// connection, so the next wait reports only the attempt that follows.
+func (c *Client) drainSignals() {
 	select {
 	case <-c.fatal:
 	default:
@@ -343,9 +415,6 @@ func (c *Client) startFreshDevice(ctx context.Context) error {
 	case <-c.connected:
 	default:
 	}
-	c.lastError.Store("")
-	c.connection.Store("offline")
-	return nil
 }
 func (c *Client) waitAuthenticated(ctx context.Context) error {
 	select {
@@ -422,15 +491,35 @@ func (c *Client) Observation() Observation {
 }
 
 func (c *Client) Logout(ctx context.Context) error {
-	if err := c.wa().Logout(ctx); err != nil {
+	signOut := c.wa().Logout
+	if c.signOut != nil {
+		signOut = c.signOut
+	}
+	c.signingOut.Store(true)
+	if err := signOut(ctx); err != nil && c.Paired() {
+		var dropped *whatsmeow.DisconnectedError
+		if !errors.As(err, &dropped) {
+			c.signingOut.Store(false)
+		}
 		if !c.wa().IsConnected() {
 			c.connection.Store("offline")
 		}
 		return fmt.Errorf("unlink failed; local session retained unless WhatsApp removed it: %w", err)
 	}
+	c.markSignedOut()
+	return nil
+}
+
+// markSignedOut records that this computer was unlinked at the owner's request.
+func (c *Client) markSignedOut() {
 	c.connection.Store("unlinked")
 	c.health.paired.Store(false)
-	return nil
+	c.unlinked.Store(false)
+	c.disconnect.Store(nil)
+	c.lastError.Store("")
+	if c.stateDir != "" {
+		_ = linkstate.RecordSignedOut(c.stateDir, time.Now())
+	}
 }
 
 func (c *Client) wa() *whatsmeow.Client { return c.client.Load() }

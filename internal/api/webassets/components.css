@@ -69,6 +69,7 @@ body.app-shell {
   border: 2px solid var(--surface);
 }
 .rail-dot.warn { background: var(--warn); }
+.rail-dot.bad { background: var(--danger); }
 .rail-i {
   position: relative;
   display: grid;

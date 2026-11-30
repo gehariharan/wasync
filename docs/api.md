@@ -58,7 +58,7 @@ and restart. Existing cursors become invalid after rotation.
 | Method | Route | Result |
 | --- | --- | --- |
 | GET | `/health` | Archive readiness (not WhatsApp connectivity) |
-| GET | `/api/status` | Connection, counts, attention flag and history uncertainty |
+| GET | `/api/status` | Connection, counts, attention flag, any permanent disconnect (`disconnect_reason`, `disconnected_at`, `disconnect_summary`) and history uncertainty |
 | GET | `/api/chats` | Current account's group and direct chats with capture/history state |
 | GET | `/api/chats/{id}` | One chat |
 | POST | `/api/chats/{id}/enable` | Enable capture and queue available history |

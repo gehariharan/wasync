@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/gehariharan/wasync/internal/linkstate"
 	"github.com/gehariharan/wasync/internal/query"
 	"github.com/gehariharan/wasync/internal/storage"
 	"github.com/gehariharan/wasync/internal/whatsapp"
@@ -50,15 +51,25 @@ func (h *handler) getStatus(w http.ResponseWriter, r *http.Request) {
 	var stored, skipped int64
 	history := false
 	attention := false
+	var disc linkstate.Disconnect
 	if h.status != nil {
 		s := h.status()
 		connection = s.Connection
 		stored = s.Stored
 		skipped = s.Skipped
 		history = s.HistoryProcessing
-		attention = s.Error != ""
+		attention = s.Error != "" || s.Disconnect.Active()
+		disc = s.Disconnect
 	}
-	writeJSON(w, 200, map[string]any{"connection": connection, "account_id": account, "enabled_groups": enabled, "enabled_chats": enabledChats, "archived_messages": count, "stored_this_run": stored, "skipped_this_run": skipped, "history_processing": history, "attention_required": attention, "history_completeness": "unknown"})
+	out := map[string]any{"connection": connection, "account_id": account, "enabled_groups": enabled, "enabled_chats": enabledChats, "archived_messages": count, "stored_this_run": stored, "skipped_this_run": skipped, "history_processing": history, "attention_required": attention, "history_completeness": "unknown"}
+	if disc.Active() {
+		out["disconnect_reason"] = disc.Kind
+		if !disc.At.IsZero() {
+			out["disconnected_at"] = disc.At.UTC()
+		}
+		out["disconnect_summary"] = linkstate.AgentSummary(disc)
+	}
+	writeJSON(w, 200, out)
 }
 func (h *handler) groups(w http.ResponseWriter, r *http.Request) {
 	a := h.account(w, r)

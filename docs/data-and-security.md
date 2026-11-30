@@ -72,6 +72,7 @@ encrypt data at rest.
 | `codex-marketplace/` | The WhatsApp plugin as a local Codex marketplace, written from the copy built into Watsagent when Codex is connected; removed again on Disconnect |
 | `access-mode.json` | Only in data folders from earlier releases, for the removed access mode; no longer read, and safe to delete |
 | `settings.json` | Everyday settings: "For my AI agents only" or "Also read my chats here", whether photos, videos and files are saved, the Appearance choice (light or dark; absent means follow the system), and whether the setup steps are finished and the furthest one reached, so an unfinished setup opens where it was left |
+| `connection-state.json` | Only after WhatsApp ended the connection for good (for example the phone unlinked this computer, or another copy replaced the session): the kind and time only, so the app, tray, terminal UI, `query status`, `query doctor` and agents can say so after a restart; removed when WhatsApp connects again. After `watsagent logout` or **Unlink** it holds a note that the unlinking was yours instead |
 | `pending-approvals.json` | Requests waiting for a person, so a restart does not lose them |
 | `send-lists.json` | Approved phone-number lists for agents, their pacing, the numbers each list dropped after a STOP (so its agent's list status can name them), and for up to 30 days who a removed list already messaged |
 | `send-record.json` | Kept for good: when each number first and last got a list message, and the numbers that replied STOP (numbers and times only, never message text) |

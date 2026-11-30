@@ -12,6 +12,7 @@ import (
 
 	"github.com/gehariharan/wasync/internal/agentauth"
 	"github.com/gehariharan/wasync/internal/buildinfo"
+	"github.com/gehariharan/wasync/internal/linkstate"
 	"github.com/gehariharan/wasync/internal/localfs"
 	"github.com/gehariharan/wasync/internal/storage"
 )
@@ -89,6 +90,8 @@ type HealthDeep struct {
 	OpenGaps          int64      `json:"open_gaps"`
 	HistoryJobsActive int64      `json:"history_jobs_active"`
 	CaptureError      *string    `json:"capture_error"`
+	DisconnectReason  string     `json:"disconnect_reason,omitempty"`
+	DisconnectedAt    *time.Time `json:"disconnected_at,omitempty"`
 }
 
 // TimePointer returns nil for a zero time, otherwise the UTC time.
@@ -103,20 +106,22 @@ func TimePointer(t time.Time) *time.Time {
 // Diagnostics is the data of GET /api/v1/diagnostics and wasync query doctor.
 // It never carries credentials, hashes, paths or message content.
 type Diagnostics struct {
-	Transport             string            `json:"transport"`
-	WasyncVersion         string            `json:"wasync_version"`
-	Distribution          string            `json:"distribution"`
-	OS                    string            `json:"os"`
-	Arch                  string            `json:"arch"`
-	DataDirPrivate        bool              `json:"data_dir_private"`
-	Archive               DiagnosticArchive `json:"archive"`
-	Paired                *bool             `json:"paired"`
-	Owner                 DiagnosticOwner   `json:"owner"`
-	Health                string            `json:"health"`
-	Agent                 *DiagnosticAgent  `json:"agent"`
-	AgentsRegistryPrivate bool              `json:"agents_registry_private"`
-	JournalAvailable      bool              `json:"journal_available"`
-	Checks                []DiagnosticCheck `json:"checks"`
+	Transport             string                `json:"transport"`
+	WasyncVersion         string                `json:"wasync_version"`
+	Distribution          string                `json:"distribution"`
+	OS                    string                `json:"os"`
+	Arch                  string                `json:"arch"`
+	DataDirPrivate        bool                  `json:"data_dir_private"`
+	Archive               DiagnosticArchive     `json:"archive"`
+	Paired                *bool                 `json:"paired"`
+	Owner                 DiagnosticOwner       `json:"owner"`
+	Health                string                `json:"health"`
+	Disconnect            *linkstate.Disconnect `json:"disconnect,omitempty"`
+	DisconnectSummary     string                `json:"disconnect_summary,omitempty"`
+	Agent                 *DiagnosticAgent      `json:"agent"`
+	AgentsRegistryPrivate bool                  `json:"agents_registry_private"`
+	JournalAvailable      bool                  `json:"journal_available"`
+	Checks                []DiagnosticCheck     `json:"checks"`
 }
 
 type DiagnosticArchive struct {
@@ -159,6 +164,7 @@ type DiagnosticsInput struct {
 	APIVersion   *int
 	Health       string
 	Paired       *bool
+	Disconnect   *linkstate.Disconnect
 	Agent        *agentauth.Client // nil offline
 }
 
@@ -171,6 +177,11 @@ func Diagnose(ctx context.Context, in DiagnosticsInput) Diagnostics {
 		Owner:            DiagnosticOwner{Running: in.OwnerRunning, APIVersion: in.APIVersion},
 		Archive:          DiagnosticArchive{SupportedSchemaVersion: storage.SchemaVersion},
 		JournalAvailable: slices.Contains(Features, "changes"),
+	}
+	if in.Disconnect != nil && in.Disconnect.Active() {
+		dc := *in.Disconnect
+		d.Disconnect = &dc
+		d.DisconnectSummary = linkstate.AgentSummary(dc)
 	}
 	dirErr := localfs.CheckPrivateDir(in.DataDir)
 	dirMissing := errors.Is(dirErr, os.ErrNotExist)
@@ -225,7 +236,14 @@ func Diagnose(ctx context.Context, in DiagnosticsInput) Diagnostics {
 	} else {
 		add("owner", "warn", "no Watsagent process is running; reads fall back to watsagent query", "watsagent serve")
 	}
-	status, detail, fix := healthCheck(in.Health)
+	var status, detail, fix string
+	if in.Disconnect != nil && in.Disconnect.Active() {
+		status = "fail"
+		detail = linkstate.AgentSummary(*in.Disconnect)
+		fix = linkstate.AgentFix(*in.Disconnect, UpgradeFix())
+	} else {
+		status, detail, fix = healthCheck(in.Health)
+	}
 	add("health", status, detail, fix)
 	switch {
 	case registryErr != nil:

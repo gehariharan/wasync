@@ -10,6 +10,7 @@ import (
 
 	"github.com/gehariharan/wasync/internal/approval"
 	"github.com/gehariharan/wasync/internal/config"
+	"github.com/gehariharan/wasync/internal/linkstate"
 	"github.com/gehariharan/wasync/internal/localfs"
 	"github.com/gehariharan/wasync/internal/storage"
 	"github.com/gehariharan/wasync/internal/tui"
@@ -31,6 +32,9 @@ func (a *App) tuiAction(offline bool) action {
 			return fmt.Errorf("the TUI requires an interactive terminal; use watsagent help for scriptable commands")
 		}
 		a.MediaDownload = nil
+		a.Setup = nil
+		a.Relink = nil
+		a.Reconnect = nil
 		a.ownerClient = nil
 		a.Approvals = &approval.Queue{OnSend: func(r approval.Request) {
 			a.announce("Agent " + printable(r.Send.Agent) + " asks to send a WhatsApp message.")
@@ -81,6 +85,19 @@ func (a *App) tuiAction(offline bool) action {
 		configureMedia(client, cfg)
 		if lists, ok := client.(interface{ ConfigureLists(string) }); ok {
 			lists.ConfigureLists(cfg.DataDir)
+		}
+		if err = recordEarlierUnlink(clientCtx, cfg.DataDir, store, client); err != nil {
+			return err
+		}
+		if stateDir, ok := client.(interface{ ConfigureStateDir(string) }); ok {
+			stateDir.ConfigureStateDir(cfg.DataDir)
+		}
+		if onDisc, ok := client.(interface {
+			ConfigureOnDisconnect(func(linkstate.Disconnect))
+		}); ok {
+			onDisc.ConfigureOnDisconnect(func(d linkstate.Disconnect) {
+				a.announce(linkstate.Describe(d).Notification)
+			})
 		}
 		if err = live.EnableCapture(clientCtx, store); err != nil {
 			return err

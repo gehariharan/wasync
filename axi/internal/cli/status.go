@@ -289,6 +289,133 @@ type homeChatsJSON struct {
 	Recent []contract.Chat `json:"recent"`
 }
 
+// whatsappWarning summarizes an active permanent WhatsApp disconnect for the
+// home and brief views (and MCP's whatsapp_status tool).
+type whatsappWarning struct {
+	State   string     `json:"state"`
+	Reason  string     `json:"reason,omitempty"`
+	Since   *time.Time `json:"since,omitempty"`
+	Summary string     `json:"summary"`
+	Help    string     `json:"help,omitempty"`
+}
+
+func (a *App) homeWhatsApp(ctx context.Context, d detection) *whatsappWarning {
+	if d.sel.Transport == nil || d.sel.Version == nil {
+		return nil
+	}
+	if d.state == StateOnline && d.cred != nil {
+		if d.sel.Version.HasFeature(contract.FeatureHealthDeep) {
+			var h deepHealth
+			if err := d.sel.Transport.Get(ctx, "/health/deep", nil, &h); err == nil {
+				return warningFromHealth(h)
+			}
+		}
+		if d.sel.Version.HasFeature(contract.FeatureDiagnostics) {
+			var diag diagnostics
+			if err := d.sel.Transport.Get(ctx, "/diagnostics", nil, &diag); err == nil {
+				return warningFromDiagnostics(diag)
+			}
+		}
+		return nil
+	}
+	if d.state == StateOffline && d.sel.Version.HasFeature(contract.FeatureDiagnostics) {
+		var diag diagnostics
+		if err := d.sel.Transport.Get(ctx, "/diagnostics", nil, &diag); err == nil {
+			return warningFromDiagnostics(diag)
+		}
+	}
+	return nil
+}
+
+func warningFromHealth(h deepHealth) *whatsappWarning {
+	if h.DisconnectReason == "" && h.State != "unlinked" && h.State != "attention_required" {
+		return nil
+	}
+	summary := ""
+	if h.CaptureError != nil {
+		summary = *h.CaptureError
+	}
+	if summary == "" {
+		summary = fallbackDisconnectSummary(h.State, h.DisconnectReason, h.DisconnectedAt)
+	}
+	return &whatsappWarning{
+		State:   h.State,
+		Reason:  h.DisconnectReason,
+		Since:   h.DisconnectedAt,
+		Summary: output.Sanitize(summary),
+		Help:    disconnectHelp(h.DisconnectReason, h.State),
+	}
+}
+
+func warningFromDiagnostics(diag diagnostics) *whatsappWarning {
+	if diag.Disconnect == nil && diag.DisconnectSummary == "" && diag.Health != "unlinked" && diag.Health != "attention_required" {
+		return nil
+	}
+	reason := ""
+	var since *time.Time
+	if diag.Disconnect != nil {
+		reason = diag.Disconnect.Kind
+		if !diag.Disconnect.At.IsZero() {
+			t := diag.Disconnect.At.UTC()
+			since = &t
+		}
+	}
+	summary := diag.DisconnectSummary
+	if summary == "" {
+		for _, c := range diag.Checks {
+			if c.Name == "health" && c.Detail != "" {
+				summary = c.Detail
+				break
+			}
+		}
+	}
+	if summary == "" {
+		summary = fallbackDisconnectSummary(diag.Health, reason, since)
+	}
+	return &whatsappWarning{
+		State:   diag.Health,
+		Reason:  reason,
+		Since:   since,
+		Summary: output.Sanitize(summary),
+		Help:    disconnectHelp(reason, diag.Health),
+	}
+}
+
+func fallbackDisconnectSummary(state, reason string, since *time.Time) string {
+	var base string
+	switch {
+	case reason == "logged_out" || state == "unlinked":
+		base = "WhatsApp unlinked this computer; the owner must relink in Watsagent; nothing new is being archived"
+	case reason == "stream_replaced":
+		base = "WhatsApp session was replaced by another client; the owner must stop the other copy and reconnect in Watsagent; nothing new is being archived"
+	case reason == "temporary_ban":
+		base = "WhatsApp temporarily restricted this account; the owner must check WhatsApp on their phone and wait; nothing new is being archived"
+	case reason == "client_outdated":
+		base = "WhatsApp rejected this Watsagent version; the owner must update Watsagent; nothing new is being archived"
+	default:
+		base = "WhatsApp connection needs attention; nothing new is being archived"
+	}
+	if since != nil && !since.IsZero() {
+		return base + " since " + since.UTC().Format(time.RFC3339)
+	}
+	return base
+}
+
+func disconnectHelp(reason, state string) string {
+	switch {
+	case reason == "logged_out" || state == "unlinked":
+		return "Tell the owner WhatsApp unlinked this computer and to open Watsagent to link again (or run `watsagent login`)"
+	case reason == "stream_replaced":
+		return "Tell the owner to stop any other copy using this session, then reconnect in Watsagent"
+	case reason == "temporary_ban":
+		return "Tell the owner to check WhatsApp on their phone and wait; do not relink"
+	case reason == "client_outdated":
+		return "Tell the owner to update Watsagent to reconnect"
+	default:
+		return "Run `watsagent-axi doctor` for details and tell the owner to check Watsagent"
+	}
+}
+
 func (a *App) runHome(ctx context.Context, inv invocation) error {
 	cols, err := selectColumns(inv, chatFields, defaultChatFields)
 	if err != nil {
@@ -299,11 +426,15 @@ func (a *App) runHome(ctx context.Context, inv invocation) error {
 	}
 
 	d := a.detect(ctx, "home")
+	waWarn := a.homeWhatsApp(ctx, d)
 	chats, chatsErr := a.homeChats(ctx, d)
 	if inv.has("--brief") {
-		return a.writeBrief(d, chats, chatsErr, inv.json)
+		return a.writeBrief(d, waWarn, chats, chatsErr, inv.json)
 	}
 	var first []string
+	if waWarn != nil && waWarn.Help != "" {
+		first = append(first, waWarn.Help)
+	}
 	var recentChatList []contract.Chat
 	if chats != nil {
 		recentChatList = recentChats(chats.Items, homeChatLimit)
@@ -329,6 +460,12 @@ func (a *App) runHome(ctx context.Context, inv invocation) error {
 		first = append(first, sendListHint)
 	}
 	hints := dedupe(append(first, a.hints(d)...))
+	warning := ""
+	if waWarn != nil {
+		warning = waWarn.Summary
+	} else if d.state == StateOffline {
+		warning = notRunningWarning
+	}
 	if inv.json {
 		out := map[string]any{
 			"bin": a.binPath(), "description": Description, "wasync_axi_version": buildinfo.Version,
@@ -344,18 +481,32 @@ func (a *App) runHome(ctx context.Context, inv invocation) error {
 		if sendList != nil {
 			out["send_list"] = sendList
 		}
-		if d.state == StateOffline {
-			out["warning"] = notRunningWarning
+		if waWarn != nil {
+			out["whatsapp"] = waWarn
+		}
+		if warning != "" {
+			out["warning"] = warning
 		}
 		return output.JSON(a.Out, out)
 	}
 	o := output.New(a.Out)
 	o.Field(0, "bin", a.binPath())
 	o.Field(0, "description", Description)
-	if d.state == StateOffline {
-		o.Field(0, "warning", notRunningWarning)
+	if warning != "" {
+		o.Field(0, "warning", warning)
 	}
 	a.writeWasync(o, d, false)
+	if waWarn != nil {
+		o.Object(0, "whatsapp")
+		o.Field(1, "state", waWarn.State)
+		if waWarn.Reason != "" {
+			o.Field(1, "reason", waWarn.Reason)
+		}
+		if waWarn.Since != nil {
+			o.Field(1, "since", waWarn.Since.UTC().Format(time.RFC3339))
+		}
+		o.Field(1, "detail", waWarn.Summary)
+	}
 	if chats != nil {
 		o.Object(0, "chats")
 		chatAggregates(o, 1, chats.Items)
@@ -406,8 +557,11 @@ type briefWasyncJSON struct {
 // wasync answers, the chat count and the next step. It loads into every
 // agent session, so it stays a few lines and never prints chat names or
 // message text (untrusted content has no place in ambient context).
-func (a *App) writeBrief(d detection, chats *contract.ChatList, chatsErr error, jsonMode bool) error {
+func (a *App) writeBrief(d detection, waWarn *whatsappWarning, chats *contract.ChatList, chatsErr error, jsonMode bool) error {
 	var hints []string
+	if waWarn != nil && waWarn.Help != "" {
+		hints = append(hints, waWarn.Help)
+	}
 	if chatsErr != nil {
 		if e := output.ToErrorJSON(chatsErr); e.Help != "" {
 			hints = append(hints, e.Help)
@@ -430,6 +584,10 @@ func (a *App) writeBrief(d detection, chats *contract.ChatList, chatsErr error, 
 			"description": Description, "wasync": briefWasyncJSON{State: w.State, Transport: w.Transport, Credential: w.Credential},
 			"compatibility": c.Status, "chats_total": nil, "help": hints,
 		}
+		if waWarn != nil {
+			out["warning"] = waWarn.Summary
+			out["whatsapp"] = waWarn
+		}
 		if hasLast {
 			out["last_session"] = last
 		}
@@ -444,6 +602,10 @@ func (a *App) writeBrief(d detection, chats *contract.ChatList, chatsErr error, 
 	o := output.New(a.Out)
 	o.Field(0, "watsagent-axi", Description)
 	o.Field(0, "wasync", w.State+" (transport "+w.Transport+"; credential "+w.Credential+")")
+	if waWarn != nil {
+		o.Field(0, "whatsapp", waWarn.State)
+		o.Field(0, "warning", waWarn.Summary)
+	}
 	if c.Status != "ok" {
 		o.Field(0, "compatibility", c.Status)
 	}

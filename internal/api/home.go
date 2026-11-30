@@ -45,6 +45,10 @@ type homeData struct {
 }
 
 func (h *handler) homePage(w http.ResponseWriter, r *http.Request, sess uiSession) {
+	if h.activeDisconnect().Active() && r.URL.Query().Get("stay") != "1" {
+		http.Redirect(w, r, connectionPath, http.StatusSeeOther)
+		return
+	}
 	d := &homeData{uiData: uiData{CSRF: sess.csrf, Gate: h.confirmName(r), Title: "Watsagent", Remote: remoteLogin(r) != ""}}
 	h.noticeFrom(r, &d.uiData)
 	account, err := h.store.Account(r.Context())

@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/gehariharan/wasync/internal/config"
+	"github.com/gehariharan/wasync/internal/linkstate"
 	"github.com/gehariharan/wasync/internal/msgref"
 	"github.com/gehariharan/wasync/internal/query"
 	"github.com/gehariharan/wasync/internal/storage"
@@ -268,6 +269,12 @@ func (a *App) runQuery(ctx context.Context, cfg config.Config, args []string) (r
 		status, err := store.ArchiveStatus(ctx, account.ID)
 		if err != nil {
 			return err
+		}
+		if d, ok := linkstate.Read(cfg.DataDir); ok {
+			status.Connection = linkstate.Describe(d).QueryState
+			status.DisconnectReason = d.Kind
+			status.DisconnectedAt = query.TimePointer(d.At)
+			status.DisconnectSummary = linkstate.AgentSummary(d)
 		}
 		status.ChatCount = len(groups)
 		for _, g := range groups {

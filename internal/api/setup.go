@@ -90,6 +90,10 @@ func (h *handler) reachedStep(n int) {
 // done, at the furthest step reached once step 1 saved how wasync will be
 // used, and Settings after that.
 func (h *handler) setupRoute(w http.ResponseWriter, r *http.Request, sess uiSession) {
+	if h.activeDisconnect().Active() {
+		http.Redirect(w, r, connectionPath, http.StatusSeeOther)
+		return
+	}
 	to := "/ui/settings"
 	st, err := h.linkState(r)
 	if err != nil {

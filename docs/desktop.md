@@ -12,9 +12,14 @@ Linux, Watsagent stays a terminal program (`watsagent setup`).
   the First open screen has been seen, a phone is linked and the steps are finished or
   skipped (a setup left part-way opens again at the furthest step reached), and after that on Home
   (when Watsagent is for your AI agents only) or the chats. Each window signs in with a fresh one-time link, as `watsagent web` does.
+  When WhatsApp has ended the connection for good (for example the phone unlinked this
+  computer, or another copy took over the session), the window opens instead on a screen
+  that says so and offers the way back (link again, reconnect or update).
 - **The icon's menu** has *Open Watsagent*, a status line ("Syncing 12 chats", "Not
   linked to WhatsApp yet", "Connecting to WhatsApp…") and *Quit Watsagent*. On Windows a
-  click on the icon opens the window; the menu is on the right button.
+  click on the icon opens the window; the menu is on the right button. After such a
+  disconnect the icon changes to an attention icon, and the menu gains an item at the top
+  ("WhatsApp unlinked - Link again…") that opens that screen.
 - **Closing the window** keeps Watsagent running behind the icon. The window's web view
   is freed; on macOS the Dock icon goes away until the window opens again.
 - **Only one copy runs** for each person. Opening the app again shows the window of

@@ -20,6 +20,7 @@ import (
 	"github.com/gehariharan/wasync/internal/cli"
 	"github.com/gehariharan/wasync/internal/config"
 	"github.com/gehariharan/wasync/internal/firstopen"
+	"github.com/gehariharan/wasync/internal/linkstate"
 	"github.com/gehariharan/wasync/internal/prefs"
 	"github.com/gehariharan/wasync/internal/uninstall"
 	"github.com/gehariharan/wasync/internal/update"
@@ -340,7 +341,11 @@ func (h *Host) StartPage(ctx context.Context) string {
 	if pending, err := firstopen.Pending(h.DataDir()); err != nil || pending {
 		return "setup"
 	}
-	if st := h.CLI.Status(ctx, h.config()); st.Paired == nil || !*st.Paired {
+	st := h.CLI.Status(ctx, h.config())
+	if st.Disconnect != nil && st.Disconnect.Active() {
+		return "connection"
+	}
+	if st.Paired == nil || !*st.Paired {
 		return "setup"
 	}
 	if s, err := prefs.Open(h.DataDir()).Get(); err != nil || s.SettingUp() {
@@ -349,13 +354,47 @@ func (h *Host) StartPage(ctx context.Context) string {
 	return "chats"
 }
 
-// Status is the line the menu-bar or tray menu shows.
-func (h *Host) Status(ctx context.Context) string {
+// TrayState describes what the menu-bar or tray icon and its menu show.
+type TrayState struct {
+	Status     string
+	Attention  bool
+	Action     string
+	ActionPage string
+	Tooltip    string
+}
+
+// TrayState reads the owner's live status and maps it to the tray icon and menu.
+func (h *Host) TrayState(ctx context.Context) TrayState {
 	h.mu.Lock()
 	own := h.child != nil && h.child.alive()
 	lastExit := h.lastExit
 	h.mu.Unlock()
-	return Describe(h.CLI.Status(ctx, h.config()), own, lastExit)
+	return DescribeTray(h.CLI.Status(ctx, h.config()), own, lastExit)
+}
+
+// Status is the line the menu-bar or tray menu shows.
+func (h *Host) Status(ctx context.Context) string {
+	return h.TrayState(ctx).Status
+}
+
+// DescribeTray turns an OwnerStatus into the tray icon state, tooltip, optional
+// clickable attention item, and status line.
+func DescribeTray(st cli.OwnerStatus, own bool, lastExit string) TrayState {
+	ts := TrayState{
+		Status:  Describe(st, own, lastExit),
+		Tooltip: "Watsagent",
+	}
+	if !st.Running || !st.Answered {
+		return ts
+	}
+	if st.Disconnect != nil && st.Disconnect.Active() {
+		info := linkstate.Describe(*st.Disconnect)
+		ts.Attention = true
+		ts.Action = info.TrayMenu
+		ts.ActionPage = "connection"
+		ts.Tooltip = info.TrayTooltip
+	}
+	return ts
 }
 
 // Describe says in a few words how wasync is doing.
@@ -370,6 +409,8 @@ func Describe(st cli.OwnerStatus, own bool, lastExit string) string {
 	}
 	var line string
 	switch {
+	case st.Disconnect != nil && st.Disconnect.Active():
+		line = linkstate.Describe(*st.Disconnect).Headline
 	case st.Paired != nil && !*st.Paired:
 		line = "Not linked to WhatsApp yet"
 	case st.Connection == "online" && st.SyncedChats == 1:

@@ -27,6 +27,9 @@ queues a request for older messages from your phone (see [History](history.md)).
 to `wasync.log` in the data directory, including warnings and errors from the WhatsApp
 encryption library, which never print to the terminal.
 
+If WhatsApp ends the connection for good (for example the phone unlinks this computer), a line
+under the status says what happened and what to do, and **c** links again or reconnects.
+
 ## Keys
 
 | Key | Action |

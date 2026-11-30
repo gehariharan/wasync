@@ -57,10 +57,13 @@ func main() {
 	}
 	logo := read(filepath.Join(desktop, "logo.svg"))
 	glyph := read(filepath.Join(desktop, "tray-template.svg"))
+	glyphAttention := read(filepath.Join(desktop, "tray-template-attention.svg"))
 
 	// The app's own icon, and the icons its menu-bar or tray icon uses.
 	writePNG(filepath.Join(appIcons, "tray.png"), logoAt(logo, 64))
+	writePNG(filepath.Join(appIcons, "tray-attention.png"), trayAttention(logoAt(logo, 64)))
 	writePNG(filepath.Join(appIcons, "tray-template.png"), menuBarGlyph(glyph))
+	writePNG(filepath.Join(appIcons, "tray-template-attention.png"), menuBarGlyph(glyphAttention))
 	data, err := icns.IcnsFromImage(macIcon(logo))
 	check(err)
 	write(filepath.Join(macApp, "wasync.icns"), data)
@@ -177,6 +180,38 @@ func template(img *image.RGBA) *image.NRGBA {
 		// Premultiplied: opaque black gives 255, white or nothing gives 0.
 		lum := (299*int(img.Pix[i]) + 587*int(img.Pix[i+1]) + 114*int(img.Pix[i+2])) / 1000
 		out.Pix[i+3] = uint8(max(0, int(img.Pix[i+3])-lum))
+	}
+	return out
+}
+
+// trayAttention draws a high-contrast red alert badge with a white exclamation
+// mark in the bottom-right corner of the 64x64 tray icon.
+func trayAttention(base *image.RGBA) *image.RGBA {
+	out := image.NewRGBA(base.Bounds())
+	draw.Draw(out, out.Bounds(), base, image.Point{}, draw.Src)
+	cx, cy := 47.0, 47.0
+	outerR, innerR := 16.0, 13.5
+	red := color.RGBA{0xd9, 0x2d, 0x20, 0xff}
+	for y := out.Bounds().Min.Y; y < out.Bounds().Max.Y; y++ {
+		for x := out.Bounds().Min.X; x < out.Bounds().Max.X; x++ {
+			d := math.Hypot(float64(x)+0.5-cx, float64(y)+0.5-cy)
+			if d <= innerR {
+				out.SetRGBA(x, y, red)
+			} else if d <= outerR {
+				out.SetRGBA(x, y, color.RGBA{0xff, 0xff, 0xff, 0xff})
+			}
+		}
+	}
+	// White exclamation mark centred inside the badge.
+	for y := 39; y <= 49; y++ {
+		for x := 45; x <= 48; x++ {
+			out.SetRGBA(x, y, color.RGBA{0xff, 0xff, 0xff, 0xff})
+		}
+	}
+	for y := 52; y <= 55; y++ {
+		for x := 45; x <= 48; x++ {
+			out.SetRGBA(x, y, color.RGBA{0xff, 0xff, 0xff, 0xff})
+		}
 	}
 	return out
 }

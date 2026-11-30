@@ -8,6 +8,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/gehariharan/wasync/internal/linkstate"
 	"github.com/gehariharan/wasync/internal/sendlist"
 	"github.com/gehariharan/wasync/internal/storage"
 	"go.mau.fi/whatsmeow/proto/waHistorySync"
@@ -32,6 +33,9 @@ type CaptureStatus struct {
 	LastKeepAliveOK  time.Time
 	KeepAliveFailing bool
 	Paired           bool
+	// Disconnect is set while WhatsApp has permanently disconnected this device
+	// (logged out, session replaced, temporary restriction, client outdated).
+	Disconnect linkstate.Disconnect
 }
 type capture struct {
 	metadataOnly    bool
@@ -379,6 +383,9 @@ func (c *Client) Status() CaptureStatus {
 	}
 	if v := c.lastError.Load(); v != nil {
 		status.Error = v.(string)
+	}
+	if d := c.disconnect.Load(); d != nil {
+		status.Disconnect = *d
 	}
 	c.health.fill(&status)
 	if p := c.capture; p != nil {
