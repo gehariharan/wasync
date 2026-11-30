@@ -21,6 +21,8 @@ type VersionInfo struct {
 	SchemaVersion        int      `json:"schema_version"`
 	ArchiveSchemaVersion *int     `json:"archive_schema_version,omitempty"`
 	Features             []string `json:"features"`
+	UpdateRequired       bool     `json:"update_required,omitempty"`
+	MinVersion           string   `json:"min_version,omitempty"`
 }
 
 // HasFeature reports whether wasync advertises name.
@@ -89,6 +91,7 @@ const (
 	CodeNotEditable        = "not_editable"
 	CodeEditWindowExpired  = "edit_window_expired"
 	CodeSendFailed         = "send_failed"
+	CodeUpdateRequired     = "update_required"
 	CodeInternal           = "internal"
 )
 
@@ -96,7 +99,7 @@ const (
 var WasyncCodes = []string{
 	CodeUnauthorized, CodeForbidden, CodeNotFound, CodeInvalidArgument, CodeInvalidCursor,
 	CodeCursorExpired, CodeChatAmbiguous, CodeOwnerOffline, CodeNoAccount, CodeArchiveUnavailable,
-	CodeSchemaIncompatible, CodeRateLimited, CodeTargetUnavailable, CodeNotEditable, CodeEditWindowExpired, CodeSendFailed, CodeInternal,
+	CodeSchemaIncompatible, CodeRateLimited, CodeTargetUnavailable, CodeNotEditable, CodeEditWindowExpired, CodeSendFailed, CodeUpdateRequired, CodeInternal,
 }
 
 // Error codes produced by wasync-axi itself (never by wasync).

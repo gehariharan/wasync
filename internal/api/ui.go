@@ -319,6 +319,10 @@ func (h *handler) serveUI(w http.ResponseWriter, r *http.Request) {
 	if h.uiDispatchUpdate(w, r, sess) {
 		return
 	}
+	if st, ok := h.requiredUpdate(); ok {
+		h.serveUpdateRequired(w, r, sess, st)
+		return
+	}
 	h.uiDispatch(w, r, sess)
 }
 
@@ -680,8 +684,12 @@ type uiData struct {
 	LinkAlertAction string
 	// LinkBad turns the rail status dot red whenever a permanent disconnect is active.
 	LinkBad bool
-	// UpdateNote says a newer wasync is ready to install, on every page.
-	UpdateNote string
+	// UpdateBanner shows a short update banner on every app page when a newer
+	// release is ready (or while installing).
+	UpdateBanner *updateBanner
+	// UpdateRequired marks the blocking Update required screen, which hides
+	// the normal app navigation.
+	UpdateRequired bool
 	// Theme is the Appearance setting, "light" or "dark"; empty follows the
 	// system.
 	Theme string
@@ -698,7 +706,7 @@ type framed interface{ frame() *uiData }
 // or a wasync whose start cannot be told and that has one, shows nothing.
 func (h *handler) warnBackground(data any) {
 	f, ok := data.(framed)
-	if !ok || f.frame().Signedout || f.frame().Welcome || f.frame().Setup != nil || h.service == nil || h.service.Where() == "" || h.info.StartedBy == "login item" || h.info.StartedBy == appStarted {
+	if !ok || f.frame().Signedout || f.frame().UpdateRequired || f.frame().Welcome || f.frame().Setup != nil || h.service == nil || h.service.Where() == "" || h.info.StartedBy == "login item" || h.info.StartedBy == appStarted {
 		// The wasync app keeps the wasync it started running behind its icon.
 		return
 	}
@@ -739,15 +747,22 @@ func (h *handler) frameFor(r *http.Request, data any) {
 	d := f.frame()
 	s, _ := h.prefs.Get()
 	d.Theme = s.Theme
-	if d.Signedout {
+	if d.Signedout || d.UpdateRequired {
 		return
+	}
+	d.Remote = remoteLogin(r) != ""
+	if d.Gate == "" {
+		d.Gate = h.confirmName(r)
 	}
 	d.Page = railPage(r.URL.Path)
 	d.AgentOnly = h.agentOnly()
 	if d.Page == "chats" && d.AgentOnly && strings.HasPrefix(r.URL.Path, "/ui/chats/pick") {
 		d.Page = "home" // choosing chats belongs to Home when the chats are hidden
 	}
-	d.UpdateNote = h.updateNote(r)
+	d.UpdateBanner = h.updateBanner(r)
+	if d.UpdateBanner != nil && d.Refresh == 0 && (d.UpdateBanner.State == "downloading" || d.UpdateBanner.State == "verifying" || d.UpdateBanner.State == "installing") {
+		d.Refresh = 3
+	}
 	if disc := h.activeDisconnect(); disc.Active() {
 		info := linkstate.Describe(disc)
 		d.LinkBad = true
@@ -812,9 +827,9 @@ const uiHead = `{{define "head"}}<!doctype html>
 <link rel="preload" href="/ui/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/ui/tokens.css?v={{tokensv}}"><link rel="stylesheet" href="/ui/components.css?v={{componentsv}}">
 {{if .Script}}<script src="/ui/passkey.js" defer></script>{{end}}{{range .Scripts}}<script src="{{.}}" defer></script>{{end}}
-</head><body class="{{if .Signedout}}bare{{else if .Welcome}}bare welcome-shell{{else if .Setup}}setup-shell{{else}}app-shell{{end}}{{if .Fit}} fit{{end}}{{if .Refresh}} refreshing{{end}}">
-{{if .Signedout}}{{else if .Welcome}}{{else if .Setup}}{{template "topbar" .}}{{else}}{{template "rail" .}}{{end}}<main{{if .Full}} class="full"{{else if .Wide}} class="wide{{if .Fit}} fit{{end}}"{{end}}>
-{{with .Setup}}{{template "stepper" .}}{{end}}{{if .LinkAlert}}<p class="notice bad" role="status"><strong>{{.LinkAlert}}</strong> <a href="/ui/connection">{{.LinkAlertAction}}</a></p>{{end}}{{if .Warn}}<p class="notice warn" role="status"><strong>{{.Warn}}</strong>{{if .WarnSetup}} <a href="/ui/settings#login">Start at login</a>{{end}}</p>{{end}}{{if .UpdateNote}}<p class="notice ok" role="status"><strong>{{.UpdateNote}}</strong> <a href="/ui/settings#update">Update</a></p>{{end}}{{end}}
+</head><body class="{{if or .Signedout .UpdateRequired}}bare{{else if .Welcome}}bare welcome-shell{{else if .Setup}}setup-shell{{else}}app-shell{{end}}{{if .Fit}} fit{{end}}{{if .Refresh}} refreshing{{end}}">
+{{if or .Signedout .UpdateRequired}}{{else if .Welcome}}{{else if .Setup}}{{template "topbar" .}}{{else}}{{template "rail" .}}{{end}}<main{{if .Full}} class="full"{{else if .Wide}} class="wide{{if .Fit}} fit{{end}}"{{end}}>
+{{with .Setup}}{{template "stepper" .}}{{end}}{{if .LinkAlert}}<p class="notice bad" role="status"><strong>{{.LinkAlert}}</strong> <a href="/ui/connection">{{.LinkAlertAction}}</a></p>{{end}}{{if .Warn}}<p class="notice warn" role="status"><strong>{{.Warn}}</strong>{{if .WarnSetup}} <a href="/ui/settings#login">Start at login</a>{{end}}</p>{{end}}{{with .UpdateBanner}}<div class="notice ok notice-row" role="status"><span>{{if eq .State "downloading"}}Downloading Watsagent {{.Version}}{{if .HasTotal}} ({{.Percent}}%){{end}}…{{else if eq .State "verifying"}}Checking Watsagent {{.Version}}…{{else if eq .State "installing"}}Installing Watsagent {{.Version}}. Watsagent restarts in a moment.{{else}}<strong>Watsagent {{.Version}} is ready.</strong>{{if not .CanInstall}}{{if .Instruction}} {{.Instruction}}{{end}}{{else if $.Remote}} Update Watsagent on the computer running it.{{end}}{{end}}</span>{{if eq .State "available"}}{{if and .CanInstall $.Gate (not $.Remote)}}<form method="post" action="/ui/setup/update" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="go" name="action" value="install">Install</button></form>{{else if .Page}}<a href="{{.Page}}" target="_blank" rel="noopener">Release notes</a>{{else}}<a href="/ui/settings#update">Update</a>{{end}}{{end}}</div>{{end}}{{end}}
 {{define "notice"}}{{if .Notice}}<p role="status" class="notice {{if .NoticeOK}}ok{{else}}bad{{end}}"><strong>{{.Notice}}</strong></p>{{end}}{{end}}
 {{define "rail"}}<nav class="rail" aria-label="Watsagent">
 <a class="rail-logo" href="/ui/" title="{{if .LinkAlert}}{{.LinkAlert}}{{else if .LinkBad}}WhatsApp needs attention{{else if .Warn}}{{.Warn}}{{else}}Watsagent is running{{end}}"><img src="/ui/icon.svg" alt="Watsagent" width="36" height="36"><span class="rail-dot{{if .LinkBad}} bad{{else if .Warn}} warn{{end}}"></span></a>

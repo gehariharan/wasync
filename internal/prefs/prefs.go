@@ -54,6 +54,9 @@ type Settings struct {
 	// Theme is the Appearance choice: ThemeLight or ThemeDark; "" follows the
 	// system, which is the default.
 	Theme string `json:"theme,omitempty"`
+	// AutoUpdate is the "Check for updates automatically" switch; nil means
+	// the default, which is on.
+	AutoUpdate *bool `json:"auto_update,omitempty"`
 }
 
 // SettingUp reports whether a setup begun on this version is unfinished.
@@ -64,6 +67,9 @@ func (s Settings) AgentOnly() bool { return s.Use == UseAgents }
 
 // MediaOn reports whether attachments of synced chats are saved by default.
 func (s Settings) MediaOn() bool { return s.SaveMedia == nil || *s.SaveMedia }
+
+// AutoUpdateOn reports whether Watsagent checks for updates automatically.
+func (s Settings) AutoUpdateOn() bool { return s.AutoUpdate == nil || *s.AutoUpdate }
 
 // Validate checks a choice before it is saved.
 func (s Settings) Validate() error {
@@ -216,6 +222,10 @@ func (s *Store) Update(change func(*Settings)) (Settings, error) {
 		v := *current.SetupDone
 		next.SetupDone = &v
 	}
+	if current.AutoUpdate != nil {
+		v := *current.AutoUpdate
+		next.AutoUpdate = &v
+	}
 	change(&next)
 	if err = next.Validate(); err != nil {
 		return current, err
@@ -233,6 +243,11 @@ func (s *Store) Update(change func(*Settings)) (Settings, error) {
 	}
 	setKey(raw, "setup_step", next.SetupStep, next.SetupStep == 0)
 	setKey(raw, "theme", next.Theme, next.Theme == "")
+	if next.AutoUpdate == nil {
+		delete(raw, "auto_update")
+	} else {
+		setKey(raw, "auto_update", *next.AutoUpdate, false)
+	}
 	if err = s.write(raw); err != nil {
 		return current, err
 	}

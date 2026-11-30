@@ -243,6 +243,10 @@ func (a *App) gatherFacts(ctx context.Context, d detection) facts {
 				return f
 			}
 			f.apiErr = err
+			if errCode(err) == contract.CodeUpdateRequired {
+				f.err = err
+				return f
+			}
 		}
 	}
 	q := d.sel.Transport
@@ -405,6 +409,12 @@ func (a *App) installationChecks(d detection) []doctorCheck {
 func (a *App) serviceChecks(d detection, f facts) []doctorCheck {
 	api := doctorCheck{Area: areaService, Name: "api", Source: sourceAXI}
 	switch {
+	case d.sel.Name() == transport.NameAPI && d.sel.Version != nil && d.sel.Version.UpdateRequired:
+		api.Status, api.Fix = statusFail, upgradeWasyncFix
+		api.Detail = "Watsagent update required"
+		if d.sel.Version.MinVersion != "" {
+			api.Detail += " (minimum supported version " + d.sel.Version.MinVersion + ")"
+		}
 	case d.sel.Name() == transport.NameAPI:
 		api.Status, api.Detail = statusPass, "Watsagent API answered at "+d.settings.APIAddr
 	case d.sel.APIErr == nil:

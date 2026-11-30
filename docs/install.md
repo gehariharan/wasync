@@ -84,10 +84,11 @@ If an earlier manual or Homebrew installation is still on PATH, check
 `command -v watsagent`. This package installs `/usr/local/bin/watsagent`; use that
 explicit path to verify it, and keep only one installation method active.
 
-Starting with `0.1.0-preview.5`, macOS executables use Developer ID Application
-signatures and Apple notarization. Installers use Developer ID Installer
-signatures and include validated stapled notarization tickets. Older previews
-were unsigned/ad hoc. No installer removes quarantine or bypasses Gatekeeper.
+macOS executables in current releases (and previews from `0.1.0-preview.5`
+onward) use Developer ID Application signatures and Apple notarization.
+Installers use Developer ID Installer signatures and include validated stapled
+notarization tickets. Older previews were unsigned/ad hoc. No installer removes
+quarantine or bypasses Gatekeeper.
 
 The package rejects the wrong CPU architecture, unsupported macOS versions and an existing
 `/usr/local/bin/watsagent` symlink owned by another installation method (for example Homebrew).
@@ -136,12 +137,26 @@ checking the copy; see
 
 ### Updating from the web app
 
-The **Updates** section of Settings shows the version you have. **Check for
-updates** asks GitHub for the newest published release; Watsagent never checks by itself.
-On a copy installed by Windows Setup, and on the macOS app in your Applications folder,
-**Update and restart…** asks you to confirm (Touch ID, your password or Windows Hello),
-downloads the installer for your computer and checks its SHA-256 against the release's
-`checksums.txt` and against GitHub's own digest of the file. Then:
+Watsagent checks GitHub's public release list automatically at start and about
+once a day (sending no personal data). When a newer release is ready, a short
+banner appears in the app with an **Install** button (on the macOS app and
+Windows Setup) or the matching one-line upgrade instruction (for Homebrew, Linux
+and the Microsoft Store). You can turn automatic checks off in **Settings >
+Updates** (**Check for updates automatically**).
+
+The **Updates** section of Settings also shows the version you have and lets
+you run **Check for updates** any time. Final releases sort above older preview
+builds, so existing preview installations are offered a final release such as
+`1.0.0` automatically. If a release declares a minimum supported version, older
+copies still detect it at start (even when automatic checks are off), show a
+blocking **Update required** screen with the install action, and report
+`update_required` to connected agents until updated.
+
+On a copy installed by Windows Setup, and on the macOS app in your Applications
+folder, **Install** / **Update and restart** asks you to confirm (Touch ID, your
+password or Windows Hello), downloads the installer for your computer and checks
+its SHA-256 against the release's `checksums.txt` and against GitHub's own
+digest of the file. Then:
 
 - Windows: when your installed `watsagent.exe` is signed, the new Setup must be signed by the
   same publisher (older unsigned previews use the checksum alone). Setup runs silently, in
@@ -256,7 +271,7 @@ If AXI is installed, upgrade it with
 commands still work for existing installs.
 Homebrew upgrades preserve the local archive, capture preferences and pairing.
 
-Releases from `0.1.0-preview.5` onward are Developer ID signed and notarized.
+Current releases (and previews from `0.1.0-preview.5` onward) are Developer ID signed and notarized.
 Homebrew's quarantine behavior is preserved; no cask hook disables Gatekeeper.
 Existing manual launchers may
 precede the Homebrew binary; check `command -v watsagent` and use

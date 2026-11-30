@@ -82,45 +82,69 @@ image again, then signs, notarizes and staples the image. It uses the same ident
 Keychain and notary profile as the rest of the step. `scripts/test-macos-dmg.sh` checks
 an image, and on GitHub-hosted runners starts the app from it with a new data directory.
 
-## Preview publication
+## Release publication
 
-Main updates start `auto-release.yml`, except ordinary documentation and generated
-Homebrew-only commits. Changes to the embedded `axi/skills/wasync-axi/SKILL.md`
-are executable changes and still trigger publication. The workflow chooses one
-increasing preview version, `0.1.0-preview.YYYYMMDDHHMMSS` (UTC), and invokes the
-common `release.yml`. That workflow creates `vVERSION` and `axi/vVERSION`
-at the same commit, tests/builds both binaries, executes native AXI smoke tests,
-generates both source formulas from the root source archive, and creates a draft.
-The native Mac and Linux jobs build `watsagent-axi` themselves from the same checkout
-and version, so the macOS installer and the Linux archive can carry it; Windows does
-the same in `scripts/package-windows.ps1`.
+Releases are cut by hand with three workflows: **Build prebuilt installers**
+(`release.yml`), **Sign draft macOS release** (`sign-release.yml`), and
+**Verify and publish signed release** (`publish-signed.yml`). Pushes to `main`
+do not cut releases automatically.
 
-`auto-release.yml` then signs/notarizes both Mac binaries and the existing core
-installers on the `wasync-signing` Mac runner. Certificates and notary credentials
-stay in that runner's Keychain. The certificate organization and core installer
-identifier are unchanged by the repository rename. AXI's signing identifier is
-`com.gehariharan.wasynctuicli.axi`. Legacy standalone AXI Mac archives were unsigned.
+A release version without a `-` pre-release suffix (such as `1.0.0`) produces a
+normal (final, non-pre-release) GitHub release and release notes without
+"preview" wording. A version with a pre-release suffix (such as
+`0.1.0-preview.YYYYMMDDHHMMSS`) keeps GitHub pre-release status and preview
+release notes. The in-app updater, Homebrew tap publisher
+(`scripts/publish-tap.sh`), Windows install script and website release lookup
+all order versions with Semantic Versioning (reading up to 100 releases so
+older previews never push a final release out of view), so a final release
+outranks every `0.1.0-preview.*` build and existing preview installs are
+offered it automatically. Once a final release exists, a later pre-release
+(such as `1.1.0-rc.1`) is never offered to a copy running a final release: the
+in-app updater checks final releases only for those copies, the website and
+Windows install script serve the highest final release, the Homebrew tap keeps
+the final release, and `release.yml` carries `min_version` forward from the
+latest final release's `update-policy.json`.
 
-`publish-signed.yml` independently verifies the signed draft on both Mac CPUs
-and Windows, checks the full asset checksum manifest and generated formula
-contents, and publishes it. It updates `Casks/watsagent.rb`, `Formula/watsagent.rb`, `Formula/watsagent-axi.rb` and
-the deprecated `Casks/wasync.rb`, `Formula/wasync.rb`, `Formula/wasync-axi.rb` and
-`Formula/whatsapp-axi.rb` on this same repository's main branch with the normal
-workflow token, then runs Homebrew installation checks. A failed publishing step
-can be retried; it must not change already published binaries or tags.
+To cut a release:
 
-The root `release.yml` also supports a manually requested version or root tag,
-producing a draft only. To sign and publish such a draft when `auto-release.yml`
-is disabled, run **Sign draft macOS release** (`sign-release.yml`,
-`workflow_dispatch` only) with the draft version or tag. It downloads the draft,
-signs and notarizes both Mac architectures on the `wasync-signing` runner, and
-uploads the signed Mac assets, `checksums.txt`, `watsagent.rb` and `wasync.rb` back to the draft.
-Then run **Verify and publish signed release** (`publish-signed.yml`). Do
-not bypass notarization by publishing a draft directly. Windows release
-executables and the Setup installer are Authenticode signed and timestamped in
-`release.yml` using Microsoft Artifact Signing (`windows-signing` environment,
-OIDC) and verified before the draft is created. Linux core binaries target
-glibc 2.35+; AXI binaries are static.
+1. Dispatch **Build prebuilt installers** (`release.yml`) with the target
+   version (for example `1.0.0`). It creates `vVERSION` and `axi/vVERSION` at
+   the same commit, tests and builds all native packages (the Mac and Linux
+   jobs build `watsagent-axi` from the same checkout and version; Windows does
+   the same in `scripts/package-windows.ps1` and signs executables and Setup
+   with Microsoft Artifact Signing), runs native AXI smoke tests, generates the
+   Homebrew casks and source formulas, and creates a draft release.
+2. Run **Sign draft macOS release** (`sign-release.yml`) with that version or
+   tag to download the draft, sign and notarize both Mac architectures on the
+   `wasync-signing` runner, and upload the signed Mac assets, `checksums.txt`,
+   `watsagent.rb` and `wasync.rb` back to the draft. Certificates and notary
+   credentials stay in that runner's Keychain. The certificate organization and
+   core installer identifier are unchanged by the repository rename; AXI's
+   signing identifier is `com.gehariharan.wasynctuicli.axi`. Legacy standalone
+   AXI Mac archives were unsigned.
+3. Run **Verify and publish signed release** (`publish-signed.yml`) with the
+   version. It independently verifies the signed draft on both Mac CPUs and
+   Windows, checks the full asset checksum manifest and generated formula
+   contents, and publishes it (as a normal release for plain versions, or as a
+   pre-release when the version carries a pre-release suffix). It updates
+   `Casks/watsagent.rb`, `Formula/watsagent.rb`, `Formula/watsagent-axi.rb` and
+   the deprecated `Casks/wasync.rb`, `Formula/wasync.rb`, `Formula/wasync-axi.rb`
+   and `Formula/whatsapp-axi.rb` on this repository's `main` branch with the
+   normal workflow token, then runs Homebrew installation checks. A failed
+   publishing step can be retried; it must not change already published binaries
+   or tags. Do not bypass notarization by publishing a draft directly.
+
+To require older copies to update, pass the optional `min_version` input (for
+example `1.0.0`) when dispatching `release.yml`. When set, the workflow
+publishes `update-policy.json` (`{"min_version":"1.0.0"}`) with the release and
+covers it in `checksums.txt`. Once a published release sets `min_version`,
+subsequent releases carry that minimum forward automatically when `min_version`
+is left empty; passing a higher version raises the minimum, and passing a lower
+version is refused. Copies older than `min_version` show a blocking **Update
+required** screen with the install action (even when automatic checks are
+turned off) and tell `watsagent-axi` and MCP clients that an update is required.
+
+Linux core binaries target glibc 2.35+; AXI binaries are static.
 
 ### Signing runner operation
 
@@ -140,8 +164,9 @@ completed in Terminal on thor. The runner starts at login and reconnects
 automatically. Its installation is outside this repository at
 `~/wasync-actions-runner` on thor.
 
-Releases run one at a time; GitHub keeps only the newest pending push while a
-release is running. Manual dispatch can retry publication without a new commit.
+Signing runs one at a time without cancelling an in-flight notarization.
+Re-dispatching `sign-release.yml` or `publish-signed.yml` retries a failed
+draft without a new commit.
 
 ### Manual packaging
 
@@ -149,7 +174,7 @@ Run on macOS or Linux with Go, a C compiler, Python 3 and the platform's packagi
 tools installed:
 
 ```sh
-scripts/package.sh 0.1.0-preview.1
+scripts/package.sh 1.0.0
 ```
 
 Outputs are written under `dist/VERSION/OS_ARCH/` (ignored by Git). Each build
@@ -249,7 +274,7 @@ does not make credentials available to later connections.
 
 The signed publication workflow requires no Apple passwords or private keys in GitHub
 Actions. Manual SSH signing requires an interactive Keychain unlock in that
-session. The automatic pipeline sets `WASYNC_SIGNING_UNATTENDED=1` and runs in
+session. The `sign-release.yml` workflow sets `WASYNC_SIGNING_UNATTENDED=1` and runs in
 the logged-in desktop session, using its already-unlocked Keychain.
 
 ## Homebrew migration

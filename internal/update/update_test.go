@@ -29,6 +29,10 @@ func TestNewerComparesPreviewsAndRefusesUnreadableVersions(t *testing.T) {
 		{"0.1.0-preview.20261126111622", "0.1.0-preview.20261126105548", true},
 		{"0.1.0-preview.20261126105548", "0.1.0-preview.20261126111622", false},
 		{"0.1.0", "0.1.0-preview.20261126111622", true},
+		{"0.1.0", "0.1.0-preview.20261129192033", true},
+		{"1.0.0", "0.1.0-preview.20261129192033", true},
+		{"0.1.0-preview.20261129192033", "0.1.0", false},
+		{"0.1.0-preview.20261129192033", "1.0.0", false},
 		{"0.1.0-preview.1", "0.1.0", false},
 		{"v0.2.0", "0.1.9", true},
 		{"0.1.10", "0.1.9", true},
@@ -52,15 +56,57 @@ func TestNewestSkipsDraftsAndOtherTags(t *testing.T) {
 	list := []Release{
 		{Tag: "v0.1.0-preview.30000000000000", Draft: true},
 		{Tag: "axi/v0.1.0-preview.20261126111622"},
-		{Tag: "v0.1.0-preview.20261126105548"},
-		{Tag: "v0.1.0-preview.20261126111622"},
+		{Tag: "v0.1.0-preview.20261126105548", Prerelease: true},
+		{Tag: "v0.1.0-preview.20261126111622", Prerelease: true},
 		{Tag: "nightly"},
 	}
-	if got := newest(list); got == nil || got.Tag != "v0.1.0-preview.20261126111622" {
+	if got := newest(list, true); got == nil || got.Tag != "v0.1.0-preview.20261126111622" {
 		t.Fatalf("newest = %+v", got)
 	}
-	if newest(nil) != nil {
+	if newest(nil, true) != nil {
 		t.Fatal("no releases should give nil")
+	}
+}
+
+func TestNewestPrefersFinalReleaseOverPreviewsAndOffersItToPreviewUsers(t *testing.T) {
+	later := time.Date(2026, 12, 5, 0, 0, 0, 0, time.UTC)
+	earlier := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+	for _, finalTag := range []string{"v0.1.0", "v1.0.0"} {
+		list := []Release{
+			{Tag: "v0.1.0-preview.20261129192033", Prerelease: true, PublishedAt: later},
+			{Tag: finalTag, Prerelease: false, PublishedAt: earlier},
+		}
+		if got := newest(list, true); got == nil || got.Tag != finalTag {
+			t.Fatalf("newest with %s beside preview = %+v", finalTag, got)
+		}
+	}
+
+	// An existing preview install checking GitHub sees the final release and can install it.
+	var srv *httptest.Server
+	srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprintf(w, `[
+			{"tag_name":"v0.1.0-preview.20261129192033","draft":false,"prerelease":true,"published_at":"2026-12-05T00:00:00Z","html_url":"https://github.com/gehariharan/wasync/releases/tag/v0.1.0-preview.20261129192033","assets":[{"name":"wasync_0.1.0-preview.20261129192033_windows_amd64-setup.exe","browser_download_url":"%s/prev.exe","size":10}]},
+			{"tag_name":"v1.0.0","draft":false,"prerelease":false,"published_at":"2026-12-01T00:00:00Z","html_url":"https://github.com/gehariharan/wasync/releases/tag/v1.0.0","assets":[{"name":"wasync_1.0.0_windows_amd64-setup.exe","browser_download_url":"%s/final.exe","size":20},{"name":"checksums.txt","browser_download_url":"%s/sums.txt","size":10}]}
+		]`, srv.URL, srv.URL, srv.URL)
+	}))
+	defer srv.Close()
+
+	dir := filepath.Join(t.TempDir(), "data")
+	if err := os.Mkdir(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	m := NewManager(context.Background(), Config{
+		DataDir:  dir,
+		Current:  "0.1.0-preview.20261129192033",
+		Channel:  windowsChannel,
+		Source:   GitHub{ListURL: srv.URL + "/releases"},
+		Platform: &fakePlatform{},
+		Launch:   func(string) error { return nil },
+		Stop:     func() {},
+	})
+	s := m.Check(context.Background())
+	if s.State != StateAvailable || !s.CanInstall || s.Latest == nil || s.Latest.Version != "1.0.0" || s.Latest.Asset != "wasync_1.0.0_windows_amd64-setup.exe" {
+		t.Fatalf("preview user checking against final release: %+v", s)
 	}
 }
 
@@ -136,7 +182,7 @@ func TestGitHubListsAndDownloadsFromATestServer(t *testing.T) {
 	}))
 	defer srv.Close()
 	g := GitHub{ListURL: srv.URL + "/releases"}
-	rel, err := g.Latest(context.Background())
+	rel, err := g.Latest(context.Background(), false)
 	if err != nil || rel == nil || rel.Version() != "1.2.3" || len(rel.Assets) != 1 {
 		t.Fatalf("latest: %+v %v", rel, err)
 	}
@@ -211,14 +257,23 @@ func TestDetectTellsInstallsApart(t *testing.T) {
 
 // fakeSource serves a release from memory.
 type fakeSource struct {
+	mu      sync.Mutex
 	release *Release
 	files   map[string][]byte
 	err     error
+	calls   int
 }
 
-func (f *fakeSource) Latest(context.Context) (*Release, error) { return f.release, f.err }
+func (f *fakeSource) Latest(context.Context, bool) (*Release, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.calls++
+	return f.release, f.err
+}
 func (f *fakeSource) Fetch(_ context.Context, rawURL string, w io.Writer, limit int64, progress func(int64)) error {
+	f.mu.Lock()
 	b, ok := f.files[rawURL]
+	f.mu.Unlock()
 	if !ok {
 		return errors.New("not found")
 	}
@@ -232,6 +287,11 @@ func (f *fakeSource) Fetch(_ context.Context, rawURL string, w io.Writer, limit 
 		progress(int64(len(b)))
 	}
 	return nil
+}
+func (f *fakeSource) latestCalls() int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.calls
 }
 
 // fakePlatform records what it was asked to do.
@@ -564,5 +624,511 @@ func TestHomebrewUpdateNoteNamesOnlyThisProductsPackages(t *testing.T) {
 		if ch.Kind != KindHomebrew || !strings.HasSuffix(ch.Note, "Update it with: "+want) {
 			t.Errorf("%s: %+v", goos, ch)
 		}
+	}
+}
+
+func releaseWithPolicy(version, minVersion string, tamperPolicy bool) (*Release, map[string][]byte) {
+	setup := "wasync_" + version + "_windows_amd64-setup.exe"
+	payload := []byte("setup " + version)
+	policy := []byte(`{"min_version":"` + minVersion + `"}` + "\n")
+	policySum := sha(policy)
+	if tamperPolicy {
+		policySum = sha([]byte(`{"min_version":"0.0.1"}`))
+	}
+	sums := sha(payload) + "  ./" + setup + "\n" + policySum + "  ./" + PolicyAsset + "\n"
+	files := map[string][]byte{
+		"https://github.com/dl/setup.exe": payload,
+		"https://github.com/dl/policy":    policy,
+		"https://github.com/dl/checksums": []byte(sums),
+	}
+	return &Release{
+		Tag:     "v" + version,
+		PageURL: "https://github.com/gehariharan/wasync/releases/tag/v" + version,
+		Assets: []Asset{
+			{Name: setup, URL: "https://github.com/dl/setup.exe", Size: int64(len(payload))},
+			{Name: PolicyAsset, URL: "https://github.com/dl/policy", Size: int64(len(policy))},
+			{Name: ChecksumsAsset, URL: "https://github.com/dl/checksums", Size: int64(len(sums))},
+		},
+	}, files
+}
+
+func TestMinimumSupportedVersionRequiresUpdateForOlderCopiesOnly(t *testing.T) {
+	rel, files := releaseWithPolicy("1.0.0", "1.0.0", false)
+	for _, tc := range []struct {
+		current  string
+		wantReq  bool
+		wantStat string
+	}{
+		{"0.1.0-preview.20261129192033", true, StateAvailable},
+		{"0.9.0", true, StateAvailable},
+		{"1.0.0", false, StateCurrent},
+		{"1.1.0", false, StateCurrent},
+		{"dev", false, StateCurrent},
+	} {
+		dir := filepath.Join(t.TempDir(), "data")
+		_ = os.Mkdir(dir, 0o700)
+		m := NewManager(context.Background(), Config{
+			DataDir: dir, Current: tc.current, Channel: windowsChannel,
+			Source: &fakeSource{release: rel, files: files}, Platform: &fakePlatform{},
+			Launch: func(string) error { return nil }, Stop: func() {},
+		})
+		s := m.Check(context.Background())
+		if s.Required != tc.wantReq || s.State != tc.wantStat || s.MinVersion != "1.0.0" {
+			t.Errorf("current=%q: got Required=%v State=%q MinVersion=%q", tc.current, s.Required, s.State, s.MinVersion)
+		}
+	}
+
+	// A tampered or failing policy file must not set Required, and must not
+	// hide the valid newer release either.
+	badRel, badFiles := releaseWithPolicy("1.0.0", "1.0.0", true)
+	dir := filepath.Join(t.TempDir(), "data")
+	_ = os.Mkdir(dir, 0o700)
+	m := NewManager(context.Background(), Config{
+		DataDir: dir, Current: "0.9.0", Channel: windowsChannel,
+		Source: &fakeSource{release: badRel, files: badFiles}, Platform: &fakePlatform{},
+		Launch: func(string) error { return nil }, Stop: func() {},
+	})
+	if s := m.Check(context.Background()); s.State != StateAvailable || s.Required || s.MinVersion != "" || s.Latest == nil || s.Latest.Version != "1.0.0" {
+		t.Fatalf("tampered policy must not set Required and must still offer release: %+v", s)
+	}
+
+	// Once a valid policy has been verified, a later transient policy failure
+	// keeps the last known MinVersion and Required=true while still offering the release.
+	goodAndThenBad := &fakeSource{release: rel, files: files}
+	dir2 := filepath.Join(t.TempDir(), "data")
+	_ = os.Mkdir(dir2, 0o700)
+	m2 := NewManager(context.Background(), Config{
+		DataDir: dir2, Current: "0.9.0", Channel: windowsChannel,
+		Source: goodAndThenBad, Platform: &fakePlatform{},
+		Launch: func(string) error { return nil }, Stop: func() {},
+	})
+	if s := m2.Check(context.Background()); !s.Required || s.MinVersion != "1.0.0" {
+		t.Fatalf("initial verified policy: %+v", s)
+	}
+	goodAndThenBad.mu.Lock()
+	goodAndThenBad.files = map[string][]byte{} // policy + checksums transiently unavailable
+	goodAndThenBad.mu.Unlock()
+	if s := m2.Check(context.Background()); s.State != StateAvailable || !s.Required || s.MinVersion != "1.0.0" {
+		t.Fatalf("transient policy failure must keep last verified MinVersion and offer release: %+v", s)
+	}
+}
+
+func TestFinalReleaseOlderThanManyPreviewsStillWins(t *testing.T) {
+	if !strings.Contains(releasesURL, "per_page=100") {
+		t.Fatalf("releasesURL should request per_page=100, got %q", releasesURL)
+	}
+	base := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+	var list []Release
+	// 25 previews published after 1.0.0 (more than the old 20-release window).
+	for i := 25; i >= 1; i-- {
+		list = append(list, Release{
+			Tag:         fmt.Sprintf("v0.1.0-preview.202612%02d000000", i),
+			Prerelease:  true,
+			PublishedAt: base.Add(time.Duration(i) * 24 * time.Hour),
+		})
+	}
+	list = append(list, Release{
+		Tag:         "v1.0.0",
+		Prerelease:  false,
+		PublishedAt: base,
+	})
+	if got := newest(list, true); got == nil || got.Tag != "v1.0.0" {
+		t.Fatalf("newest with 25 newer previews ahead of v1.0.0 = %+v", got)
+	}
+}
+
+type blockingSource struct {
+	release     *Release
+	latestEnter chan struct{}
+	latestGate  chan struct{}
+	fetchEnter  chan struct{}
+	fetchGate   chan struct{}
+}
+
+func (b *blockingSource) Latest(context.Context, bool) (*Release, error) {
+	select {
+	case b.latestEnter <- struct{}{}:
+	default:
+	}
+	<-b.latestGate
+	return b.release, nil
+}
+
+func (b *blockingSource) Fetch(_ context.Context, _ string, _ io.Writer, _ int64, _ func(int64)) error {
+	select {
+	case b.fetchEnter <- struct{}{}:
+	default:
+	}
+	<-b.fetchGate
+	return errors.New("canceled")
+}
+
+func TestBackgroundCheckDoesNotClobberInProgressInstall(t *testing.T) {
+	rel := &Release{
+		Tag:     "v1.0.0",
+		PageURL: "https://github.com/gehariharan/wasync/releases/tag/v1.0.0",
+		Assets: []Asset{
+			{Name: "wasync_1.0.0_windows_amd64-setup.exe", URL: "https://github.com/dl/setup.exe", Size: 16},
+		},
+	}
+	src := &blockingSource{
+		release:     rel,
+		latestEnter: make(chan struct{}, 2),
+		latestGate:  make(chan struct{}),
+		fetchEnter:  make(chan struct{}, 1),
+		fetchGate:   make(chan struct{}),
+	}
+	dir := filepath.Join(t.TempDir(), "data")
+	_ = os.Mkdir(dir, 0o700)
+	m := NewManager(context.Background(), Config{
+		DataDir: dir, Current: "0.1.0-preview.20261129192033", Channel: windowsChannel,
+		Source: src, Platform: &fakePlatform{},
+		Launch: func(string) error { return nil }, Stop: func() {},
+	})
+	// Prime m into StateAvailable.
+	src.latestGate = make(chan struct{})
+	close(src.latestGate)
+	if s := m.Check(context.Background()); s.State != StateAvailable || !s.CanInstall {
+		t.Fatalf("initial check: %+v", s)
+	}
+
+	// Now block the next background check inside Latest().
+	src.latestEnter = make(chan struct{}, 1)
+	src.latestGate = make(chan struct{})
+	bgDone := make(chan Status, 1)
+	go func() { s, _ := m.check(context.Background(), checkAuto); bgDone <- s }()
+	<-src.latestEnter
+
+	// While the background check is waiting on GitHub, the user clicks Install.
+	if st, err := m.Start("1.0.0"); err != nil || st.State != StateDownloading {
+		t.Fatalf("Start during background check: %+v %v", st, err)
+	}
+	<-src.fetchEnter
+
+	// Let the background check finish: it must NOT overwrite StateDownloading.
+	close(src.latestGate)
+	<-bgDone
+	if st := m.Status(); st.State != StateDownloading || st.CanInstall {
+		t.Fatalf("background check clobbered active download: %+v", st)
+	}
+	if _, err := m.Start("1.0.0"); !errors.Is(err, ErrBusy) {
+		t.Fatalf("second Start while downloading should return ErrBusy, got %v", err)
+	}
+	close(src.fetchGate)
+}
+
+func TestAutoCheckRunsAtStartAndPeriodicallyAndRespectsSetting(t *testing.T) {
+	payload := []byte("setup 1.0.0")
+	rel := &Release{
+		Tag:     "v1.0.0",
+		PageURL: "https://github.com/gehariharan/wasync/releases/tag/v1.0.0",
+		Assets: []Asset{
+			{Name: "wasync_1.0.0_windows_amd64-setup.exe", URL: "https://github.com/dl/setup.exe", Size: int64(len(payload))},
+		},
+	}
+
+	// 1. With auto-update on, StartAuto checks immediately at start and again on each interval.
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	src := &fakeSource{release: rel}
+	dir := filepath.Join(t.TempDir(), "data")
+	_ = os.Mkdir(dir, 0o700)
+	m := NewManager(ctx, Config{
+		DataDir: dir, Current: "0.1.0-preview.20261129192033", Channel: windowsChannel,
+		Source: src, Platform: &fakePlatform{},
+		Launch: func(string) error { return nil }, Stop: func() {},
+		AutoEnabled: func() bool { return true }, CheckInterval: 15 * time.Millisecond,
+	})
+	m.StartAuto()
+	s := waitState(t, m, StateAvailable)
+	if s.Latest == nil || s.Latest.Version != "1.0.0" || !s.CanInstall || s.Required {
+		t.Fatalf("auto-check status: %+v", s)
+	}
+	deadline := time.Now().Add(2 * time.Second)
+	for src.latestCalls() < 2 && time.Now().Before(deadline) {
+		time.Sleep(10 * time.Millisecond)
+	}
+	if src.latestCalls() < 2 {
+		t.Fatalf("expected periodic check after start, got %d calls", src.latestCalls())
+	}
+	// A transient background failure must not wipe the available update.
+	src.mu.Lock()
+	src.err = errors.New("offline")
+	src.mu.Unlock()
+	time.Sleep(40 * time.Millisecond)
+	if st := m.Status(); st.State != StateAvailable || st.Error != "" {
+		t.Fatalf("background failure clobbered status: %+v", st)
+	}
+	cancel()
+
+	// 2. With auto-update off and NO minimum version, StartAuto checks once at start
+	//    for forced updates, stays quiet (StateIdle), and skips periodic checks.
+	ctx2, cancel2 := context.WithCancel(context.Background())
+	defer cancel2()
+	src2 := &fakeSource{release: rel}
+	dir2 := filepath.Join(t.TempDir(), "data")
+	_ = os.Mkdir(dir2, 0o700)
+	m2 := NewManager(ctx2, Config{
+		DataDir: dir2, Current: "0.1.0-preview.20261129192033", Channel: windowsChannel,
+		Source: src2, Platform: &fakePlatform{},
+		Launch: func(string) error { return nil }, Stop: func() {},
+		AutoEnabled: func() bool { return false }, CheckInterval: 15 * time.Millisecond,
+	})
+	m2.StartAuto()
+	deadline = time.Now().Add(2 * time.Second)
+	for src2.latestCalls() < 1 && time.Now().Before(deadline) {
+		time.Sleep(5 * time.Millisecond)
+	}
+	time.Sleep(60 * time.Millisecond)
+	cancel2()
+	if got := src2.latestCalls(); got != 1 {
+		t.Fatalf("with auto-update off, expected only the startup forced-update check, got %d calls", got)
+	}
+	if st := m2.Status(); st.State != StateIdle || st.Required {
+		t.Fatalf("with auto-update off and no min_version, status must stay idle: %+v", st)
+	}
+
+	// 3. With auto-update off and a forced minimum version, the startup check still enforces it.
+	ctx3, cancel3 := context.WithCancel(context.Background())
+	defer cancel3()
+	forcedRel, forcedFiles := releaseWithPolicy("1.0.0", "1.0.0", false)
+	src3 := &fakeSource{release: forcedRel, files: forcedFiles}
+	dir3 := filepath.Join(t.TempDir(), "data")
+	_ = os.Mkdir(dir3, 0o700)
+	m3 := NewManager(ctx3, Config{
+		DataDir: dir3, Current: "0.1.0-preview.20261129192033", Channel: windowsChannel,
+		Source: src3, Platform: &fakePlatform{},
+		Launch: func(string) error { return nil }, Stop: func() {},
+		AutoEnabled: func() bool { return false }, CheckInterval: time.Hour,
+	})
+	m3.StartAuto()
+	st := waitState(t, m3, StateAvailable)
+	if !st.Required || st.MinVersion != "1.0.0" || st.Latest == nil || st.Latest.Version != "1.0.0" {
+		t.Fatalf("forced update must still apply when auto-update is off: %+v", st)
+	}
+}
+
+func TestFinalCopiesAreNeverOfferedAPreRelease(t *testing.T) {
+	list := []Release{
+		{Tag: "v1.1.0-rc.1", Prerelease: true},
+		{Tag: "v1.2.0-beta.1", Prerelease: false},
+		{Tag: "v1.0.0"},
+		{Tag: "v0.1.0-preview.20261129192033", Prerelease: true},
+	}
+	if got := newest(list, false); got == nil || got.Tag != "v1.0.0" {
+		t.Fatalf("final-only newest = %+v, want v1.0.0", got)
+	}
+	if got := newest(list, true); got == nil || got.Tag != "v1.2.0-beta.1" {
+		t.Fatalf("newest including pre-releases = %+v, want v1.2.0-beta.1", got)
+	}
+	if got := newest([]Release{{Tag: "v1.1.0-rc.1", Prerelease: true}}, false); got != nil {
+		t.Fatalf("with only a pre-release, a final copy is offered nothing, got %+v", got)
+	}
+
+	// The pre-release publishes a minimum version that would lock out 1.0.0.
+	rcPolicy := []byte(`{"min_version":"1.1.0-rc.1"}`)
+	var srv *httptest.Server
+	srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/releases":
+			fmt.Fprintf(w, `[
+				{"tag_name":"v1.1.0-rc.1","prerelease":true,"html_url":"https://github.com/gehariharan/wasync/releases/tag/v1.1.0-rc.1","assets":[{"name":"wasync_1.1.0-rc.1_windows_amd64-setup.exe","browser_download_url":"%[1]s/rc.exe","size":10},{"name":"update-policy.json","browser_download_url":"%[1]s/rc-policy","size":%[2]d,"digest":"sha256:%[3]s"}]},
+				{"tag_name":"v1.0.0","prerelease":false,"html_url":"https://github.com/gehariharan/wasync/releases/tag/v1.0.0","assets":[{"name":"wasync_1.0.0_windows_amd64-setup.exe","browser_download_url":"%[1]s/final.exe","size":20}]}
+			]`, srv.URL, len(rcPolicy), sha(rcPolicy))
+		case "/rc-policy":
+			w.Write(rcPolicy)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+	for _, tc := range []struct {
+		current, state, latest string
+		required               bool
+	}{
+		{"1.0.0", StateCurrent, "1.0.0", false},
+		{"0.1.0-preview.20261129192033", StateAvailable, "1.1.0-rc.1", true},
+	} {
+		dir := filepath.Join(t.TempDir(), "data")
+		_ = os.Mkdir(dir, 0o700)
+		m := NewManager(context.Background(), Config{
+			DataDir: dir, Current: tc.current, Channel: windowsChannel,
+			Source: GitHub{ListURL: srv.URL + "/releases"}, Platform: &fakePlatform{},
+			Launch: func(string) error { return nil }, Stop: func() {},
+		})
+		s := m.Check(context.Background())
+		if s.State != tc.state || s.Latest == nil || s.Latest.Version != tc.latest || s.Required != tc.required {
+			t.Errorf("%s checking beside a newer pre-release: %+v", tc.current, s)
+		}
+	}
+}
+
+func TestPolicyWithNeitherChecksumsNorDigestIsRefused(t *testing.T) {
+	policy := []byte(`{"min_version":"1.0.0"}`)
+	rel := Release{Tag: "v1.0.0", Assets: []Asset{{Name: PolicyAsset, URL: "https://github.com/dl/policy", Size: int64(len(policy))}}}
+	src := &fakeSource{files: map[string][]byte{"https://github.com/dl/policy": policy}}
+	if p, err := fetchPolicy(context.Background(), src, rel); err == nil {
+		t.Fatalf("an unverifiable policy must be refused, got %+v", p)
+	}
+	rel.Assets[0].Digest = "sha256:" + sha(policy)
+	if p, err := fetchPolicy(context.Background(), src, rel); err != nil || p.MinVersion != "1.0.0" {
+		t.Fatalf("a policy matching GitHub's digest: %+v %v", p, err)
+	}
+	rel.Assets[0].Digest = "sha256:" + sha([]byte("other"))
+	if _, err := fetchPolicy(context.Background(), src, rel); err == nil {
+		t.Fatal("a policy not matching GitHub's digest must be refused")
+	}
+}
+
+// fakeClock is a wall clock a test moves by hand, as time asleep would.
+type fakeClock struct {
+	mu  sync.Mutex
+	now time.Time
+}
+
+func (c *fakeClock) Now() time.Time {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.now
+}
+
+func (c *fakeClock) advance(d time.Duration) {
+	c.mu.Lock()
+	c.now = c.now.Add(d)
+	c.mu.Unlock()
+}
+
+func waitCalls(t *testing.T, src *fakeSource, want int) {
+	t.Helper()
+	deadline := time.Now().Add(5 * time.Second)
+	for src.latestCalls() < want {
+		if time.Now().After(deadline) {
+			t.Fatalf("got %d checks, want %d", src.latestCalls(), want)
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+}
+
+func TestAutoCheckFollowsTheWallClockAndRetriesFailures(t *testing.T) {
+	old := autoPollInterval
+	autoPollInterval = 5 * time.Millisecond
+	t.Cleanup(func() { autoPollInterval = old })
+
+	rel := &Release{Tag: "v1.0.0", PageURL: "https://github.com/gehariharan/wasync/releases/tag/v1.0.0"}
+	clock := &fakeClock{now: time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC)}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	src := &fakeSource{release: rel}
+	dir := filepath.Join(t.TempDir(), "data")
+	_ = os.Mkdir(dir, 0o700)
+	m := NewManager(ctx, Config{
+		DataDir: dir, Current: "0.9.0", Channel: windowsChannel,
+		Source: src, Platform: &fakePlatform{}, Now: clock.Now,
+		AutoEnabled: func() bool { return true }, CheckInterval: 24 * time.Hour,
+	})
+	m.StartAuto()
+	waitCalls(t, src, 1)
+	time.Sleep(50 * time.Millisecond)
+	if got := src.latestCalls(); got != 1 {
+		t.Fatalf("no check is due before a day has passed on the wall clock, got %d checks", got)
+	}
+
+	// A night asleep moves the wall clock a day on while little time passes here.
+	src.mu.Lock()
+	src.err = errors.New("offline")
+	src.mu.Unlock()
+	clock.advance(25 * time.Hour)
+	waitCalls(t, src, 2)
+
+	// The failed check is retried soon, without waiting another day.
+	src.mu.Lock()
+	src.err = nil
+	src.mu.Unlock()
+	deadline := time.Now().Add(5 * time.Second)
+	for st := m.Status(); st.CheckedAt == nil || !st.CheckedAt.Equal(clock.Now()); st = m.Status() {
+		if time.Now().After(deadline) {
+			t.Fatalf("the failed check was not retried: %+v", st)
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	n := src.latestCalls()
+	time.Sleep(50 * time.Millisecond)
+	if got := src.latestCalls(); got != n {
+		t.Fatalf("after a successful retry no check is due for a day, got %d checks after %d", got, n)
+	}
+}
+
+func TestRequiredUpdateCheckIsRetriedUntilItSucceedsWhenAutoChecksAreOff(t *testing.T) {
+	old := autoPollInterval
+	autoPollInterval = 5 * time.Millisecond
+	t.Cleanup(func() { autoPollInterval = old })
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	forcedRel, forcedFiles := releaseWithPolicy("1.0.0", "1.0.0", false)
+	src := &fakeSource{release: forcedRel, files: forcedFiles, err: errors.New("network is not up yet")}
+	dir := filepath.Join(t.TempDir(), "data")
+	_ = os.Mkdir(dir, 0o700)
+	m := NewManager(ctx, Config{
+		DataDir: dir, Current: "0.9.0", Channel: windowsChannel,
+		Source: src, Platform: &fakePlatform{},
+		Launch: func(string) error { return nil }, Stop: func() {},
+		AutoEnabled: func() bool { return false }, CheckInterval: 24 * time.Hour,
+	})
+	m.StartAuto()
+	waitCalls(t, src, 2)
+	src.mu.Lock()
+	src.err = nil
+	src.mu.Unlock()
+	st := waitState(t, m, StateAvailable)
+	if !st.Required || st.MinVersion != "1.0.0" {
+		t.Fatalf("a required update found on a retry must apply: %+v", st)
+	}
+	n := src.latestCalls()
+	time.Sleep(50 * time.Millisecond)
+	if got := src.latestCalls(); got != n {
+		t.Fatalf("with automatic checks off, nothing more is checked after a success, got %d after %d", got, n)
+	}
+}
+
+func TestTurningAutoChecksOnChecksSoonAfterARequiredOnlyCheck(t *testing.T) {
+	old := autoPollInterval
+	autoPollInterval = 5 * time.Millisecond
+	t.Cleanup(func() { autoPollInterval = old })
+
+	rel := &Release{
+		Tag:     "v1.0.1",
+		PageURL: "https://github.com/gehariharan/wasync/releases/tag/v1.0.1",
+		Assets:  []Asset{{Name: "wasync_1.0.1_windows_amd64-setup.exe", URL: "https://github.com/dl/setup.exe", Size: 10}},
+	}
+	clock := &fakeClock{now: time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC)}
+	var autoOn sync.Mutex
+	enabled := false
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	src := &fakeSource{release: rel}
+	dir := filepath.Join(t.TempDir(), "data")
+	_ = os.Mkdir(dir, 0o700)
+	m := NewManager(ctx, Config{
+		DataDir: dir, Current: "1.0.0", Channel: windowsChannel,
+		Source: src, Platform: &fakePlatform{}, Now: clock.Now,
+		Launch: func(string) error { return nil }, Stop: func() {},
+		AutoEnabled:   func() bool { autoOn.Lock(); defer autoOn.Unlock(); return enabled },
+		CheckInterval: 24 * time.Hour,
+	})
+	m.StartAuto()
+	waitCalls(t, src, 1)
+	time.Sleep(50 * time.Millisecond)
+	if st := m.Status(); src.latestCalls() != 1 || st.State != StateIdle {
+		t.Fatalf("with automatic checks off, only the required-update check runs and shows nothing: %d checks, %+v", src.latestCalls(), st)
+	}
+
+	clock.advance(5 * time.Minute)
+	autoOn.Lock()
+	enabled = true
+	autoOn.Unlock()
+	st := waitState(t, m, StateAvailable)
+	if st.Latest == nil || st.Latest.Version != "1.0.1" || !st.CanInstall {
+		t.Fatalf("turning automatic checks on must surface the update without waiting a day: %+v", st)
 	}
 }

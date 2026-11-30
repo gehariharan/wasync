@@ -82,6 +82,7 @@ func (a *App) withAPI(ctx context.Context, cfg config.Config, store *storage.Sto
 		owner.Service, owner.ServiceSpec = mgr, spec
 	}
 	if u := a.updater(runCtx, cfg, owner.Stop); u != nil {
+		u.StartAuto()
 		owner.Update = u
 	}
 	if len(sender) > 0 {

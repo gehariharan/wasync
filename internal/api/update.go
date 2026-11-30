@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/subtle"
 	"errors"
+	"html/template"
 	"net/http"
 
 	"github.com/gehariharan/wasync/internal/humancheck"
@@ -21,8 +22,11 @@ import (
 //	POST /ui/update/start     download, check, install and restart (confirmed)
 //
 // POST routes need the session's form token as the "csrf" form field or the
-// X-Wasync-CSRF header. Nothing checks for updates by itself: each check is a
-// request to GitHub the owner asked for.
+// X-Wasync-CSRF header. Besides the checks the owner asks for, the update
+// manager checks GitHub's public release list in the background (see
+// update.Manager.StartAuto): at start and about once a day while automatic
+// checks are on, and for a required update even when they are off. A
+// background check only shows a banner; installing still needs the owner.
 
 // Updater is the running owner's update manager (internal/update.Manager).
 type Updater interface {
@@ -163,13 +167,15 @@ func (h *handler) setupUpdate(w http.ResponseWriter, r *http.Request, sess uiSes
 	}
 }
 
-// uiUpdateSection is Settings' Updates section. Nothing checks by itself:
-// each check is a request to GitHub the person asked for.
+// uiUpdateSection is Settings' Updates section.
 var uiUpdateSection = `{{define "update"}}{{with .Update}}
 <p class="label" id="update">Updates</p>
 <section class="card">
 <div class="settings-row"><span class="grow"><strong>This is Watsagent {{.Current}}.</strong>{{if .CheckedAt}} <span class="sub">Last checked {{.CheckedAt.Local.Format "2 Jan 15:04"}}.</span>{{end}}</span>
 <form method="post" action="/ui/setup/update"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button name="action" value="check">Check for updates</button></form></div>
+<form method="post" action="/ui/settings" class="settings-row"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="action" value="autoupdate"><input type="hidden" name="on" value="{{not $.AutoUpdate}}">
+<span class="grow"><strong id="autoupdate-label">Check for updates automatically</strong><span class="sub block">Checks GitHub's public release list at start and about once a day, sending no personal data. Required updates are still checked at start.</span></span>
+<button class="switch" role="switch" aria-checked="{{$.AutoUpdate}}" aria-labelledby="autoupdate-label"></button></form>
 {{with .LastResult}}{{if .OK}}<p class="notice ok">Updated from {{.From}} to {{.To}}. {{.Restart}}</p>{{else}}<p class="notice bad">The update to {{.To}} was not installed: {{.Error}} {{.Restart}}</p>{{end}}{{end}}
 {{if eq .State "downloading" "verifying" "installing"}}<p class="waiting" role="status">{{if eq .State "downloading"}}Downloading Watsagent {{.Latest.Version}}{{with .Progress}}{{if .Total}} ({{.Percent}}%){{end}}{{end}}…{{else if eq .State "verifying"}}Checking the download…{{else}}Installing. Watsagent restarts in a moment, and this page stops answering until it is back.{{end}}</p>
 {{else}}{{if eq .State "up-to-date"}}<p class="ok">You have the newest version.</p>{{else if eq .State "failed"}}<p class="bad">{{.Error}}</p>{{end}}
@@ -178,6 +184,74 @@ var uiUpdateSection = `{{define "update"}}{{with .Update}}
 {{if and .CanInstall $.Gate (not $.Remote)}}<p class="sub">Asks for {{$.Gate}}, then downloads, checks and installs it and restarts Watsagent.</p>{{end}}{{end}}
 {{if .Note}}<p class="mut">{{.Note}}</p>{{end}}{{end}}
 </section>{{end}}{{end}}`
+
+// requiredUpdate reports whether the latest release declared a minimum
+// supported version newer than this running copy.
+func (h *handler) requiredUpdate() (update.Status, bool) {
+	if h.update == nil {
+		return update.Status{}, false
+	}
+	st := h.update.Status()
+	if !st.Required {
+		return update.Status{}, false
+	}
+	return st, true
+}
+
+type updateRequiredData struct {
+	uiData
+	Update update.Status
+}
+
+// serveUpdateRequired renders the blocking Update required screen instead of
+// the normal app, and refuses non-update mutations with 426 Upgrade Required.
+func (h *handler) serveUpdateRequired(w http.ResponseWriter, r *http.Request, sess uiSession, st update.Status) {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		http.Error(w, "Watsagent update required", http.StatusUpgradeRequired)
+		return
+	}
+	d := &updateRequiredData{
+		uiData: uiData{
+			CSRF:           sess.csrf,
+			Gate:           h.confirmName(r),
+			Title:          "Update required · Watsagent",
+			Remote:         remoteLogin(r) != "",
+			UpdateRequired: true,
+		},
+		Update: st,
+	}
+	h.noticeFrom(r, &d.uiData)
+	if updateBusy(&st) {
+		d.Refresh = 3
+	}
+	h.webRender(w, r, updateRequiredTemplate, d)
+}
+
+var updateRequiredTemplate = template.Must(template.New("update-required").Funcs(uiFuncs).Parse(uiHead + `{{template "head" .}}
+<div class="brand-head"><img src="/ui/icon.svg" alt="" width="40" height="40"><h1>Update required</h1></div>
+{{template "notice" .}}
+<section class="card">
+<p><strong>Watsagent {{.Update.Current}} is no longer supported.</strong>{{if .Update.MinVersion}} Version {{.Update.MinVersion}} or newer is required to continue.{{end}}</p>
+{{with .Update.LastResult}}{{if not .OK}}<p class="notice bad">The update to {{.To}} was not installed: {{.Error}} {{.Restart}}</p>{{end}}{{end}}
+{{if eq .Update.State "downloading" "verifying" "installing"}}
+<p class="waiting" role="status">{{if eq .Update.State "downloading"}}Downloading Watsagent {{with .Update.Latest}}{{.Version}}{{end}}{{with .Update.Progress}}{{if .Total}} ({{.Percent}}%){{end}}{{end}}…{{else if eq .Update.State "verifying"}}Checking the download…{{else}}Installing. Watsagent restarts in a moment, and this page stops answering until it is back.{{end}}</p>
+{{else}}
+{{if eq .Update.State "failed"}}<p class="bad">{{.Update.Error}}</p>{{end}}
+{{with .Update.Latest}}
+{{if $.Update.CanInstall}}
+{{if $.Remote}}<p class="mut">Update Watsagent on the computer running it.</p>
+{{else if $.Gate}}<form method="post" action="/ui/setup/update" class="btn-row"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="go" name="action" value="install">Install Watsagent {{.Version}}</button></form><p class="sub">Asks for {{$.Gate}}, then downloads, checks and installs it and restarts Watsagent.</p>
+{{else}}<p class="bad">This computer cannot show a system confirmation, so Watsagent cannot update itself here.{{if .Page}} <a href="{{.Page}}" target="_blank" rel="noopener">Download Watsagent {{.Version}}</a>{{end}}</p>{{end}}
+{{else}}
+{{if $.Update.Note}}<p>{{$.Update.Note}}</p>{{end}}
+{{if .Page}}<p><a href="{{.Page}}" target="_blank" rel="noopener">Download Watsagent {{.Version}}</a></p>{{end}}
+{{end}}
+{{end}}
+<form method="post" action="/ui/setup/update"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button name="action" value="check">Check again</button></form>
+{{end}}
+</section>
+</main></body></html>
+`))
 
 // updateBusy reports whether an update is under way, so the page refreshes.
 func updateBusy(s *update.Status) bool {

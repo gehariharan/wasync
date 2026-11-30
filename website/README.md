@@ -28,9 +28,11 @@ its `www` host; the rest of the site is served by its own Worker. The Worker
 | `/wasync/`, `/wasync/<path>` | A permanent redirect to the same page under `/watsagent/`, keeping the query string. |
 
 Everything else is a static file from `public/`. Release information comes from
-the public GitHub Releases API and is cached for two minutes, so new releases
-appear without redeploying. No credentials, WhatsApp sessions, archives or user
-data are used by this website.
+the public GitHub Releases API, is cached for an hour (refreshing in the
+background after that), and keeps serving the last good release if GitHub is
+temporarily unavailable, so new releases appear without redeploying and
+downloads keep working during GitHub outages. No credentials, WhatsApp sessions,
+archives or user data are used by this website.
 
 The pages use the app's own design system. `npm run design` copies `tokens.css`,
 `components.css`, the bundled Inter font and the logo from

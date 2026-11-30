@@ -11,6 +11,7 @@ import (
 
 	"github.com/gehariharan/wasync/internal/buildinfo"
 	"github.com/gehariharan/wasync/internal/config"
+	"github.com/gehariharan/wasync/internal/prefs"
 	"github.com/gehariharan/wasync/internal/processlock"
 	"github.com/gehariharan/wasync/internal/service"
 	"github.com/gehariharan/wasync/internal/update"
@@ -46,9 +47,14 @@ func (a *App) updater(ctx context.Context, cfg config.Config, stop func()) *upda
 	if err != nil {
 		return nil
 	}
+	settings := prefs.Open(dataDir)
 	return update.NewManager(ctx, update.Config{
 		DataDir: dataDir, Current: buildinfo.Version, Channel: ch, Source: source, Platform: platform,
 		Relaunch: a.relaunchFor(cfg, exe, ch), Launch: launch, Stop: stop,
+		AutoEnabled: func() bool {
+			s, _ := settings.Get()
+			return s.AutoUpdateOn()
+		},
 	})
 }
 

@@ -178,4 +178,50 @@ out="$(PATH="$shim2:$PATH" bash "$project_dir/scripts/publish-tap.sh" "$assets4"
 diff <(tap_file Casks/wasync.rb) "$assets5/wasync.rb" >/dev/null || fail "newer concurrent wasync was overwritten"
 pass "newer concurrent wasync publish is not downgraded"
 
+# 7. A final release of the same core version (0.1.0) replaces a preview
+#    (0.1.0-preview.*), and a later-dated preview cannot downgrade it.
+v_final_same=0.1.0
+assets_final_same="$(make_assets "$v_final_same")"
+bash "$project_dir/scripts/publish-tap.sh" "$assets_final_same" >/dev/null 2>&1 || fail "publish $v_final_same over $v5"
+diff <(tap_file Casks/wasync.rb) "$assets_final_same/wasync.rb" >/dev/null || fail "wasync.rb not updated to $v_final_same"
+diff <(tap_file Casks/watsagent.rb) "$assets_final_same/watsagent.rb" >/dev/null || fail "watsagent.rb not updated to $v_final_same"
+pass "final release $v_final_same replaces preview $v5"
+
+v_later_preview=0.1.0-preview.20261129192033
+assets_later_preview="$(make_assets "$v_later_preview")"
+head_at_final="$(tap_head)"
+out="$(bash "$project_dir/scripts/publish-tap.sh" "$assets_later_preview" 2>&1)" || { echo "$out"; fail "preview against $v_final_same should exit 0"; }
+[[ "$out" == *"not publishing pre-release $v_later_preview"* ]] || { echo "$out"; fail "expected pre-release refusal for preview against $v_final_same: $out"; }
+[[ "$(tap_head)" == "$head_at_final" ]] || fail "preview overwrote final release $v_final_same"
+pass "preview $v_later_preview cannot downgrade final release $v_final_same"
+
+# 8. A higher final release (1.0.0) updates the tap and rejects previews too.
+v_major=1.0.0
+assets_major="$(make_assets "$v_major")"
+bash "$project_dir/scripts/publish-tap.sh" "$assets_major" >/dev/null 2>&1 || fail "publish $v_major"
+diff <(tap_file Casks/wasync.rb) "$assets_major/wasync.rb" >/dev/null || fail "wasync.rb not updated to $v_major"
+diff <(tap_file Formula/watsagent.rb) "$assets_major/watsagent-formula.rb" >/dev/null || fail "watsagent formula not updated to $v_major"
+diff <(tap_file Formula/watsagent-axi.rb) "$assets_major/watsagent-axi.rb" >/dev/null || fail "watsagent-axi formula not updated to $v_major"
+if command -v ruby >/dev/null; then
+  cask_check_final="$work/published-casks-final"
+  mkdir -p "$cask_check_final"
+  tap_file Casks/watsagent.rb > "$cask_check_final/watsagent.rb"
+  tap_file Casks/wasync.rb > "$cask_check_final/wasync.rb"
+  ruby "$project_dir/scripts/test-homebrew-cask.rb" "$cask_check_final" "$v_major" || fail "published final casks"
+fi
+head_at_major="$(tap_head)"
+out="$(bash "$project_dir/scripts/publish-tap.sh" "$assets_later_preview" 2>&1)" || { echo "$out"; fail "preview against $v_major should exit 0"; }
+[[ "$out" == *"not publishing pre-release $v_later_preview"* ]] || { echo "$out"; fail "expected pre-release refusal for preview against $v_major: $out"; }
+[[ "$(tap_head)" == "$head_at_major" ]] || fail "preview overwrote final release $v_major"
+pass "final release $v_major publishes cleanly and rejects previews"
+
+# 9. A newer pre-release (1.1.0-rc.1) does not replace the final release.
+v_rc=1.1.0-rc.1
+assets_rc="$(make_assets "$v_rc")"
+out="$(bash "$project_dir/scripts/publish-tap.sh" "$assets_rc" 2>&1)" || { echo "$out"; fail "pre-release against $v_major should exit 0"; }
+[[ "$out" == *"not publishing pre-release $v_rc"* ]] || { echo "$out"; fail "expected pre-release refusal for $v_rc: $out"; }
+[[ "$(tap_head)" == "$head_at_major" ]] || fail "pre-release $v_rc replaced final release $v_major"
+diff <(tap_file Casks/wasync.rb) "$assets_major/wasync.rb" >/dev/null || fail "wasync.rb changed by pre-release $v_rc"
+pass "newer pre-release $v_rc does not replace final release $v_major"
+
 echo "All publish-tap tests passed."

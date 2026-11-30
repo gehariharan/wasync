@@ -48,6 +48,7 @@ const (
 	CodeNotEditable        = "not_editable"
 	CodeEditWindowExpired  = "edit_window_expired"
 	CodeSendFailed         = "send_failed"
+	CodeUpdateRequired     = "update_required"
 	CodeInternal           = "internal"
 )
 
@@ -69,6 +70,8 @@ type VersionInfo struct {
 	SchemaVersion        int      `json:"schema_version"`
 	ArchiveSchemaVersion *int     `json:"archive_schema_version,omitempty"`
 	Features             []string `json:"features"`
+	UpdateRequired       bool     `json:"update_required,omitempty"`
+	MinVersion           string   `json:"min_version,omitempty"`
 }
 
 func Version() VersionInfo {

@@ -42,6 +42,8 @@ type settingsData struct {
 	DeviceCode string
 	// Update is where updates stand; nil when this wasync cannot update.
 	Update *update.Status
+	// AutoUpdate is on when Watsagent checks for updates automatically.
+	AutoUpdate bool
 	// DataDir is the folder that holds everything wasync keeps.
 	DataDir string
 	Version string
@@ -62,7 +64,7 @@ func (h *handler) settingsView(w http.ResponseWriter, r *http.Request, sess uiSe
 		return
 	}
 	s, _ := h.prefs.Get()
-	d.ShowChats, d.SaveMedia = !s.AgentOnly(), s.MediaOn()
+	d.ShowChats, d.SaveMedia, d.AutoUpdate = !s.AgentOnly(), s.MediaOn(), s.AutoUpdateOn()
 	d.Appearance = s.Theme
 	if d.Appearance == "" {
 		d.Appearance = themeSystem
@@ -144,6 +146,8 @@ func (h *handler) settingsChange(w http.ResponseWriter, r *http.Request, sess ui
 		}
 	case "media":
 		change = func(s *prefs.Settings) { s.SaveMedia = &on }
+	case "autoupdate":
+		change = func(s *prefs.Settings) { s.AutoUpdate = &on }
 	default:
 		http.Error(w, "unknown action", http.StatusBadRequest)
 		return

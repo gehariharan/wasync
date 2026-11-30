@@ -136,3 +136,26 @@ func TestAppearanceFollowsTheSystemUntilChosenAndIsRemembered(t *testing.T) {
 		t.Fatalf("following the system is the default and is not written: %s", data)
 	}
 }
+
+func TestAutoUpdateDefaultsOnAndCanBeTurnedOff(t *testing.T) {
+	dir := privateDir(t)
+	store := Open(dir)
+	if s, err := store.Get(); err != nil || !s.AutoUpdateOn() {
+		t.Fatalf("default auto_update: %+v %v", s, err)
+	}
+	off := false
+	if s, err := store.Update(func(s *Settings) { s.AutoUpdate = &off }); err != nil || s.AutoUpdateOn() {
+		t.Fatalf("turning off: %+v %v", s, err)
+	}
+	if got, err := Open(dir).Get(); err != nil || got.AutoUpdateOn() {
+		t.Fatalf("off not remembered: %+v %v", got, err)
+	}
+	// Updating another setting preserves auto_update = false.
+	if got, err := store.Update(func(s *Settings) { s.Theme = ThemeDark }); err != nil || got.AutoUpdateOn() {
+		t.Fatalf("other update reset auto_update: %+v %v", got, err)
+	}
+	on := true
+	if got, err := store.Update(func(s *Settings) { s.AutoUpdate = &on }); err != nil || !got.AutoUpdateOn() {
+		t.Fatalf("turning back on: %+v %v", got, err)
+	}
+}

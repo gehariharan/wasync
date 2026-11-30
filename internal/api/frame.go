@@ -3,7 +3,6 @@ package api
 import (
 	"net/http"
 
-	"github.com/gehariharan/wasync/internal/brand"
 	"github.com/gehariharan/wasync/internal/update"
 )
 
@@ -79,16 +78,41 @@ func (h *handler) homePath() string {
 	return "/ui/chats"
 }
 
-// updateNote is the line every page shows once a check found a newer wasync
-// that installs in one click. Nothing checks by itself, so it appears only
-// after a check the person asked for; Settings says how to update otherwise.
-func (h *handler) updateNote(r *http.Request) string {
+// updateBanner is the short banner every app page shows when a newer Watsagent
+// release is available (or while an update is being installed).
+type updateBanner struct {
+	Version     string
+	Page        string
+	CanInstall  bool
+	Instruction string
+	State       string
+	Percent     int
+	HasTotal    bool
+}
+
+func (h *handler) updateBanner(r *http.Request) *updateBanner {
 	if h.update == nil || r.URL.Path == "/ui/settings" {
-		return ""
+		return nil
 	}
 	s := h.update.Status()
-	if s.State != update.StateAvailable || s.Latest == nil || !s.CanInstall {
-		return ""
+	if s.Latest == nil {
+		return nil
 	}
-	return brand.DisplayName + " " + s.Latest.Version + " is ready to install."
+	switch s.State {
+	case update.StateAvailable:
+		return &updateBanner{
+			Version:     s.Latest.Version,
+			Page:        s.Latest.Page,
+			CanInstall:  s.CanInstall,
+			Instruction: s.Note,
+			State:       s.State,
+		}
+	case update.StateDownloading, update.StateVerifying, update.StateInstalling:
+		b := &updateBanner{Version: s.Latest.Version, Page: s.Latest.Page, State: s.State}
+		if s.Progress != nil && s.Progress.Total > 0 {
+			b.Percent, b.HasTotal = s.Progress.Percent(), true
+		}
+		return b
+	}
+	return nil
 }

@@ -10,6 +10,8 @@ import (
 	"testing"
 
 	"github.com/gehariharan/wasync/internal/humancheck"
+	"github.com/gehariharan/wasync/internal/prefs"
+	"github.com/gehariharan/wasync/internal/query"
 	"github.com/gehariharan/wasync/internal/update"
 )
 
@@ -235,5 +237,146 @@ func TestSetupPageWithoutAnUpdaterHasNoUpdateSection(t *testing.T) {
 	}
 	if code, _, _ := c.get(updateProgressPath); code != http.StatusServiceUnavailable {
 		t.Fatalf("progress without an updater: %d", code)
+	}
+}
+
+func TestUpdateBannerShowsInstallButtonAndChannelInstructions(t *testing.T) {
+	// One-click channel (Mac app / Windows Setup): banner has Install button that starts the update.
+	oneClick := update.Status{
+		Current: "0.1.0-preview.20261129192033", State: update.StateAvailable, CanInstall: true,
+		Channel: update.Channel{Kind: update.KindMacApp, OneClick: true},
+		Latest:  &update.Latest{Version: "1.0.0", Page: "https://github.com/gehariharan/wasync/releases/tag/v1.0.0"},
+	}
+	f := newUpdateFixture(t, true, oneClick)
+	_, chatsPage, _ := f.page.get("/ui/chats")
+	for _, want := range []string{"Watsagent 1.0.0 is ready.", `action="/ui/setup/update"`, `value="install"`, ">Install<"} {
+		if !strings.Contains(chatsPage, want) {
+			t.Errorf("one-click banner on /ui/chats lacks %q:\n%s", want, chatsPage)
+		}
+	}
+	f.stub.set(true)
+	code, _, hdr := f.page.post(setupUpdatePath, url.Values{"csrf": {csrfOf(t, chatsPage)}, "action": {"install"}})
+	if code != http.StatusSeeOther || hdr.Get("Location") != "/ui/settings?n=updstart" {
+		t.Fatalf("banner install post: %d %v", code, hdr)
+	}
+	if _, starts := f.updater.counts(); starts != 1 {
+		t.Fatalf("banner install did not start update: starts=%d", starts)
+	}
+
+	// Non-one-click channels show the right one-line instruction and no Install button.
+	for _, tc := range []struct {
+		name string
+		host update.Host
+		want string
+	}{
+		{"mac homebrew", update.Host{GOOS: "darwin", Version: "0.1.0-preview.20261129192033", Exe: "/opt/homebrew/bin/watsagent"}, "brew upgrade --cask gehariharan/tap/watsagent"},
+		{"linux homebrew", update.Host{GOOS: "linux", Version: "0.1.0-preview.20261129192033", Exe: "/home/linuxbrew/.linuxbrew/Cellar/watsagent/0.1.0/bin/watsagent"}, "brew upgrade gehariharan/tap/watsagent"},
+		{"linux archive", update.Host{GOOS: "linux", Version: "0.1.0-preview.20261129192033", Exe: "/usr/local/bin/watsagent"}, "install.sh"},
+		{"microsoft store", update.Host{GOOS: "windows", GOARCH: "amd64", Distribution: "msix", Version: "0.1.0-preview.20261129192033", Exe: `C:\Program Files\WindowsApps\wasync\wasync.exe`}, "Microsoft Store"},
+	} {
+		ch := update.Detect(tc.host)
+		st := update.Status{
+			Current: tc.host.Version, State: update.StateAvailable, CanInstall: false,
+			Channel: ch, Note: ch.Note,
+			Latest: &update.Latest{Version: "1.0.0", Page: "https://github.com/gehariharan/wasync/releases/tag/v1.0.0"},
+		}
+		fx := newUpdateFixture(t, true, st)
+		_, page, _ := fx.page.get("/ui/chats")
+		if !strings.Contains(page, "Watsagent 1.0.0 is ready.") || !strings.Contains(page, tc.want) {
+			t.Errorf("%s banner missing version or instruction %q:\n%s", tc.name, tc.want, page)
+		}
+		if strings.Contains(page, `value="install"`) {
+			t.Errorf("%s banner must not offer one-click Install button", tc.name)
+		}
+	}
+}
+
+func TestSettingsAutoUpdateSwitchPersistsChoice(t *testing.T) {
+	f := newUpdateFixture(t, true, availableUpdate())
+	_, page, _ := f.page.get("/ui/settings")
+	if !strings.Contains(page, `id="autoupdate-label"`) || !strings.Contains(page, `aria-checked="true" aria-labelledby="autoupdate-label"`) {
+		t.Fatalf("settings should default auto-update switch to on:\n%s", page)
+	}
+	code, _, _ := f.page.post("/ui/settings", url.Values{"csrf": {f.csrf}, "action": {"autoupdate"}, "on": {"false"}})
+	if code != http.StatusSeeOther {
+		t.Fatalf("autoupdate off: %d", code)
+	}
+	if s, err := prefs.Open(f.dir).Get(); err != nil || s.AutoUpdateOn() {
+		t.Fatalf("prefs after turning off: %+v %v", s, err)
+	}
+	_, page, _ = f.page.get("/ui/settings")
+	if !strings.Contains(page, `aria-checked="false" aria-labelledby="autoupdate-label"`) {
+		t.Fatalf("settings switch did not show off:\n%s", page)
+	}
+	code, _, _ = f.page.post("/ui/settings", url.Values{"csrf": {f.csrf}, "action": {"autoupdate"}, "on": {"true"}})
+	if code != http.StatusSeeOther {
+		t.Fatalf("autoupdate on: %d", code)
+	}
+	if s, err := prefs.Open(f.dir).Get(); err != nil || !s.AutoUpdateOn() {
+		t.Fatalf("prefs after turning back on: %+v %v", s, err)
+	}
+}
+
+func TestForcedUpdateBlocksAppAndReportsUpdateRequiredToAgents(t *testing.T) {
+	forced := update.Status{
+		Current: "0.1.0-preview.20261129192033", State: update.StateAvailable, CanInstall: true,
+		MinVersion: "1.0.0", Required: true,
+		Channel: update.Channel{Kind: update.KindMacApp, OneClick: true},
+		Latest:  &update.Latest{Version: "1.0.0", Page: "https://github.com/gehariharan/wasync/releases/tag/v1.0.0"},
+	}
+	f := newUpdateFixture(t, true, forced)
+
+	// Every normal UI page shows the blocking Update required screen without the app rail.
+	for _, path := range []string{"/ui/chats", "/ui/home", "/ui/agents", "/ui/approvals", "/ui/settings"} {
+		code, page, _ := f.page.get(path)
+		if code != http.StatusOK {
+			t.Fatalf("%s: status %d", path, code)
+		}
+		for _, want := range []string{"<h1>Update required</h1>", "Version 1.0.0 or newer is required", `value="install"`, "Install Watsagent 1.0.0"} {
+			if !strings.Contains(page, want) {
+				t.Errorf("%s blocking screen lacks %q", path, want)
+			}
+		}
+		if strings.Contains(page, `class="rail"`) {
+			t.Errorf("%s blocking screen must not show app navigation rail", path)
+		}
+	}
+
+	// Non-update UI POSTs are blocked with 426.
+	if code, _, _ := f.page.post("/ui/settings", url.Values{"csrf": {f.csrf}, "action": {"autoupdate"}, "on": {"false"}}); code != http.StatusUpgradeRequired {
+		t.Fatalf("blocked UI POST status %d, want 426", code)
+	}
+
+	// Clicking Install on the blocking screen still works and refreshes showing download progress.
+	f.stub.set(true)
+	code, _, hdr := f.page.post(setupUpdatePath, url.Values{"csrf": {f.csrf}, "action": {"install"}})
+	if code != http.StatusSeeOther || hdr.Get("Location") != "/ui/settings?n=updstart" {
+		t.Fatalf("forced install post: %d %v", code, hdr)
+	}
+	_, progressPage, _ := f.page.get("/ui/settings?n=updstart")
+	if !strings.Contains(progressPage, "<h1>Update required</h1>") || !strings.Contains(progressPage, "Downloading Watsagent 1.0.0 (25%)") || !strings.Contains(progressPage, `http-equiv="refresh"`) {
+		t.Fatalf("blocking screen during download:\n%s", progressPage)
+	}
+
+	// /api/v1/version stays 200 with update_required=true so watsagent-axi does not fall back to offline query.
+	code, body := f.do(t, "GET", "/api/v1/version", "", nil)
+	var verEnv struct {
+		Data query.VersionInfo `json:"data"`
+	}
+	if code != http.StatusOK || json.Unmarshal(body, &verEnv) != nil || !verEnv.Data.UpdateRequired || verEnv.Data.MinVersion != "1.0.0" {
+		t.Fatalf("/api/v1/version: %d %s", code, body)
+	}
+
+	// Agent /api/v1 endpoints report 426 update_required.
+	for _, req := range []struct{ method, path string }{
+		{"GET", "/api/v1/chats"},
+		{"GET", "/api/v1/diagnostics"},
+		{"POST", "/api/v1/messages"},
+	} {
+		code, body := f.do(t, req.method, req.path, f.jit, nil)
+		var e query.V1Error
+		if code != http.StatusUpgradeRequired || json.Unmarshal(body, &e) != nil || e.ErrorCode != query.CodeUpdateRequired || !strings.Contains(strings.ToLower(e.Error), "update required") {
+			t.Fatalf("%s %s: %d %s", req.method, req.path, code, body)
+		}
 	}
 }

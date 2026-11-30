@@ -56,6 +56,12 @@ type Status struct {
 	// LastResult is how the last installed update ended, kept across restarts,
 	// while it still describes the running version.
 	LastResult *Result `json:"last_result,omitempty"`
+	// MinVersion is the minimum supported version declared by the latest
+	// release's update-policy.json, when there is one.
+	MinVersion string `json:"min_version,omitempty"`
+	// Required is set when Current is older than MinVersion and this copy
+	// must update before normal use.
+	Required bool `json:"required,omitempty"`
 }
 
 // Latest describes a published release.
@@ -101,23 +107,51 @@ type Config struct {
 	Launch func(dataDir string) error
 	Stop   func()
 	Now    func() time.Time
+	// AutoEnabled reports whether periodic automatic update checks are turned
+	// on. nil defaults to true. Forced-update checks still run at start, and
+	// are retried until one succeeds, even when AutoEnabled returns false.
+	AutoEnabled func() bool
+	// CheckInterval is how long StartAuto waits after a successful check
+	// before the next one, measured on the wall clock so time asleep counts;
+	// <= 0 uses DefaultCheckInterval (about once a day).
+	CheckInterval time.Duration
 }
 
-// Manager checks for and installs updates for one running wasync. It never
-// checks by itself: each check is a request to GitHub the owner asked for.
+// DefaultCheckInterval is how often automatic update checks run after start.
+const DefaultCheckInterval = 24 * time.Hour
+
+// autoPollInterval is how often StartAuto wakes to see whether a check is due,
+// and so how soon it retries a background check that failed.
+var autoPollInterval = 15 * time.Minute
+
+type checkMode int
+
+const (
+	checkManual checkMode = iota
+	checkAuto
+	checkRequiredOnly
+)
+
+// Manager checks for and installs updates for one running wasync. It checks
+// GitHub's public release list (sending no personal data) when StartAuto is
+// running or when the owner asks.
 type Manager struct {
 	cfg Config
 	ctx context.Context
 
-	mu       sync.Mutex
-	probed   bool
-	state    string
-	checked  time.Time
-	release  *Release
-	asset    *Asset
-	note     string
-	err      string
-	progress *Progress
+	mu          sync.Mutex
+	probed      bool
+	autoStarted bool
+	checking    bool
+	checkDone   chan struct{}
+	state       string
+	checked     time.Time
+	release     *Release
+	asset       *Asset
+	minVersion  string
+	note        string
+	err         string
+	progress    *Progress
 }
 
 // NewManager returns a Manager whose downloads stop when ctx ends.
@@ -163,11 +197,75 @@ func (m *Manager) statusLocked() Status {
 		}
 	}
 	s.CanInstall = m.state == StateAvailable && m.installable()
+	s.MinVersion = m.minVersion
+	s.Required = m.minVersion != "" && Newer(m.minVersion, m.cfg.Current)
 	if m.progress != nil {
 		p := *m.progress
 		s.Progress = &p
 	}
 	return s
+}
+
+func (m *Manager) autoEnabled() bool {
+	return m.cfg.AutoEnabled == nil || m.cfg.AutoEnabled()
+}
+
+// StartAuto starts the background update checker: it checks once at start
+// (always checking for a required update, even when automatic checks are
+// turned off) and then about once a day while automatic checks are enabled.
+// A background check that fails is retried within autoPollInterval; with
+// automatic checks off, that retry repeats until one required-update check
+// succeeds. Development builds (whose Current version cannot be compared)
+// skip background checks. Calling StartAuto more than once is a no-op.
+func (m *Manager) StartAuto() {
+	if m.cfg.Source == nil || !ValidVersion(m.cfg.Current) {
+		return
+	}
+	m.mu.Lock()
+	if m.autoStarted {
+		m.mu.Unlock()
+		return
+	}
+	m.autoStarted = true
+	m.mu.Unlock()
+
+	interval := m.cfg.CheckInterval
+	if interval <= 0 {
+		interval = DefaultCheckInterval
+	}
+	poll := min(interval, autoPollInterval)
+	go func() {
+		var lastOK time.Time
+		ok := false
+		run := func() {
+			mode := checkRequiredOnly
+			if m.autoEnabled() {
+				mode = checkAuto
+			}
+			_, err := m.check(m.ctx, mode)
+			ok = err == nil
+			if ok && mode == checkAuto {
+				lastOK = m.cfg.Now().Round(0)
+			}
+		}
+		run()
+		ticker := time.NewTicker(poll)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-m.ctx.Done():
+				return
+			case <-ticker.C:
+				due := !ok
+				if m.autoEnabled() && m.cfg.Now().Round(0).Sub(lastOK) >= interval {
+					due = true
+				}
+				if due {
+					run()
+				}
+			}
+		}
+	}()
 }
 
 func (m *Manager) installable() bool {
@@ -184,57 +282,135 @@ func (m *Manager) busyLocked() bool {
 
 // Check asks GitHub for the newest published release.
 func (m *Manager) Check(ctx context.Context) Status {
-	m.mu.Lock()
-	if m.busyLocked() || m.cfg.Source == nil {
-		s := m.statusLocked()
-		m.mu.Unlock()
-		return s
-	}
-	m.state, m.err, m.note, m.progress = StateChecking, "", "", nil
-	probe := !m.probed
-	m.probed = true
-	m.mu.Unlock()
+	s, _ := m.check(ctx, checkManual)
+	return s
+}
 
-	ctx, cancel := context.WithTimeout(ctx, checkTimeout)
-	defer cancel()
-	ch := m.cfg.Channel
-	if probe {
-		m.cfg.Platform.Probe(ctx, &ch)
-	}
-	rel, err := m.cfg.Source.Latest(ctx)
-
-	m.mu.Lock()
-	if probe {
-		m.cfg.Channel = ch
-	}
-	m.checked = m.cfg.Now().UTC()
-	m.release, m.asset = rel, nil
-	switch {
-	case err != nil:
-		m.state, m.err = StateFailed, err.Error()
-	case rel == nil || !Newer(rel.Version(), m.cfg.Current):
-		m.state = StateCurrent
-	default:
-		m.state = StateAvailable
-		for _, name := range m.cfg.Channel.AssetNames(rel.Version()) {
-			if a, ok := rel.Find(name); ok {
-				m.asset = &a
-				break
+// check asks GitHub for the newest release this copy may be offered. The
+// error says why the release list or its update policy could not be read.
+func (m *Manager) check(ctx context.Context, mode checkMode) (Status, error) {
+	for {
+		m.mu.Lock()
+		if m.cfg.Source == nil {
+			s := m.statusLocked()
+			m.mu.Unlock()
+			return s, nil
+		}
+		if m.checking {
+			done := m.checkDone
+			if mode != checkManual || done == nil {
+				s := m.statusLocked()
+				m.mu.Unlock()
+				return s, nil
+			}
+			m.mu.Unlock()
+			select {
+			case <-done:
+				continue
+			case <-ctx.Done():
+				return m.Status(), ctx.Err()
 			}
 		}
-		switch {
-		case !m.cfg.Channel.OneClick:
-			m.note = m.cfg.Channel.Note
-		case m.asset == nil:
-			m.note = "Watsagent " + rel.Version() + " has no download for this computer yet. See " + rel.PageURL + "."
-		case !m.installable():
-			m.note = "This Watsagent cannot restart itself, so it cannot install the update. Download it from " + rel.PageURL + "."
+		if m.busyLocked() {
+			s := m.statusLocked()
+			m.mu.Unlock()
+			return s, nil
 		}
+		m.checking = true
+		done := make(chan struct{})
+		m.checkDone = done
+		if mode == checkManual {
+			m.state, m.err, m.note, m.progress = StateChecking, "", "", nil
+		}
+		probe := !m.probed
+		m.probed = true
+		ch := m.cfg.Channel
+		m.mu.Unlock()
+
+		checkCtx, cancel := context.WithTimeout(ctx, checkTimeout)
+		if probe {
+			m.cfg.Platform.Probe(checkCtx, &ch)
+		}
+		rel, err := m.cfg.Source.Latest(checkCtx, !Final(m.cfg.Current))
+		var pol Policy
+		var policyOK bool
+		var policyErr error
+		if err == nil && rel != nil {
+			// A transient policy download or verification failure must not hide
+			// a valid newer release; keep the last verified minVersion instead.
+			// Installer downloads are checksum-verified independently in stage().
+			pol, policyErr = fetchPolicy(checkCtx, m.cfg.Source, *rel)
+			policyOK = policyErr == nil
+		}
+		cancel()
+
+		m.mu.Lock()
+		if probe {
+			m.cfg.Channel = ch
+		}
+		m.checking = false
+		m.checkDone = nil
+		close(done)
+
+		// If Start() began downloading, verifying, or installing while this
+		// background check waited on GitHub, drop the result so we never
+		// clobber the active install state or allow a second Start().
+		if mode != checkManual && m.busyLocked() {
+			s := m.statusLocked()
+			m.mu.Unlock()
+			s.LastResult = m.lastResult()
+			return s, errors.Join(err, policyErr)
+		}
+
+		if err != nil {
+			if mode == checkManual {
+				m.checked = m.cfg.Now().UTC()
+				m.release, m.asset = nil, nil
+				m.state, m.err = StateFailed, err.Error()
+			}
+			s := m.statusLocked()
+			m.mu.Unlock()
+			s.LastResult = m.lastResult()
+			return s, err
+		}
+		minVersion := m.minVersion
+		if policyOK {
+			minVersion = pol.MinVersion
+		}
+		required := minVersion != "" && Newer(minVersion, m.cfg.Current)
+		if mode == checkRequiredOnly && !required {
+			s := m.statusLocked()
+			m.mu.Unlock()
+			s.LastResult = m.lastResult()
+			return s, policyErr
+		}
+		m.checked = m.cfg.Now().UTC()
+		m.release, m.asset, m.minVersion, m.note, m.err = rel, nil, minVersion, "", ""
+		switch {
+		case rel == nil || (!Newer(rel.Version(), m.cfg.Current) && !required):
+			m.state = StateCurrent
+		default:
+			m.state = StateAvailable
+			for _, name := range m.cfg.Channel.AssetNames(rel.Version()) {
+				if a, ok := rel.Find(name); ok {
+					m.asset = &a
+					break
+				}
+			}
+			switch {
+			case !m.cfg.Channel.OneClick:
+				m.note = m.cfg.Channel.Note
+			case m.asset == nil:
+				m.note = "Watsagent " + rel.Version() + " has no download for this computer yet. See " + rel.PageURL + "."
+			case !m.installable():
+				m.note = "This Watsagent cannot restart itself, so it cannot install the update. Download it from " + rel.PageURL + "."
+			}
+		}
+		s := m.statusLocked()
+		m.mu.Unlock()
+		s.LastResult = m.lastResult()
+		return s, policyErr
 	}
-	s := m.statusLocked()
-	m.mu.Unlock()
-	s.LastResult = m.lastResult()
-	return s
 }
 
 // Start downloads, checks and installs the update the last check found, then

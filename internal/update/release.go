@@ -18,19 +18,30 @@ import (
 )
 
 // releasesURL lists the newest releases. /releases/latest skips pre-releases,
-// and every current wasync release is one, so the list is read instead (as
-// scripts/install-windows.ps1 does).
-const releasesURL = "https://api.github.com/repos/gehariharan/wasync/releases?per_page=10"
+// so reading the list lets a pre-release copy be offered the highest version
+// overall, with final versions ordered above pre-releases of the same or lower
+// number, while a final copy is offered final releases only.
+const releasesURL = "https://api.github.com/repos/gehariharan/wasync/releases?per_page=100"
 
 const (
 	// ChecksumsAsset is the release's SHA-256 list (see .github/workflows/release.yml).
 	ChecksumsAsset = "checksums.txt"
+	// PolicyAsset is the optional small JSON file a release may publish to
+	// declare a minimum supported version (e.g. {"min_version":"1.0.0"}).
+	PolicyAsset    = "update-policy.json"
 	maxListBytes   = 4 << 20
 	maxSumsBytes   = 1 << 20
+	maxPolicyBytes = 16 << 10
 	// maxAssetBytes bounds a download; installers are tens of megabytes.
 	maxAssetBytes = 1 << 30
 	userAgent     = "wasync-update"
 )
+
+// Policy is the optional machine-readable update policy published with a release.
+type Policy struct {
+	// MinVersion is the minimum supported version; older copies must update.
+	MinVersion string `json:"min_version,omitempty"`
+}
 
 // Release is one published wasync release.
 type Release struct {
@@ -67,7 +78,8 @@ func (r Release) Find(name string) (Asset, bool) {
 // Source reads published releases and their files.
 type Source interface {
 	// Latest returns the newest published release, or nil when there is none.
-	Latest(ctx context.Context) (*Release, error)
+	// Pre-releases are considered only when includePrereleases is set.
+	Latest(ctx context.Context, includePrereleases bool) (*Release, error)
 	// Fetch writes the file at rawURL to w, at most limit bytes, reporting
 	// how many bytes have arrived so far.
 	Fetch(ctx context.Context, rawURL string, w io.Writer, limit int64, progress func(int64)) error
@@ -162,8 +174,9 @@ func (g GitHub) get(ctx context.Context, rawURL, accept string) (*http.Response,
 }
 
 // Latest returns the newest published (not draft) release whose tag is a
-// wasync version, or nil when there is none.
-func (g GitHub) Latest(ctx context.Context) (*Release, error) {
+// wasync version, or nil when there is none. Pre-releases are considered only
+// when includePrereleases is set.
+func (g GitHub) Latest(ctx context.Context, includePrereleases bool) (*Release, error) {
 	resp, err := g.get(ctx, g.listURL(), "application/vnd.github+json")
 	if err != nil {
 		return nil, fmt.Errorf("could not reach GitHub to check for updates: %w", err)
@@ -180,16 +193,21 @@ func (g GitHub) Latest(ctx context.Context) (*Release, error) {
 	if err := json.Unmarshal(body, &list); err != nil {
 		return nil, fmt.Errorf("could not read the release list: %w", err)
 	}
-	return newest(list), nil
+	return newest(list, includePrereleases), nil
 }
 
 // newest picks the latest published release with a "vVERSION" tag. Other tags
-// in the same repository (such as axi/vVERSION) are not wasync releases.
-func newest(list []Release) *Release {
+// in the same repository (such as axi/vVERSION) are not wasync releases. A
+// release GitHub marks as a pre-release, or whose version has a suffix, is
+// considered only when includePrereleases is set.
+func newest(list []Release, includePrereleases bool) *Release {
 	var best *Release
 	for i := range list {
 		r := &list[i]
 		if r.Draft || !strings.HasPrefix(r.Tag, "v") || !ValidVersion(r.Tag) {
+			continue
+		}
+		if !includePrereleases && (r.Prerelease || !Final(r.Tag)) {
 			continue
 		}
 		if best == nil || Newer(r.Version(), best.Version()) {
@@ -245,6 +263,43 @@ func fetchChecksums(ctx context.Context, src Source, r Release) (map[string]stri
 		return nil, fmt.Errorf("could not download %s: %w", ChecksumsAsset, err)
 	}
 	return parseChecksums(buf.Bytes()), nil
+}
+
+// fetchPolicy downloads and verifies the optional PolicyAsset attached to r.
+// When the release does not publish one, it returns an empty Policy.
+func fetchPolicy(ctx context.Context, src Source, r Release) (Policy, error) {
+	a, ok := r.Find(PolicyAsset)
+	if !ok {
+		return Policy{}, nil
+	}
+	var buf bytes.Buffer
+	if err := src.Fetch(ctx, a.URL, &buf, maxPolicyBytes, nil); err != nil {
+		return Policy{}, fmt.Errorf("could not download %s: %w", PolicyAsset, err)
+	}
+	sum := sha256.Sum256(buf.Bytes())
+	got := hex.EncodeToString(sum[:])
+	if _, hasSums := r.Find(ChecksumsAsset); hasSums {
+		sums, err := fetchChecksums(ctx, src, r)
+		if err != nil {
+			return Policy{}, err
+		}
+		if err := checkDigest(got, a, sums); err != nil {
+			return Policy{}, err
+		}
+	} else if d, ok := strings.CutPrefix(strings.ToLower(a.Digest), "sha256:"); !ok {
+		return Policy{}, fmt.Errorf("release %s has no %s and GitHub reports no digest for %s, so it cannot be checked", r.Tag, ChecksumsAsset, PolicyAsset)
+	} else if d != got {
+		return Policy{}, fmt.Errorf("%s does not match GitHub's digest for it (expected %s, got %s)", PolicyAsset, d, got)
+	}
+	var p Policy
+	if err := json.Unmarshal(buf.Bytes(), &p); err != nil {
+		return Policy{}, fmt.Errorf("could not read %s: %w", PolicyAsset, err)
+	}
+	p.MinVersion = strings.TrimPrefix(strings.TrimSpace(p.MinVersion), "v")
+	if p.MinVersion != "" && !ValidVersion(p.MinVersion) {
+		return Policy{}, fmt.Errorf("%s has an unreadable min_version %q", PolicyAsset, p.MinVersion)
+	}
+	return p, nil
 }
 
 // parseChecksums reads `sha256sum` output: "HEX  NAME" or "HEX *NAME", where

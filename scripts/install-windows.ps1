@@ -1,7 +1,7 @@
 # Installs wasync and wasync-axi for the current Windows user, without a browser or administrator rights.
 # It is meant to be run by a person, or by an agent such as Codex on their behalf:
 #   powershell -ExecutionPolicy Bypass -File scripts/install-windows.ps1
-# What it does: finds the newest published release (previews included), downloads the Setup
+# What it does: finds the newest final release (or the newest preview while there is none), downloads the Setup
 # program, checks its SHA-256 against the release's checksums.txt, then runs Setup silently
 # for your account with the PATH entry and wasync-axi. It changes no agent settings.
 #   -DryRun                    say what would be installed; download and install nothing
@@ -28,12 +28,68 @@ function Get-WasyncFolder {
  Join-Path $env:LOCALAPPDATA 'Programs\wasync'
 }
 $headers = @{ 'User-Agent' = 'wasync-install-script'; 'Accept' = 'application/vnd.github+json' }
-# /releases/latest skips pre-releases, and every current release is one, so list instead.
+function Parse-WasyncVersion([string]$Tag) {
+ if ($Tag -notmatch '^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([A-Za-z0-9][A-Za-z0-9.-]*))?$') { return $null }
+ $pre = @()
+ if ($Matches.ContainsKey(4) -and $Matches[4]) {
+  $pre = @($Matches[4] -split '\.')
+  foreach ($id in $pre) { if ($id -eq '') { return $null } }
+ }
+ return [pscustomobject]@{
+  Major = [uint64]$Matches[1]
+  Minor = [uint64]$Matches[2]
+  Patch = [uint64]$Matches[3]
+  Pre   = $pre
+ }
+}
+function Compare-WasyncVersion($A, $B) {
+ foreach ($field in 'Major', 'Minor', 'Patch') {
+  if ($A.$field -gt $B.$field) { return 1 }
+  if ($A.$field -lt $B.$field) { return -1 }
+ }
+ if ($A.Pre.Count -eq 0 -and $B.Pre.Count -eq 0) { return 0 }
+ if ($A.Pre.Count -eq 0) { return 1 }
+ if ($B.Pre.Count -eq 0) { return -1 }
+ $len = [Math]::Min($A.Pre.Count, $B.Pre.Count)
+ for ($i = 0; $i -lt $len; $i++) {
+  $x = $A.Pre[$i]; $y = $B.Pre[$i]
+  [uint64]$xv = 0; [uint64]$yv = 0
+  $xNum = ($x -match '^\d+$') -and [uint64]::TryParse($x, [ref]$xv)
+  $yNum = ($y -match '^\d+$') -and [uint64]::TryParse($y, [ref]$yv)
+  if ($xNum -and $yNum) {
+   if ($xv -gt $yv) { return 1 }
+   if ($xv -lt $yv) { return -1 }
+  } elseif ($xNum) { return -1 }
+  elseif ($yNum) { return 1 }
+  else {
+   $c = [string]::CompareOrdinal($x, $y)
+   if ($c -ne 0) { return $c }
+  }
+ }
+ if ($A.Pre.Count -gt $B.Pre.Count) { return 1 }
+ if ($A.Pre.Count -lt $B.Pre.Count) { return -1 }
+ return 0
+}
+# /releases/latest skips pre-releases, so read the list and pick the highest final release,
+# or the highest pre-release while there is no final release.
 # Windows PowerShell 5.1 passes a JSON array down a pipeline as one item, so walk it with foreach.
 if ($ReleasesJson) { $list = Get-Content -Raw -Path $ReleasesJson | ConvertFrom-Json }
-else { $list = Invoke-RestMethod -Headers $headers -Uri "https://api.github.com/repos/$repo/releases?per_page=10" }
+else { $list = Invoke-RestMethod -Headers $headers -Uri "https://api.github.com/repos/$repo/releases?per_page=100" }
 $release = $null
-foreach ($candidate in $list) { if (-not $candidate.draft) { $release = $candidate; break } }
+$bestVersion = $null
+$bestFinal = $false
+foreach ($candidate in $list) {
+ if ($candidate.draft) { continue }
+ $parsed = Parse-WasyncVersion ([string]$candidate.tag_name)
+ if (-not $parsed) { continue }
+ $isFinal = ($parsed.Pre.Count -eq 0) -and -not ($candidate.PSObject.Properties['prerelease'] -and $candidate.prerelease)
+ if ($bestFinal -and -not $isFinal) { continue }
+ if ($null -eq $bestVersion -or ($isFinal -and -not $bestFinal) -or (Compare-WasyncVersion $parsed $bestVersion) -gt 0) {
+  $release = $candidate
+  $bestVersion = $parsed
+  $bestFinal = $isFinal
+ }
+}
 if (-not $release) { throw 'No published wasync release was found.' }
 $assets = @($release.assets)
 $setup = $assets | Where-Object { $_.name -like 'wasync_*_windows_amd64-setup.exe' } | Select-Object -First 1

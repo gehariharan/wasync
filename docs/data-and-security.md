@@ -193,8 +193,9 @@ page shows message text, so open it only on a computer you trust.
 If you turn it on, your other devices on your Tailscale network can open it too, through
 `tailscale serve`; see [Opening the web app from your other computers](tailscale.md).
 
-Watsagent asks GitHub for its newest release only when you press **Check for updates** in
-Settings; the request carries no credential and nothing about you. Installing an update
+Watsagent asks GitHub for its newest release at start, about once a day (unless you turn
+**Check for updates automatically** off in Settings) and when you press **Check for updates**;
+the request carries no credential and nothing about you. Installing an update
 needs your confirmation on the computer running Watsagent, and the download must match its
 published checksum and signature first; see
 [Updating from the web app](install.md#updating-from-the-web-app).

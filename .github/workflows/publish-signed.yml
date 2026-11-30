@@ -110,9 +110,16 @@ jobs:
           cmp dist/expected-formulas/wasync-formula.rb dist/release/wasync-formula.rb
           cmp dist/expected-formulas/wasync-axi.rb dist/release/wasync-axi.rb
           cmp dist/expected-formulas/whatsapp-axi.rb dist/release/whatsapp-axi.rb
-          cat > dist/release-notes.md <<'NOTES'
-          Prebuilt preview packages. No Go compiler is required.
-
+          if [[ "$PACKAGE_VERSION" == *-* ]]; then
+            prerelease_flag=(--prerelease)
+            notes_lead="Prebuilt preview packages. No Go compiler is required."
+          else
+            prerelease_flag=(--prerelease=false)
+            notes_lead="Prebuilt packages. No Go compiler is required."
+          fi
+          {
+            printf '%s\n\n' "$notes_lead"
+            cat <<'NOTES'
           wasync is now Watsagent. The commands are watsagent and watsagent-axi; the old wasync, wasync-axi and whatsapp-axi commands still work for now, and your chats and WhatsApp link move over by themselves.
           macOS 15+: the Watsagent app is the matching darwin_arm64 or darwin_amd64 .dmg: open it, drag the Watsagent app (wasync.app) to Applications, eject the "wasync" installer disk, then open Watsagent from Applications. The disk image and the app in it are Developer ID signed, notarized and stapled. Apple Silicon and Intel executables are Developer ID signed and notarized. The matching .pkg installers (the watsagent command) are signed, notarized, and carry stapled tickets. Each installer always installs "AXI for agents" (watsagent-axi) with it and changes no agent settings.
           Windows 10/11 x64: download the windows_amd64-setup.exe for a per-user installation of the Watsagent app (it always installs AXI for agents, watsagent-axi.exe), or extract the portable ZIP, which includes wasync-desktop.exe and watsagent-axi.exe. Windows executables and Setup are Authenticode signed with Microsoft Artifact Signing.
@@ -121,7 +128,8 @@ jobs:
           Run watsagent for the TUI, or watsagent query --help for the agent query interface.
           Verify downloads against checksums.txt. Installation preserves per-user archives and pairing credentials.
           NOTES
-          gh release edit "v$PACKAGE_VERSION" --draft=false --prerelease --notes-file dist/release-notes.md
+          } > dist/release-notes.md
+          gh release edit "v$PACKAGE_VERSION" --draft=false "${prerelease_flag[@]}" --notes-file dist/release-notes.md
       - name: Update Homebrew tap
         env:
           GH_TOKEN: ${{ github.token }}

@@ -6,13 +6,22 @@ on:
       version:
         required: true
         type: string
+      min_version:
+        required: false
+        default: ""
+        type: string
   push:
     tags: ["v[0-9]*"]
   workflow_dispatch:
     inputs:
       version:
-        description: "Package version (e.g. 0.1.0-preview.1); creates a draft prerelease"
+        description: "Package version (e.g. 1.0.0 for a final release, or 0.1.0-preview.1 for a prerelease); creates a draft"
         required: true
+        type: string
+      min_version:
+        description: "Optional minimum supported version (e.g. 1.0.0); empty carries forward the latest published release's minimum, and lowering it is refused"
+        required: false
+        default: ""
         type: string
 
 permissions:
@@ -29,12 +38,14 @@ jobs:
     runs-on: ubuntu-22.04
     outputs:
       value: ${{ steps.version.outputs.value }}
+      min_version: ${{ steps.version.outputs.min_version }}
     steps:
       - name: Validate release version
         id: version
         env:
           GH_TOKEN: ${{ github.token }}
           REQUESTED_VERSION: ${{ inputs.version }}
+          REQUESTED_MIN_VERSION: ${{ inputs.min_version }}
         shell: bash
         run: |
           version="${REQUESTED_VERSION:-${GITHUB_REF_NAME#v}}"
@@ -42,6 +53,93 @@ jobs:
             echo "Invalid version" >&2
             exit 1
           fi
+          min_version="$(printf '%s' "$REQUESTED_MIN_VERSION" | tr -d '[:space:]')"
+          min_version="${min_version#v}"
+          tmp_policy="$(mktemp -d)"
+          trap 'rm -rf "$tmp_policy"' EXIT
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" > "$tmp_policy/releases.json"
+          prev_policy_tag="$(python3 - "$tmp_policy/releases.json" <<'PY'
+          import json, re, sys
+
+          def parse(v):
+              m = re.fullmatch(r'(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-([A-Za-z0-9][A-Za-z0-9.-]*))?', v)
+              if not m:
+                  return None
+              core = tuple(int(x) for x in m.groups()[:3])
+              pre = m.group(4)
+              if pre is None:
+                  return (core, 1, ())
+              parts = pre.split('.')
+              if any(p == '' for p in parts):
+                  return None
+              return (core, 0, tuple((0, int(p)) if p.isdigit() else (1, p) for p in parts))
+
+          with open(sys.argv[1], encoding="utf-8") as f:
+              releases = json.load(f)
+          # Carry forward the highest final release's policy; a pre-release's
+          # only while there is no final release.
+          best = None
+          best_final = None
+          for r in releases:
+              if r.get("draft"):
+                  continue
+              tag = r.get("tag_name") or ""
+              if not tag.startswith("v"):
+                  continue
+              p = parse(tag[1:])
+              if p is None:
+                  continue
+              if best is None or p > best[0]:
+                  best = (p, r)
+              if not r.get("prerelease") and p[1] == 1 and (best_final is None or p > best_final[0]):
+                  best_final = (p, r)
+          if best_final is not None:
+              best = best_final
+          if best is None:
+              sys.exit(0)
+          for asset in best[1].get("assets") or []:
+              if asset.get("name") == "update-policy.json":
+                  print(best[1]["tag_name"])
+                  sys.exit(0)
+          PY
+          )"
+          prev_min_version=""
+          if [[ -n "$prev_policy_tag" ]]; then
+            gh release download "$prev_policy_tag" --repo "$GITHUB_REPOSITORY" --pattern update-policy.json --dir "$tmp_policy"
+            prev_min_version="$(python3 -c 'import json, sys; print((json.load(open(sys.argv[1], encoding="utf-8")).get("min_version") or "").strip().lstrip("v"))' "$tmp_policy/update-policy.json")"
+          fi
+          min_version="$(python3 - "$min_version" "$prev_min_version" "$version" <<'PY'
+          import re, sys
+
+          def parse(v):
+              m = re.fullmatch(r'(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-([A-Za-z0-9][A-Za-z0-9.-]*))?', v)
+              if not m:
+                  raise SystemExit(f"Invalid version: {v!r}")
+              core = tuple(int(x) for x in m.groups()[:3])
+              pre = m.group(4)
+              if pre is None:
+                  return (core, 1, ())
+              parts = pre.split('.')
+              if any(p == '' for p in parts):
+                  raise SystemExit(f"Invalid version: {v!r}")
+              return (core, 0, tuple((0, int(p)) if p.isdigit() else (1, p) for p in parts))
+
+          req, prev, rel = sys.argv[1], sys.argv[2], sys.argv[3]
+          rel_v = parse(rel)
+          prev_v = parse(prev) if prev else None
+          if req:
+              req_v = parse(req)
+              if prev_v is not None and req_v < prev_v:
+                  raise SystemExit(f"min_version ({req}) cannot be lower than the current published minimum ({prev})")
+              if req_v > rel_v:
+                  raise SystemExit(f"min_version ({req}) cannot be newer than release version ({rel})")
+              print(req)
+          elif prev:
+              if prev_v > rel_v:
+                  raise SystemExit(f"carried-forward min_version ({prev}) cannot be newer than release version ({rel})")
+              print(prev)
+          PY
+          )"
           # Create the immutable release tag while this commit is still HEAD.
           # A later release upload then needs only the normal contents permission.
           for tag in "v$version" "axi/v$version"; do
@@ -57,6 +155,7 @@ jobs:
           fi
           done
           echo "value=$version" >> "$GITHUB_OUTPUT"
+          echo "min_version=$min_version" >> "$GITHUB_OUTPUT"
 
   build:
     needs: version
@@ -341,6 +440,7 @@ jobs:
       - name: Generate Homebrew cask and checksums
         env:
           PACKAGE_VERSION: ${{ needs.version.outputs.value }}
+          MIN_VERSION: ${{ needs.version.outputs.min_version }}
           PRIVATE_REPOSITORY: ${{ github.event.repository.private }}
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -350,9 +450,14 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/tarball/v$PACKAGE_VERSION" > dist/source.tar.gz
           source_sum="$(sha256sum dist/source.tar.gz | cut -d' ' -f1)"
           python3 scripts/homebrew-formulas.py "$PACKAGE_VERSION" "$source_sum" dist/release --commit "${GITHUB_SHA:0:12}"
+          if [[ -n "$MIN_VERSION" ]]; then
+            python3 -c 'import json, sys; print(json.dumps({"min_version": sys.argv[1]}))' "$MIN_VERSION" > dist/release/update-policy.json
+          fi
           cd dist/release
-          sha256sum ./*.tar.gz ./*.pkg ./*.dmg ./*.zip ./*.exe > checksums.txt
-      - name: Create draft prerelease
+          checksum_files=(./*.tar.gz ./*.pkg ./*.dmg ./*.zip ./*.exe)
+          if [[ -f update-policy.json ]]; then checksum_files+=(./update-policy.json); fi
+          sha256sum "${checksum_files[@]}" > checksums.txt
+      - name: Create draft release
         env:
           GH_TOKEN: ${{ github.token }}
           PACKAGE_VERSION: ${{ needs.version.outputs.value }}
@@ -363,9 +468,16 @@ jobs:
             echo "A release for $tag already exists; refusing to overwrite it." >&2
             exit 1
           fi
-          cat > dist/release/RELEASE_NOTES.md <<'NOTES'
-          Prebuilt preview packages. No Go compiler is required on the user's computer.
-
+          if [[ "$PACKAGE_VERSION" == *-* ]]; then
+            prerelease_flag=(--prerelease)
+            notes_lead="Prebuilt preview packages. No Go compiler is required on the user's computer."
+          else
+            prerelease_flag=(--prerelease=false)
+            notes_lead="Prebuilt packages. No Go compiler is required on the user's computer."
+          fi
+          {
+            printf '%s\n\n' "$notes_lead"
+            cat <<'NOTES'
           wasync is now Watsagent. The commands are `watsagent` and `watsagent-axi`; the old `wasync`, `wasync-axi` and `whatsapp-axi` commands still work for now, and your chats and WhatsApp link move over by themselves.
 
           - macOS 15+: the Watsagent app is the matching darwin_arm64 (Apple Silicon) or darwin_amd64 (Intel) .dmg: open it, drag the Watsagent app (wasync.app) to Applications, eject the "wasync" installer disk, then open Watsagent from Applications. The .pkg installs the watsagent command instead; it always installs "AXI for agents" (watsagent-axi) with it and changes no agent settings.
@@ -379,6 +491,9 @@ jobs:
           The generated watsagent.rb and wasync.rb are binary-only Homebrew casks. Private releases use GitHub CLI authentication.
           Installation preserves existing per-user archives and pairing credentials.
           NOTES
-          gh release create "$tag" --draft --prerelease --verify-tag \
+          } > dist/release/RELEASE_NOTES.md
+          release_assets=(dist/release/*.tar.gz dist/release/*.pkg dist/release/*.dmg dist/release/*.zip dist/release/*.exe dist/release/checksums.txt dist/release/*.rb)
+          if [[ -f dist/release/update-policy.json ]]; then release_assets+=(dist/release/update-policy.json); fi
+          gh release create "$tag" --draft "${prerelease_flag[@]}" --verify-tag \
             --title "Watsagent $PACKAGE_VERSION" --notes-file dist/release/RELEASE_NOTES.md \
-            dist/release/*.tar.gz dist/release/*.pkg dist/release/*.dmg dist/release/*.zip dist/release/*.exe dist/release/checksums.txt dist/release/*.rb
+            "${release_assets[@]}"
