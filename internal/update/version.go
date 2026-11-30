@@ -70,6 +70,13 @@ func ValidVersion(s string) bool {
 	return ok
 }
 
+// Final reports whether s is a version without a pre-release suffix, such as
+// 1.0.0 (not 1.1.0-rc.1, and not a development build's "dev").
+func Final(s string) bool {
+	v, ok := parseVersion(s)
+	return ok && len(v.pre) == 0
+}
+
 // Newer reports whether candidate is a later version than current. A version
 // that cannot be read is never newer, and nothing is newer than one that
 // cannot be read (such as a development build's "dev").

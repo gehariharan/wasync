@@ -188,6 +188,29 @@ test("final versions are accepted and ordered above every 0.1.0-preview build", 
   }
 });
 
+test("a newer pre-release is not offered once a final release exists", async () => {
+  githubAnswer = () => Response.json([
+    release("1.1.0-rc.1", { published: "2026-12-05T00:00:00Z", files: appFiles }),
+    release("1.0.0", { published: "2026-12-01T00:00:00Z", files: appFiles }),
+    release("0.1.0-preview.20261129192033", { published: "2026-11-29T00:00:00Z", files: appFiles }),
+  ]);
+  const response = await get("/watsagent/releases.json");
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).version, "1.0.0");
+  const download = await get("/watsagent/download/windows-amd64");
+  assert.equal(download.headers.get("Location"), `${github}/releases/download/v1.0.0/wasync_1.0.0_windows_amd64-setup.exe`);
+});
+
+test("while there is no final release, the highest pre-release is offered", async () => {
+  githubAnswer = () => Response.json([
+    release("0.1.0-preview.20261129192033", { published: "2026-11-29T00:00:00Z", files: appFiles }),
+    release("1.1.0-rc.1", { published: "2026-11-20T00:00:00Z", files: appFiles }),
+  ]);
+  const response = await get("/watsagent/releases.json");
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).version, "1.1.0-rc.1");
+});
+
 test("a final release older than more than 20 previews still wins", async () => {
   const previews = Array.from({ length: 25 }, (_, i) => {
     const day = String(25 - i).padStart(2, "0");

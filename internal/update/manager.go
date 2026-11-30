@@ -108,16 +108,21 @@ type Config struct {
 	Stop   func()
 	Now    func() time.Time
 	// AutoEnabled reports whether periodic automatic update checks are turned
-	// on. nil defaults to true. Forced-update checks still run at start even
-	// when AutoEnabled returns false.
+	// on. nil defaults to true. Forced-update checks still run at start, and
+	// are retried until one succeeds, even when AutoEnabled returns false.
 	AutoEnabled func() bool
-	// CheckInterval is how often StartAuto checks after startup; <= 0 uses
-	// DefaultCheckInterval (about once a day).
+	// CheckInterval is how long StartAuto waits after a successful check
+	// before the next one, measured on the wall clock so time asleep counts;
+	// <= 0 uses DefaultCheckInterval (about once a day).
 	CheckInterval time.Duration
 }
 
 // DefaultCheckInterval is how often automatic update checks run after start.
 const DefaultCheckInterval = 24 * time.Hour
+
+// autoPollInterval is how often StartAuto wakes to see whether a check is due,
+// and so how soon it retries a background check that failed.
+var autoPollInterval = 15 * time.Minute
 
 type checkMode int
 
@@ -208,8 +213,10 @@ func (m *Manager) autoEnabled() bool {
 // StartAuto starts the background update checker: it checks once at start
 // (always checking for a required update, even when automatic checks are
 // turned off) and then about once a day while automatic checks are enabled.
-// Development builds (whose Current version cannot be compared) skip
-// background checks. Calling StartAuto more than once is a no-op.
+// A background check that fails is retried within autoPollInterval; with
+// automatic checks off, that retry repeats until one required-update check
+// succeeds. Development builds (whose Current version cannot be compared)
+// skip background checks. Calling StartAuto more than once is a no-op.
 func (m *Manager) StartAuto() {
 	if m.cfg.Source == nil || !ValidVersion(m.cfg.Current) {
 		return
@@ -226,21 +233,35 @@ func (m *Manager) StartAuto() {
 	if interval <= 0 {
 		interval = DefaultCheckInterval
 	}
+	poll := min(interval, autoPollInterval)
 	go func() {
-		mode := checkRequiredOnly
-		if m.autoEnabled() {
-			mode = checkAuto
+		var lastOK time.Time
+		ok := false
+		run := func() {
+			mode := checkRequiredOnly
+			if m.autoEnabled() {
+				mode = checkAuto
+			}
+			_, err := m.check(m.ctx, mode)
+			ok = err == nil
+			if ok {
+				lastOK = m.cfg.Now().Round(0)
+			}
 		}
-		m.check(m.ctx, mode)
-		ticker := time.NewTicker(interval)
+		run()
+		ticker := time.NewTicker(poll)
 		defer ticker.Stop()
 		for {
 			select {
 			case <-m.ctx.Done():
 				return
 			case <-ticker.C:
-				if m.autoEnabled() {
-					m.check(m.ctx, checkAuto)
+				due := !ok
+				if m.autoEnabled() && m.cfg.Now().Round(0).Sub(lastOK) >= interval {
+					due = true
+				}
+				if due {
+					run()
 				}
 			}
 		}
@@ -261,36 +282,39 @@ func (m *Manager) busyLocked() bool {
 
 // Check asks GitHub for the newest published release.
 func (m *Manager) Check(ctx context.Context) Status {
-	return m.check(ctx, checkManual)
+	s, _ := m.check(ctx, checkManual)
+	return s
 }
 
-func (m *Manager) check(ctx context.Context, mode checkMode) Status {
+// check asks GitHub for the newest release this copy may be offered. The
+// error says why the release list or its update policy could not be read.
+func (m *Manager) check(ctx context.Context, mode checkMode) (Status, error) {
 	for {
 		m.mu.Lock()
 		if m.cfg.Source == nil {
 			s := m.statusLocked()
 			m.mu.Unlock()
-			return s
+			return s, nil
 		}
 		if m.checking {
 			done := m.checkDone
 			if mode != checkManual || done == nil {
 				s := m.statusLocked()
 				m.mu.Unlock()
-				return s
+				return s, nil
 			}
 			m.mu.Unlock()
 			select {
 			case <-done:
 				continue
 			case <-ctx.Done():
-				return m.Status()
+				return m.Status(), ctx.Err()
 			}
 		}
 		if m.busyLocked() {
 			s := m.statusLocked()
 			m.mu.Unlock()
-			return s
+			return s, nil
 		}
 		m.checking = true
 		done := make(chan struct{})
@@ -307,16 +331,16 @@ func (m *Manager) check(ctx context.Context, mode checkMode) Status {
 		if probe {
 			m.cfg.Platform.Probe(checkCtx, &ch)
 		}
-		rel, err := m.cfg.Source.Latest(checkCtx)
+		rel, err := m.cfg.Source.Latest(checkCtx, !Final(m.cfg.Current))
 		var pol Policy
 		var policyOK bool
+		var policyErr error
 		if err == nil && rel != nil {
 			// A transient policy download or verification failure must not hide
 			// a valid newer release; keep the last verified minVersion instead.
 			// Installer downloads are checksum-verified independently in stage().
-			if p, pErr := fetchPolicy(checkCtx, m.cfg.Source, *rel); pErr == nil {
-				pol, policyOK = p, true
-			}
+			pol, policyErr = fetchPolicy(checkCtx, m.cfg.Source, *rel)
+			policyOK = policyErr == nil
 		}
 		cancel()
 
@@ -335,7 +359,7 @@ func (m *Manager) check(ctx context.Context, mode checkMode) Status {
 			s := m.statusLocked()
 			m.mu.Unlock()
 			s.LastResult = m.lastResult()
-			return s
+			return s, errors.Join(err, policyErr)
 		}
 
 		if err != nil {
@@ -347,7 +371,7 @@ func (m *Manager) check(ctx context.Context, mode checkMode) Status {
 			s := m.statusLocked()
 			m.mu.Unlock()
 			s.LastResult = m.lastResult()
-			return s
+			return s, err
 		}
 		minVersion := m.minVersion
 		if policyOK {
@@ -358,7 +382,7 @@ func (m *Manager) check(ctx context.Context, mode checkMode) Status {
 			s := m.statusLocked()
 			m.mu.Unlock()
 			s.LastResult = m.lastResult()
-			return s
+			return s, policyErr
 		}
 		m.checked = m.cfg.Now().UTC()
 		m.release, m.asset, m.minVersion, m.note, m.err = rel, nil, minVersion, "", ""
@@ -385,7 +409,7 @@ func (m *Manager) check(ctx context.Context, mode checkMode) Status {
 		s := m.statusLocked()
 		m.mu.Unlock()
 		s.LastResult = m.lastResult()
-		return s
+		return s, policyErr
 	}
 }
 

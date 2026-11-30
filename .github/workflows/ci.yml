@@ -143,6 +143,9 @@ jobs:
           $withFinal = Join-Path $env:RUNNER_TEMP 'install-windows-with-final.json'
           @'
           [
+            {"tag_name": "v1.1.0-rc.1", "draft": false, "prerelease": true, "assets": [
+              {"name": "wasync_1.1.0-rc.1_windows_amd64-setup.exe", "browser_download_url": "https://example.invalid/rc.exe"},
+              {"name": "checksums.txt", "browser_download_url": "https://example.invalid/rc.txt"}]},
             {"tag_name": "v0.1.0-preview.20261203000000", "draft": false, "prerelease": true, "assets": [
               {"name": "wasync_0.1.0-preview.20261203000000_windows_amd64-setup.exe", "browser_download_url": "https://example.invalid/preview3.exe"},
               {"name": "checksums.txt", "browser_download_url": "https://example.invalid/preview3.txt"}]},
@@ -167,7 +170,7 @@ jobs:
             if ($out -notmatch 'Setup:\s+wasync_0\.1\.0-preview\.2_windows_amd64-setup\.exe') { throw "install-windows.ps1 in $shell chose the wrong Setup program: $out" }
             $finalOut = & $shell -NoProfile -ExecutionPolicy Bypass -File ./scripts/install-windows.ps1 -DryRun -ReleasesJson $withFinal | Out-String
             if ($LASTEXITCODE -ne 0) { throw "install-windows.ps1 (final) failed in ${shell}: $finalOut" }
-            if ($finalOut -notmatch 'Release:\s+v1\.0\.0\s') { throw "install-windows.ps1 in $shell did not prefer v1.0.0 over previews: $finalOut" }
+            if ($finalOut -notmatch 'Release:\s+v1\.0\.0\s') { throw "install-windows.ps1 in $shell did not prefer v1.0.0 over previews and a newer pre-release: $finalOut" }
             if ($finalOut -notmatch 'Setup:\s+wasync_1\.0\.0_windows_amd64-setup\.exe') { throw "install-windows.ps1 in $shell chose the wrong final Setup program: $finalOut" }
           }
         shell: pwsh

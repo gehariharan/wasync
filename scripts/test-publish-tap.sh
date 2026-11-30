@@ -191,7 +191,7 @@ v_later_preview=0.1.0-preview.20261129192033
 assets_later_preview="$(make_assets "$v_later_preview")"
 head_at_final="$(tap_head)"
 out="$(bash "$project_dir/scripts/publish-tap.sh" "$assets_later_preview" 2>&1)" || { echo "$out"; fail "preview against $v_final_same should exit 0"; }
-[[ "$out" == *"newer than $v_later_preview"* ]] || { echo "$out"; fail "expected stale message for preview against $v_final_same: $out"; }
+[[ "$out" == *"not publishing pre-release $v_later_preview"* ]] || { echo "$out"; fail "expected pre-release refusal for preview against $v_final_same: $out"; }
 [[ "$(tap_head)" == "$head_at_final" ]] || fail "preview overwrote final release $v_final_same"
 pass "preview $v_later_preview cannot downgrade final release $v_final_same"
 
@@ -211,8 +211,17 @@ if command -v ruby >/dev/null; then
 fi
 head_at_major="$(tap_head)"
 out="$(bash "$project_dir/scripts/publish-tap.sh" "$assets_later_preview" 2>&1)" || { echo "$out"; fail "preview against $v_major should exit 0"; }
-[[ "$out" == *"newer than $v_later_preview"* ]] || { echo "$out"; fail "expected stale message for preview against $v_major: $out"; }
+[[ "$out" == *"not publishing pre-release $v_later_preview"* ]] || { echo "$out"; fail "expected pre-release refusal for preview against $v_major: $out"; }
 [[ "$(tap_head)" == "$head_at_major" ]] || fail "preview overwrote final release $v_major"
 pass "final release $v_major publishes cleanly and rejects previews"
+
+# 9. A newer pre-release (1.1.0-rc.1) does not replace the final release.
+v_rc=1.1.0-rc.1
+assets_rc="$(make_assets "$v_rc")"
+out="$(bash "$project_dir/scripts/publish-tap.sh" "$assets_rc" 2>&1)" || { echo "$out"; fail "pre-release against $v_major should exit 0"; }
+[[ "$out" == *"not publishing pre-release $v_rc"* ]] || { echo "$out"; fail "expected pre-release refusal for $v_rc: $out"; }
+[[ "$(tap_head)" == "$head_at_major" ]] || fail "pre-release $v_rc replaced final release $v_major"
+diff <(tap_file Casks/wasync.rb) "$assets_major/wasync.rb" >/dev/null || fail "wasync.rb changed by pre-release $v_rc"
+pass "newer pre-release $v_rc does not replace final release $v_major"
 
 echo "All publish-tap tests passed."

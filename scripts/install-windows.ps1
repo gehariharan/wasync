@@ -1,7 +1,7 @@
 # Installs wasync and wasync-axi for the current Windows user, without a browser or administrator rights.
 # It is meant to be run by a person, or by an agent such as Codex on their behalf:
 #   powershell -ExecutionPolicy Bypass -File scripts/install-windows.ps1
-# What it does: finds the newest published release (previews included), downloads the Setup
+# What it does: finds the newest final release (or the newest preview while there is none), downloads the Setup
 # program, checks its SHA-256 against the release's checksums.txt, then runs Setup silently
 # for your account with the PATH entry and wasync-axi. It changes no agent settings.
 #   -DryRun                    say what would be installed; download and install nothing
@@ -70,20 +70,24 @@ function Compare-WasyncVersion($A, $B) {
  if ($A.Pre.Count -lt $B.Pre.Count) { return -1 }
  return 0
 }
-# /releases/latest skips pre-releases, so read the list and pick the highest version
-# (final releases sort above pre-releases of the same or lower number).
+# /releases/latest skips pre-releases, so read the list and pick the highest final release,
+# or the highest pre-release while there is no final release.
 # Windows PowerShell 5.1 passes a JSON array down a pipeline as one item, so walk it with foreach.
 if ($ReleasesJson) { $list = Get-Content -Raw -Path $ReleasesJson | ConvertFrom-Json }
 else { $list = Invoke-RestMethod -Headers $headers -Uri "https://api.github.com/repos/$repo/releases?per_page=100" }
 $release = $null
 $bestVersion = $null
+$bestFinal = $false
 foreach ($candidate in $list) {
  if ($candidate.draft) { continue }
  $parsed = Parse-WasyncVersion ([string]$candidate.tag_name)
  if (-not $parsed) { continue }
- if ($null -eq $bestVersion -or (Compare-WasyncVersion $parsed $bestVersion) -gt 0) {
+ $isFinal = ($parsed.Pre.Count -eq 0) -and -not ($candidate.PSObject.Properties['prerelease'] -and $candidate.prerelease)
+ if ($bestFinal -and -not $isFinal) { continue }
+ if ($null -eq $bestVersion -or ($isFinal -and -not $bestFinal) -or (Compare-WasyncVersion $parsed $bestVersion) -gt 0) {
   $release = $candidate
   $bestVersion = $parsed
+  $bestFinal = $isFinal
  }
 }
 if (-not $release) { throw 'No published wasync release was found.' }

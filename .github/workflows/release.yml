@@ -76,7 +76,10 @@ jobs:
 
           with open(sys.argv[1], encoding="utf-8") as f:
               releases = json.load(f)
+          # Carry forward the highest final release's policy; a pre-release's
+          # only while there is no final release.
           best = None
+          best_final = None
           for r in releases:
               if r.get("draft"):
                   continue
@@ -88,6 +91,10 @@ jobs:
                   continue
               if best is None or p > best[0]:
                   best = (p, r)
+              if not r.get("prerelease") and p[1] == 1 and (best_final is None or p > best_final[0]):
+                  best_final = (p, r)
+          if best_final is not None:
+              best = best_final
           if best is None:
               sys.exit(0)
           for asset in best[1].get("assets") or []:

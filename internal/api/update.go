@@ -22,8 +22,11 @@ import (
 //	POST /ui/update/start     download, check, install and restart (confirmed)
 //
 // POST routes need the session's form token as the "csrf" form field or the
-// X-Wasync-CSRF header. Nothing checks for updates by itself: each check is a
-// request to GitHub the owner asked for.
+// X-Wasync-CSRF header. Besides the checks the owner asks for, the update
+// manager checks GitHub's public release list in the background (see
+// update.Manager.StartAuto): at start and about once a day while automatic
+// checks are on, and for a required update even when they are off. A
+// background check only shows a banner; installing still needs the owner.
 
 // Updater is the running owner's update manager (internal/update.Manager).
 type Updater interface {

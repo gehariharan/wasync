@@ -98,7 +98,12 @@ release notes. The in-app updater, Homebrew tap publisher
 all order versions with Semantic Versioning (reading up to 100 releases so
 older previews never push a final release out of view), so a final release
 outranks every `0.1.0-preview.*` build and existing preview installs are
-offered it automatically.
+offered it automatically. Once a final release exists, a later pre-release
+(such as `1.1.0-rc.1`) is never offered to a copy running a final release: the
+in-app updater checks final releases only for those copies, the website and
+Windows install script serve the highest final release, the Homebrew tap keeps
+the final release, and `release.yml` carries `min_version` forward from the
+latest final release's `update-policy.json`.
 
 To cut a release:
 

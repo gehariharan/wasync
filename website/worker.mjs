@@ -92,13 +92,16 @@ function describe(releases) {
     if (complete) candidates.push({ item, parsed });
   }
   if (candidates.length === 0) return null;
-  // Choose the highest version (final releases outrank pre-releases of the same
-  // or lower number regardless of publication time or GitHub list order).
-  candidates.sort((a, b) =>
+  // Offer the highest final release; a pre-release only while there is no
+  // final release. Final releases outrank pre-releases of the same or lower
+  // number regardless of publication time or GitHub list order.
+  const finals = candidates.filter(c => !c.item.prerelease && c.parsed.pre.length === 0);
+  const pool = finals.length > 0 ? finals : candidates;
+  pool.sort((a, b) =>
     compareVersions(b.parsed, a.parsed) ||
     (b.item.published_at || "").localeCompare(a.item.published_at || "")
   );
-  const { item: release, parsed: { version } } = candidates[0];
+  const { item: release, parsed: { version } } = pool[0];
   const downloads = {};
   for (const [key, a] of Object.entries(assets)) {
     const file = `wasync_${version}_${a.suffix}`;

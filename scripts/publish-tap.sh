@@ -57,11 +57,16 @@ sys.exit(0 if parse(sys.argv[1]) > parse(sys.argv[2]) else 1)
 PY
 }
 
-# Returns 0 when the tap already holds a strictly newer wasync version.
+# Returns 0 when the tap already holds a strictly newer wasync version, or a
+# final release that a pre-release must not replace.
 tap_has_newer() {
   local current
   current="$(git show "origin/$tap_branch:Casks/wasync.rb" 2>/dev/null | cask_version || true)"
   [[ -n "$current" && "$current" != "$new_version" ]] || return 1
+  if [[ "$current" != *-* && "$new_version" == *-* ]]; then
+    echo "publish-tap: tap already has the final release wasync $current; not publishing pre-release $new_version." >&2
+    return 0
+  fi
   version_is_newer "$current" "$new_version" || return 1
   echo "publish-tap: tap already has wasync $current, newer than $new_version; not publishing." >&2
   return 0
