@@ -1,5 +1,7 @@
 // Worker for gehariharan.com/watsagent. The pages and baked release data are
 // static files in ./public. /wasync and /downloads/wasync redirect here.
+import { downloadKeys } from "./release-data.mjs";
+
 const repository = "gehariharan/wasync";
 const github = `https://github.com/${repository}`;
 const base = "/watsagent";
@@ -24,7 +26,7 @@ export default {
     const download = key !== null;
     const releases = url.pathname === `${base}/releases.json`;
     if (!releases && !download) return env.ASSETS.fetch(request);
-    if (download && !downloadKeys.has(key)) return env.ASSETS.fetch(request);
+    if (download && !downloadKeys.includes(key)) return env.ASSETS.fetch(request);
     if (!["GET", "HEAD"].includes(request.method)) {
       return new Response("Method not allowed", { status: 405, headers: { Allow: "GET, HEAD" } });
     }
@@ -61,8 +63,3 @@ export default {
     });
   },
 };
-
-const downloadKeys = new Set([
-  "mac-arm64", "mac-amd64", "windows-amd64", "linux-amd64", "linux-arm64",
-  "windows-amd64-zip", "mac-arm64-pkg", "mac-amd64-pkg",
-]);

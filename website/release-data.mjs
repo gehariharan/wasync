@@ -12,6 +12,7 @@ const assets = {
   "mac-arm64-pkg": { suffix: "darwin_arm64.pkg" },
   "mac-amd64-pkg": { suffix: "darwin_amd64.pkg" },
 };
+export const downloadKeys = Object.keys(assets);
 const required = Object.values(assets).filter(asset => asset.required);
 
 function parseVersion(tag) {
