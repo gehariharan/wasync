@@ -94,8 +94,8 @@ normal (final, non-pre-release) GitHub release and release notes without
 "preview" wording. A version with a pre-release suffix (such as
 `0.1.0-preview.YYYYMMDDHHMMSS`) keeps GitHub pre-release status and preview
 release notes. The in-app updater, Homebrew tap publisher
-(`scripts/publish-tap.sh`), Windows install script and website release lookup
-all order versions with Semantic Versioning (reading up to 100 releases so
+(`scripts/publish-tap.sh`), Windows install script and website release metadata
+builder all order versions with Semantic Versioning (reading up to 100 releases so
 older previews never push a final release out of view), so a final release
 outranks every `0.1.0-preview.*` build and existing preview installs are
 offered it automatically. Once a final release exists, a later pre-release

@@ -22,17 +22,18 @@ its `www` host; the rest of the site is served by its own Worker. The Worker
 
 | Path | Answer |
 | --- | --- |
-| `/watsagent/releases.json` | The newest GitHub release that has every app installer (both Mac `.dmg` files, the Windows Setup `.exe`, both Linux `.tar.gz`), with file names and sizes. 404 until such a release exists; the pages then say the first release is on its way. |
-| `/watsagent/download/<key>` | A redirect to that file in the release, for example `mac-arm64`, `windows-amd64` or `linux-amd64`. Without a release it opens the GitHub releases list. |
+| `/watsagent/releases.json` | The baked metadata for the newest release with every app installer (both Mac `.dmg` files, the Windows Setup `.exe`, both Linux `.tar.gz`), including file names and sizes. 404 until such a release exists; the pages then say the first release is on its way. |
+| `/watsagent/download/<key>` | A redirect to that file in the baked release data, for example `mac-arm64`, `windows-amd64` or `linux-amd64`. It opens the GitHub releases list only when that release does not contain the requested file. |
 | `/watsagent/download`, `/wasync/download`, `/downloads/wasync[/...]` | A permanent redirect to `/watsagent/installoptions/`. |
 | `/wasync/`, `/wasync/<path>` | A permanent redirect to the same page under `/watsagent/`, keeping the query string. |
 
-Everything else is a static file from `public/`. Release information comes from
-the public GitHub Releases API, is cached for an hour (refreshing in the
-background after that), and keeps serving the last good release if GitHub is
-temporarily unavailable, so new releases appear without redeploying and
-downloads keep working during GitHub outages. No credentials, WhatsApp sessions,
-archives or user data are used by this website.
+Everything else is a static file from `public/`. The release workflow builds
+`public/watsagent/releases.json` from the published GitHub release metadata and
+calls the website deploy workflow after publishing. The Worker reads that baked
+file at request time and makes no GitHub API calls, so links do not depend on
+GitHub's anonymous API limit or availability. The checked-in data is seeded with
+Watsagent 1.0.0. No credentials, WhatsApp sessions, archives or user data are
+used by this website.
 
 The pages use the app's own design system. `npm run design` copies `tokens.css`,
 `components.css`, the bundled Inter font and the logo from
@@ -56,7 +57,7 @@ npm run dev     # serves http://localhost:8787/watsagent/ with the real Worker
 npm run check   # builds exactly what a deploy uploads, and uploads nothing
 ```
 
-`npm run dev` asks GitHub for release information like the live site does.
+`npm run dev` serves the checked-in release metadata like the live site does.
 
 ## Publish
 
@@ -90,5 +91,20 @@ npm run deploy
 curl -sI https://gehariharan.com/watsagent/
 ```
 
-Never commit tokens, `.cloudflare/` or `.wrangler/` state. Application releases
-use their own workflows; website changes never start one.
+The **Verify and publish signed release** workflow updates the baked release
+metadata and deploys the site after it publishes the release and updates the
+Homebrew tap. Application releases still use their release workflows; ordinary
+website changes do not start an application release.
+
+To build the release metadata and deploy by hand, from `website/` in a shell
+with `GH_TOKEN`, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` set:
+
+```sh
+gh api "repos/gehariharan/wasync/releases?per_page=100" > /tmp/watsagent-releases.json
+node scripts/build-release-data.mjs /tmp/watsagent-releases.json
+npm ci
+npm run check
+npm run deploy
+```
+
+Never commit tokens, `.cloudflare/` or `.wrangler/` state.

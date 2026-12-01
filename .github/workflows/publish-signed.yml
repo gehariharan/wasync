@@ -144,3 +144,8 @@ jobs:
       version: ${{ inputs.version }}
       allow_unsigned_preview: false
     secrets: inherit
+
+  deploy-website:
+    needs: publish
+    uses: ./.github/workflows/deploy-website.yml
+    secrets: inherit
