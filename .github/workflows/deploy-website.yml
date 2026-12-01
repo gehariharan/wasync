@@ -6,11 +6,6 @@ name: Deploy website
 # Without them the run stops early with a notice instead of failing.
 on:
   workflow_call:
-    inputs:
-      version:
-        description: "Published application release whose metadata should be baked into the site"
-        required: false
-        type: string
   push:
     branches: [main]
     paths:
@@ -65,7 +60,7 @@ jobs:
       - if: steps.credentials.outputs.ready == 'true'
         run: npm ci
       - name: Bake published release metadata into the site
-        if: steps.credentials.outputs.ready == 'true' && inputs.version != ''
+        if: steps.credentials.outputs.ready == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
