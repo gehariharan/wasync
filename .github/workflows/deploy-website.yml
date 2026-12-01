@@ -5,6 +5,12 @@ name: Deploy website
 # Workers Routes edit plus Zone read on gehariharan.com) and CLOUDFLARE_ACCOUNT_ID.
 # Without them the run stops early with a notice instead of failing.
 on:
+  workflow_call:
+    inputs:
+      version:
+        description: "Published application release whose metadata should be baked into the site"
+        required: false
+        type: string
   push:
     branches: [main]
     paths:
@@ -58,6 +64,13 @@ jobs:
           cache-dependency-path: website/package-lock.json
       - if: steps.credentials.outputs.ready == 'true'
         run: npm ci
+      - name: Bake published release metadata into the site
+        if: steps.credentials.outputs.ready == 'true' && inputs.version != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" > "$RUNNER_TEMP/releases.json"
+          node scripts/build-release-data.mjs "$RUNNER_TEMP/releases.json"
       - name: Test the Worker and the platform detection
         if: steps.credentials.outputs.ready == 'true'
         run: npm test
@@ -84,6 +97,15 @@ jobs:
             case "$code" in
               200)
                 echo "releases.json answered 200"
+                for key in mac-arm64 windows-amd64; do
+                  expected=$(jq -r --arg key "$key" '.downloads[$key].url // empty' "$body")
+                  actual=$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' "https://gehariharan.com/watsagent/download/$key")
+                  if [[ -z "$expected" || "$actual" != "302 $expected" ]]; then
+                    echo "::error::/watsagent/download/$key answered '$actual'; expected redirect to '$expected'"
+                    exit 1
+                  fi
+                  echo "/watsagent/download/$key redirects to its baked installer"
+                done
                 exit 0 ;;
               404)
                 if jq -e '.error == "No release has the Watsagent app yet"' "$body" >/dev/null 2>&1; then

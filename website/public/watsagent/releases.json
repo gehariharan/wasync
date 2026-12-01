@@ -1,0 +1,48 @@
+{
+  "version": "1.0.0",
+  "published_at": "2026-11-30T02:20:48Z",
+  "html_url": "https://github.com/gehariharan/wasync/releases/tag/v1.0.0",
+  "checksums_url": "https://github.com/gehariharan/wasync/releases/download/v1.0.0/checksums.txt",
+  "downloads": {
+    "mac-arm64": {
+      "file": "wasync_1.0.0_darwin_arm64.dmg",
+      "size": 38276931,
+      "url": "https://github.com/gehariharan/wasync/releases/download/v1.0.0/wasync_1.0.0_darwin_arm64.dmg"
+    },
+    "mac-amd64": {
+      "file": "wasync_1.0.0_darwin_amd64.dmg",
+      "size": 42749249,
+      "url": "https://github.com/gehariharan/wasync/releases/download/v1.0.0/wasync_1.0.0_darwin_amd64.dmg"
+    },
+    "windows-amd64": {
+      "file": "wasync_1.0.0_windows_amd64-setup.exe",
+      "size": 31599992,
+      "url": "https://github.com/gehariharan/wasync/releases/download/v1.0.0/wasync_1.0.0_windows_amd64-setup.exe"
+    },
+    "linux-amd64": {
+      "file": "wasync_1.0.0_linux_amd64.tar.gz",
+      "size": 28215336,
+      "url": "https://github.com/gehariharan/wasync/releases/download/v1.0.0/wasync_1.0.0_linux_amd64.tar.gz"
+    },
+    "linux-arm64": {
+      "file": "wasync_1.0.0_linux_arm64.tar.gz",
+      "size": 25741150,
+      "url": "https://github.com/gehariharan/wasync/releases/download/v1.0.0/wasync_1.0.0_linux_arm64.tar.gz"
+    },
+    "windows-amd64-zip": {
+      "file": "wasync_1.0.0_windows_amd64.zip",
+      "size": 41967970,
+      "url": "https://github.com/gehariharan/wasync/releases/download/v1.0.0/wasync_1.0.0_windows_amd64.zip"
+    },
+    "mac-arm64-pkg": {
+      "file": "wasync_1.0.0_darwin_arm64.pkg",
+      "size": 26226588,
+      "url": "https://github.com/gehariharan/wasync/releases/download/v1.0.0/wasync_1.0.0_darwin_arm64.pkg"
+    },
+    "mac-amd64-pkg": {
+      "file": "wasync_1.0.0_darwin_amd64.pkg",
+      "size": 29244000,
+      "url": "https://github.com/gehariharan/wasync/releases/download/v1.0.0/wasync_1.0.0_darwin_amd64.pkg"
+    }
+  }
+}
