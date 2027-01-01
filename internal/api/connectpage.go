@@ -14,11 +14,11 @@ import (
 )
 
 // The Connect an agent screen: step 4 of setup, and "Connect another agent"
-// from the Agents page. One tile per app (ChatGPT & Codex, Claude Code,
+// from the Agents page. One row per app (ChatGPT & Codex, Claude Code,
 // Claude Desktop) plus Other for any app that runs a local tool server. The
-// chosen tile shows what the agent may do, one Connect button that asks for
-// the computer's own check, and the lines it adds on request; once connected
-// it shows whether the app has called wasync yet.
+// chosen row opens in place: what the agent may do, one Connect button that
+// asks for the computer's own check, and the lines it adds on request; once
+// connected it shows whether the app has called wasync yet.
 
 // otherApp is the Other tile: a credential saved where wasync-axi reads it,
 // and a block to paste into the app's own settings.
@@ -68,7 +68,7 @@ func (h *handler) agentsConnect(w http.ResponseWriter, r *http.Request, sess uiS
 }
 
 func (h *handler) connectView(w http.ResponseWriter, r *http.Request, sess uiSession, inSetup bool) {
-	d := &connectData{uiData: uiData{CSRF: sess.csrf, Gate: h.confirmName(r), Title: "Connect an agent · Watsagent", Remote: remoteLogin(r) != ""}, InSetup: inSetup, Back: "/ui/agents/connect"}
+	d := &connectData{uiData: uiData{CSRF: sess.csrf, Gate: h.confirmName(r), Title: "Connect an agent", Remote: remoteLogin(r) != ""}, InSetup: inSetup, Back: "/ui/agents/connect"}
 	if inSetup {
 		d.Setup, d.Back = h.setupFrameFor(stepAgent, true), "/ui/setup/agent"
 	}
@@ -102,16 +102,16 @@ func (h *handler) connectView(w http.ResponseWriter, r *http.Request, sess uiSes
 			t.Sub = "Connected"
 			d.Connected++
 		case row.Found:
-			t.Sub = "Found"
+			t.Sub = "Ready to connect"
 		default:
-			t.Sub = "Not found"
+			t.Sub = "Not on this computer"
 		}
 		d.Tiles = append(d.Tiles, t)
 		if t.Current {
 			d.Cur = row
 		}
 	}
-	d.Tiles = append(d.Tiles, connectTile{Kind: otherApp, Title: "Other", Sub: "Copy one block", Current: d.Sel == otherApp, Href: d.Back + "?app=" + otherApp})
+	d.Tiles = append(d.Tiles, connectTile{Kind: otherApp, Title: "Another app", Sub: "Copy and paste", Current: d.Sel == otherApp, Href: d.Back + "?app=" + otherApp})
 	switch {
 	case d.Cur != nil && d.Cur.Connected:
 		if d.Cur.LastCall == nil {
@@ -178,50 +178,34 @@ func agentTitle(kind, name string) string {
 const uiAgentIcons = `{{define "agenticon"}}{{if eq . "codex"}}<svg class="agent-ic" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><rect width="20" height="20" rx="5" fill="#111"/><path d="M5.5 7l3 3-3 3M10.5 13.5h4" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>{{else if eq . "claude-code"}}<svg class="agent-ic" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><rect width="20" height="20" rx="5" fill="#D97757"/><path d="M10 4.5v11M4.5 10h11M6.1 6.1l7.8 7.8M13.9 6.1l-7.8 7.8" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/></svg>{{else}}<svg class="agent-ic" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><rect width="20" height="20" rx="5" fill="#5f6a63"/><rect x="5" y="7" width="10" height="8" rx="2" fill="none" stroke="#fff" stroke-width="1.5"/><path d="M10 7V4.5" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="11" r="1" fill="#fff"/><circle cx="12" cy="11" r="1" fill="#fff"/></svg>{{end}}{{end}}`
 
 var connectTemplate = template.Must(template.New("connect").Funcs(uiFuncs).Parse(uiHead + uiAgentIcons + `{{template "head" .}}
-<div class="stage">
-<h1>{{if .InSetup}}Connect your AI app{{else}}Connect an agent{{end}}</h1>
+{{if .InSetup}}<header class="stage-h"><h1>Connect your AI app</h1><p class="lead">It can read, reply and react in the chats you sync, now and later. Anywhere else, it asks you first.</p></header>
+{{else}}<a class="back" href="/ui/agents">{{template "icon" "back"}}Agents</a><header class="page-h"><h1>Connect an agent</h1></header><p class="lead">It can read, reply and react in the chats you sync, now and later. Anywhere else, it asks you first.</p>{{end}}
 {{template "notice" .}}
-<nav class="tiles" aria-label="Apps">{{range .Tiles}}<a class="tile" href="{{.Href}}"{{if .Current}} aria-current="true"{{end}}><strong>{{template "agenticon" .Kind}} {{.Title}}</strong><span class="sub{{if or .Found .Connected}} found{{end}}">{{.Sub}}</span></a>{{end}}</nav>
-{{with .Cur}}{{if .Connected}}
-<section class="card center">
-<div class="done-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></div>
-<h2>{{template "agenticon" .Agent}} {{.Title}} is connected</h2>
-{{if and (eq .Credential "active") .InSettings}}<p class="status-line" role="status">{{.Status}}</p>{{if not .LastCall}}<p class="sub">Not seeing it? {{.Next}}</p>{{end}}{{else}}<p class="bad">{{.Status}}</p>{{end}}
-<p class="sub">It can read, reply and react in chats you sync, now and later. Messaging any other chat asks under Approvals.</p>
-<form method="post" action="/ui/setup/disconnect" class="btn-row center"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="agent" value="{{.Agent}}"><input type="hidden" name="back" value="{{$.Back}}"><button>Disconnect</button></form>
-</section>
-{{else}}
-<div class="abilities" aria-label="What it may do"><span>Read</span><span>Reply</span><span>React</span></div>
-<p class="center mut">In every chat you sync, now and later. Editing stays off.</p>
-{{with $.Preview}}{{if .Error}}<p class="notice bad">{{.Error}}</p>
-{{else}}<div class="connect-go">{{if $.Gate}}<form method="post" action="/ui/setup/connect"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="agent" value="{{.Kind}}"><input type="hidden" name="digest" value="{{.Digest}}"><input type="hidden" name="back" value="{{$.Back}}"><button class="go">Connect {{.Title}}</button></form><span class="sub">Asks for {{$.Gate}}.</span>
-{{else if $.Remote}}<p class="notice bad">Connect agents on the computer running Watsagent, or <a href="/ui/settings#devices">set up this device</a> with a passkey first.</p>
-{{else}}<p class="notice bad">This computer cannot show a system confirmation, so agents cannot be connected here.</p>{{end}}</div>
-<details class="lines"><summary>Show the lines it adds</summary>
+<div class="rows apps">{{range .Tiles}}<div data-key="{{.Kind}}"><a class="row" href="{{.Href}}"{{if .Current}} aria-current="true"{{end}}>{{template "agenticon" .Kind}}<span class="grow"><strong>{{.Title}}</strong></span><span class="val{{if .Connected}} on{{end}}">{{.Sub}}</span></a>{{if .Current}}<div class="app-open in">{{template "app" $}}</div>{{end}}</div>
+{{end}}</div>
+{{if .InSetup}}<form method="post" action="/ui/setup/finish" class="foot"><input type="hidden" name="csrf" value="{{.CSRF}}"><a class="btn quiet" href="/ui/setup/running">Back</a>{{if .Connected}}<button class="go big">Open Watsagent</button>{{else}}<button class="big">Skip for now</button>{{end}}</form>{{end}}
+{{template "foot" .}}
+{{define "app"}}{{with .Cur}}{{if .Connected}}{{if and (eq .Credential "active") .InSettings}}<p role="status">{{.Status}}</p>{{if not .LastCall}}<p class="cap">Not seeing it? {{.Next}}</p>{{end}}{{else}}<p class="bad-text" role="status">{{.Status}}</p>{{end}}
+<form method="post" action="/ui/setup/disconnect"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="agent" value="{{.Agent}}"><input type="hidden" name="back" value="{{$.Back}}"><button{{if $.Gate}} data-wait="Waiting for {{$.Gate}}"{{end}}>Disconnect</button></form>
+{{else}}{{with $.Preview}}{{if .Error}}<p class="bad-text">{{.Error}}</p>
+{{else}}{{if $.Gate}}<form method="post" action="/ui/setup/connect"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="agent" value="{{.Kind}}"><input type="hidden" name="digest" value="{{.Digest}}"><input type="hidden" name="back" value="{{$.Back}}"><button class="go" data-wait="Waiting for {{$.Gate}}">Connect {{.Title}}</button></form>
+{{else}}{{template "noconnect" $}}{{end}}
+<details class="fold"><summary>What this changes</summary>
 <p>{{if .Exists}}It changes <code>{{.Path}}</code> and keeps a copy of it next to it first.{{else}}It creates <code>{{.Path}}</code>.{{end}} {{.Title}} gets its own credential, <strong>{{.Name}}</strong>, which is never shown.</p>
 {{if .Removed}}<p>It replaces this entry:</p><pre>{{.Removed}}</pre>{{end}}
 <p>It adds:</p><pre>{{.Added}}</pre>
 {{if .Steps}}<p>It also adds the WhatsApp plugin to Codex by running:</p><pre>{{range .Steps}}{{.}}
 {{end}}</pre>{{end}}
-</details>{{end}}{{end}}
-{{end}}{{end}}
-{{if eq .Sel "other"}}<section class="card">
-<h2>{{template "agenticon" "other"}} Any other app</h2>
-<p>For an app that runs a local tool server (MCP). Watsagent saves a credential where watsagent-axi reads it, then you paste this block into the app's settings.</p>
-{{if .Agents}}<p class="mut">Agents already connected: {{range $i, $a := .Agents}}{{if $i}}, {{end}}{{$a.Name}}{{end}}.</p>{{end}}
+</details>{{end}}{{end}}{{end}}{{end}}
+{{if eq .Sel "other"}}<p>For an app that runs a local tool server (MCP). Watsagent saves a credential where watsagent-axi reads it, then you paste a block into the app's settings.</p>
+{{if .Agents}}<p class="mut">Already connected: {{range $i, $a := .Agents}}{{if $i}}, {{end}}{{$a.Name}}{{end}}.</p>{{end}}
 {{if .Gate}}<form method="post" action="/ui/setup/agent"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="back" value="{{.Back}}"><input type="hidden" name="app" value="other">
-<label>Name <input type="text" name="name" value="watsagent-axi" maxlength="32" pattern="[a-z0-9-]{1,32}"></label>
-{{if .HasSavedCred}}<label><input type="checkbox" name="replace" value="yes"> Replace the credential watsagent-axi already has saved</label>{{end}}
-<div class="btn-row"><button class="go">Connect</button> <span class="sub">Asks for {{.Gate}}. The credential goes to {{.AxiPath}} and is never shown.</span></div></form>
-{{else if .Remote}}<p class="notice bad">Connect agents on the computer running Watsagent, or <a href="/ui/settings#devices">set up this device</a> with a passkey first.</p>
-{{else}}<p class="notice bad">This computer cannot show a system confirmation, so agents cannot be connected here.</p>{{end}}
-<p>Then add this to the app's tool servers:</p><pre>{{.Block}}</pre>
-</section>{{end}}
-{{if .InSetup}}<form method="post" action="/ui/setup/finish" class="step-foot"><input type="hidden" name="csrf" value="{{.CSRF}}"><a class="btn ghost" href="/ui/setup/running">← Back</a><span class="foot-go">{{if .Connected}}<span class="sub">Click Open Watsagent to finish.</span><button class="go">Open Watsagent</button>{{else}}<span class="sub">Connect an app, or skip for now.</span><button class="ghost">Skip for now</button>{{end}}</span></form>
-{{else}}<p><a href="/ui/agents">← Agents</a></p>{{end}}
-</div>
-</main></body></html>
-`))
+<label class="field"><span>Name</span><input type="text" name="name" value="watsagent-axi" maxlength="32" pattern="[a-z0-9-]{1,32}" spellcheck="false"></label>
+{{if .HasSavedCred}}<label class="tick"><input type="checkbox" name="replace" value="yes"> <span>Replace the credential watsagent-axi already has saved</span></label>{{end}}
+<button class="go" data-wait="Waiting for {{.Gate}}">Connect</button><p class="cap">The credential goes to {{.AxiPath}} and is never shown.</p></form>
+{{else}}{{template "noconnect" .}}{{end}}
+<p>Then add this to the app's tool servers:</p><pre>{{.Block}}</pre>{{end}}{{end}}
+{{define "noconnect"}}<p class="bad-text">{{if .Remote}}Connect agents on the computer running Watsagent, or <a href="/ui/settings#devices">set up this device</a> with a passkey first.{{else}}This computer cannot show a system confirmation, so agents cannot be connected here.{{end}}</p>{{end}}`))
 
 // connectBackTo is the Connect screen a connect or disconnect form returns to.
 func connectBackTo(r *http.Request) string {

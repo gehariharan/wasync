@@ -12,6 +12,7 @@
     "search": {"features": ["chats", "chats.match", "search", "search.context"]},
     "thread": {"features": ["message.ref", "thread"]},
     "message": {"features": ["message.ref"]},
+    "media": {"features": ["message.ref", "media.fetch"]},
     "send": {"features": ["write.send"]},
     "send.to": {"features": ["write.send", "write.send.to"]},
     "send.list": {"features": ["write.send", "write.send.list"]},

@@ -1,8 +1,8 @@
 transport: api
 chat: family@g.us
 order: oldest first
-thread[2]{role,ref,sender,untrusted_text}:
-  anchor,m1_bWVAbGlkAGZhbWlseUBnLnVzAGYy,me,"me, dinner at 8"
-  after,m1_bWVAbGlkAGZhbWlseUBnLnVzAGYz,alice@lid,""
+thread[2]{role,ref,sender,type,state,untrusted_reply_to,untrusted_file,untrusted_text,untrusted_reactions}:
+  anchor,m1_bWVAbGlkAGZhbWlseUBnLnVzAGYy,me,text,edited,"","","me, dinner at 8",""
+  after,m1_bWVAbGlkAGZhbWlseUBnLnVzAGYz,alice@lid,deleted,deleted,"","","",""
 help[1]:
   For a wider window run `watsagent-axi thread m1_bWVAbGlkAGZhbWlseUBnLnVzAGYy --before 10 --after 10`

@@ -48,6 +48,7 @@ const (
 	CodeNotEditable        = "not_editable"
 	CodeEditWindowExpired  = "edit_window_expired"
 	CodeSendFailed         = "send_failed"
+	CodeMediaUnavailable   = "media_unavailable"
 	CodeUpdateRequired     = "update_required"
 	CodeInternal           = "internal"
 )

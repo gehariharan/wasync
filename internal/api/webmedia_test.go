@@ -64,7 +64,7 @@ func downloaded(t *testing.T, f accessFixture, msg, ext, body string) {
 func TestChatShowsAttachmentDetailsBeforeDownload(t *testing.T) {
 	_, c, _ := mediaFixture(t, &mediaRecorder{})
 	_, page, _ := c.get("/ui/chats?c=" + url.QueryEscape(familyChat))
-	for _, want := range []string{"Photo · 1600×1200 · 1.2 MB", "Sunset", "Rental &lt;b&gt;agreement&lt;/b&gt;.pdf", "PDF · 12 pages · 2.4 MB", "Video · 0:42 · 1280×720 · 8.1 MB", "Voice note", "0:17 · 34 KB", `name="msg" value="p1"`, `name="msg" value="a1"`, `<option value="inherit" selected>`} {
+	for _, want := range []string{"Photo, 1.2 MB", "Sunset", "Rental &lt;b&gt;agreement&lt;/b&gt;.pdf", "PDF, 12 pages, 2.4 MB", "Video, 0:42, 8.1 MB", "Voice note", "0:17, 34 KB", `name="msg" value="p1"`, `name="msg" value="a1"`, `value="inherit" aria-pressed="true"`} {
 		if !strings.Contains(page, want) {
 			t.Fatalf("chat lacks %q:\n%s", want, page)
 		}
@@ -99,7 +99,7 @@ func TestDownloadedAttachmentsShowInTheChatAndAreServedOnlyToThePage(t *testing.
 	downloaded(t, f, "d1", ".pdf", "%PDF synthetic")
 	_, page, _ := c.get("/ui/chats?c=" + url.QueryEscape(familyChat))
 	photo := "/ui/media?" + url.Values{"c": {familyChat}, "m": {"p1"}}.Encode()
-	if !strings.Contains(page, `<img class="media" src="`+strings.ReplaceAll(photo, "&", "&amp;")+`"`) || !strings.Contains(page, `class="open"`) {
+	if !strings.Contains(page, `<img class="media" src="`+strings.ReplaceAll(photo, "&", "&amp;")+`"`) || !strings.Contains(page, `class="file" href="/ui/media?`) {
 		t.Fatalf("downloaded files are not shown:\n%s", page)
 	}
 	code, body, hd := c.get(photo)

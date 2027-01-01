@@ -149,7 +149,7 @@ func (q *Queue) AgentRequests(account int64) []Request {
 }
 
 // RejectAgentRequests declines every agent request waiting for the account's
-// person at once ("Not now to all"). Saying
+// person at once ("Decline all"). Saying
 // no needs no confirmation; approving is always one request at a time. The
 // owner's own delete confirmations are left as they are. It returns the
 // requests it declined.

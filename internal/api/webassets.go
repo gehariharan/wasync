@@ -11,7 +11,7 @@ import (
 // The web app's shared assets: the design system's two stylesheets and its
 // bundled typeface, the manifest and icons, so a browser can pin it as an app
 // (Add to Dock in Safari, Install in Chrome), the script the passkey pages run
-// and the one that saves each tick on Choose chats without reloading it. They hold nothing private and are served without a session:
+// and the one that updates pages in place. They hold nothing private and are served without a session:
 // browsers fetch a manifest and the signed-out page's styles without cookies.
 // There is no service worker: the app is only useful while this computer is
 // reachable.
@@ -32,11 +32,12 @@ var webAssets = map[string]struct{ file, kind string }{
 	"/ui/apple-touch-icon.png": {"apple-touch-icon.png", "image/png"},
 	"/ui/favicon.ico":          {"favicon.ico", "image/x-icon"},
 	"/ui/passkey.js":           {"passkey.js", "text/javascript; charset=utf-8"},
-	"/ui/picker.js":            {"picker.js", "text/javascript; charset=utf-8"},
+	"/ui/app.js":               {"app.js", "text/javascript; charset=utf-8"},
+	"/ui/chevron.svg":          {"chevron.svg", "image/svg+xml"},
 }
 
-// assetVersion is a short hash of a stylesheet's bytes. Pages link it as a
-// query, so an updated wasync never shows a page with yesterday's cached styles.
+// assetVersion is a short hash of a file's bytes. Pages link it as a
+// query, so an updated wasync never shows a page with yesterday's cached styles or script.
 func assetVersion(file string) string {
 	body, err := webAssetFiles.ReadFile(path.Join("webassets", file))
 	if err != nil {
@@ -49,6 +50,7 @@ func assetVersion(file string) string {
 var (
 	tokensCSSVersion     = assetVersion("tokens.css")
 	componentsCSSVersion = assetVersion("components.css")
+	appJSVersion         = assetVersion("app.js")
 )
 
 func isWebAsset(p string) bool { _, ok := webAssets[p]; return ok }

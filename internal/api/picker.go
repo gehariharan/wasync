@@ -519,7 +519,7 @@ type settingsJSON struct {
 	// UseChosen is false until the owner has chosen.
 	UseChosen bool `json:"use_chosen"`
 	AgentOnly bool `json:"agent_only"`
-	// SaveMedia is the "Also save photos, videos and files" box.
+	// SaveMedia is the "Save photos, videos and files" box.
 	SaveMedia bool `json:"save_media"`
 	// HistoryOnSync is whether a chat that starts syncing also asks for older
 	// messages unless told otherwise.
@@ -611,9 +611,16 @@ func (h *handler) avatar(w http.ResponseWriter, r *http.Request, _ uiSession) {
 		letters = "#"
 	}
 	w.Header().Set("Content-Type", "image/svg+xml")
-	_ = initialsSVG.Execute(w, letters)
+	colour := faceColours[tint(chat.ID, uint32(len(faceColours)))]
+	_ = initialsSVG.Execute(w, initialsFace{letters, colour[0], colour[1]})
 }
 
-// initialsSVG is the picture of a chat with no profile picture: its initials
-// on a plain circle. It is never cached, so a picture fetched later shows.
-var initialsSVG = template.Must(template.New("initials").Parse(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" role="img" aria-label="{{.}}"><circle cx="20" cy="20" r="20" fill="#d9ddd8"/><text x="20" y="25" text-anchor="middle" font-family="system-ui,sans-serif" font-size="14" font-weight="700" fill="#1c1f1d">{{.}}</text></svg>`))
+// initialsFace is a chat with no profile picture: its letters on one of a few
+// soft colours, always the same one for the same chat.
+type initialsFace struct{ Letters, Back, Ink string }
+
+var faceColours = [...][2]string{{"#d9e8dd", "#28523a"}, {"#dbe5f4", "#2c4a78"}, {"#f3e2d3", "#7a4720"}, {"#efdceb", "#743765"}, {"#d6e9ea", "#1f5559"}, {"#eee6cc", "#665112"}}
+
+// initialsSVG is never cached, so a picture fetched later shows. In a dark page
+// the two colours change places.
+var initialsSVG = template.Must(template.New("initials").Parse(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" role="img" aria-label="{{.Letters}}"><style>@media (prefers-color-scheme: dark) { circle { fill: {{.Ink}} } text { fill: {{.Back}} } }</style><circle cx="20" cy="20" r="20" fill="{{.Back}}"/><text x="20" y="25" text-anchor="middle" font-family="system-ui,sans-serif" font-size="14" font-weight="600" fill="{{.Ink}}">{{.Letters}}</text></svg>`))

@@ -27,6 +27,7 @@ The implemented commands are:
 | `search` | Search message text, newest first, optionally with the messages around each hit |
 | `thread` | Show a message with the messages before and after it in its chat, oldest first |
 | `message` | Show one message by its ref (m1_...) |
+| `media` | Save one message's photo, video, voice note or document on this computer and print its path (running Watsagent, scope read.media, in a chat synced in Watsagent) |
 | `send` | Send a new message, an image or a video to a chat, or to a phone number (running Watsagent, scope send; a chat synced in Watsagent, or a number on the list the person approved for you or while open sending is on; for anything else use `send-request`); sends once, never retries |
 | `reply` | Quote the message REF in a reply (running Watsagent, scope send, in a chat synced in Watsagent); sends once, never retries |
 | `react` | React to the message REF with an emoji, or clear your reaction (running Watsagent, scope react, in a chat synced in Watsagent); sends once, never retries |
@@ -62,6 +63,19 @@ what the user requested. `doctor` explains transport and permission problems.
 A connected agent can read, reply and react in every chat synced in Watsagent, now
 and later; editing is off unless the person granted it. To read or reply in a chat
 that is not synced, ask the person to sync it in Watsagent; you cannot do that yourself.
+
+## Edits, replies, reactions and attachments
+
+Message lists show each message's type, its state and what it replies to. State `edited` means the
+text shown is the latest. State `edited_unreadable` means the sender changed it and Watsagent could not
+read the new text: say that the text is out of date and ask the user what it says now. The reactions
+column lists the emoji on a message now and who sent each; a row of type `reaction` is the moment
+someone reacted to the message it names (state `removed`: they took it back).
+
+A photo, video, voice note or document shows its type and caption. To see or hear it, run `watsagent-axi media REF`, which
+saves that one file on the user's computer and prints its path. Do so only for a file the user's
+question needs, never to collect a chat's files. It needs the `read.media` scope, which the user allows on
+the Agents page in Watsagent. If you cannot open a file, say so rather than guess what it shows.
 
 ## Following changes
 

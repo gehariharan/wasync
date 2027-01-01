@@ -1,8 +1,8 @@
 # Media and attachments
 
 Watsagent archives attachment *details* (type, size, filename and so on) for every synced chat, and
-by default also downloads the files: the **Also save photos, videos and files** box on Choose chats
-starts ticked. Untick it to keep text only. You can still choose per chat, and download a single
+by default also downloads the files: **Save photos, videos and files** in Settings (and in setup)
+starts on. Turn it off to keep text only. You can still choose per chat, and download a single
 attachment on request.
 
 ## Choosing what downloads
@@ -12,13 +12,13 @@ Download selection has two layers:
 - Enable capture for the chats you want to archive.
 - Pick how files download in each chat: a saved per-chat policy, a one-time request for a
   single message, or the Watsagent default for chats whose policy is `inherit`. The default is the
-  **Also save photos, videos and files** setting (on unless you untick it), and the
+  **Save photos, videos and files** setting (on unless you turn it off), and the
   `--download-media` flag turns it on whatever the setting says. With the default off and no
   per-chat override, attachments remain available for manual download.
 
 In the web app (`watsagent web`), an attachment that is not downloaded yet has a **Download** button
-in a syncing chat, and the chat header's **Downloads** setting sets that chat's policy ("Only
-when I ask", "Always in this chat", "Same as Watsagent default"). Downloaded photos, videos and
+in a syncing chat, and **Photos and files** in the chat's options menu sets its policy ("Only
+when I ask", "Always download", "As chosen in Settings"). Downloaded photos, videos and
 voice notes show in the chat; documents open on request. In the [terminal UI](tui.md), **m** on a
 chat cycles `manual` → `auto` → `inherit`, and **m** on a message requests its attachment once.
 
@@ -31,7 +31,7 @@ by WhatsApp account. Capture selection remains independent and must be enabled.
 | --- | --- |
 | `manual` | No automatic file downloads, even with the Watsagent default on. Request individual attachments. |
 | `auto` | Automatically download newly delivered eligible attachments in this chat, even with the Watsagent default off. |
-| `inherit` (default) | Follow the Watsagent default: the **Also save photos, videos and files** setting, or `--download-media` / `WASYNC_DOWNLOAD_MEDIA`. With both off, download manually. |
+| `inherit` (default) | Follow the Watsagent default: the **Save photos, videos and files** setting, or `--download-media` / `WASYNC_DOWNLOAD_MEDIA`. With both off, download manually. |
 
 ```sh
 watsagent media policy --chat CHAT_ID --mode manual
@@ -47,10 +47,10 @@ restores the previous media behavior.
 
 ### The Watsagent default
 
-The **Also save photos, videos and files** box on the Choose chats page (`/ui/chats/pick`) is the
+**Save photos, videos and files** in Settings (`/ui/settings#chats`) is the
 default for every chat whose policy is `inherit`. It is saved in `settings.json` in the data
-directory, starts ticked, and a change applies to the next attachment that arrives, with no
-restart. It never downloads attachments that arrived before it was ticked.
+directory, starts on, and a change applies to the next attachment that arrives, with no
+restart. It never downloads attachments that arrived before it was turned on.
 
 ```sh
 watsagent --download-media serve
@@ -82,6 +82,15 @@ to retry. Commands reuse the running Watsagent's signed local channel and `send.
 read-only query commands never trigger downloads. Media-control endpoints require
 `send.token` and reject `api.token`. With `--no-api`, use the terminal UI instead. Offline mode
 can edit policies and browse the archive, but cannot download from WhatsApp.
+
+### When an agent asks
+
+An agent you allow with **Open photos and files** on its page under [Agents](agents.md#the-agents-page)
+(scope `read.media`, off by default) can ask for the attachment of one message:
+`watsagent-axi media REF`, or the `whatsapp_get_media` tool. Watsagent downloads that one file if it is
+not saved yet, exactly as **Download** does, and answers with its path on this computer. It works
+only in chats you sync, for at most 30 new downloads an hour per agent, and each request is in the
+audit log. There is no way to ask for a whole chat's files. Nothing is sent on WhatsApp.
 
 ## What downloads and where
 
@@ -134,7 +143,8 @@ encrypted at rest. References can outlive remote WhatsApp media availability.
 Clear/purge/revoke removes corresponding references; background cleanup retries
 orphaned references after interruptions. Disabled capture preserves existing
 references and downloaded data, but downloading requires re-enabling capture.
-View-once, disappearing and edited attachment references are excluded; missing
+View-once and disappearing attachment references are excluded. Editing a caption keeps the
+attachment and its reference. Missing
 references require redelivery of valid original attachment metadata. Old metadata-only rows
 from earlier versions, and keys discarded by older versions, cannot be recovered by updating or
 by starting with downloads enabled: WhatsApp must deliver the original attachment metadata

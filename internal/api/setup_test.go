@@ -182,7 +182,7 @@ func TestSetupPageShowsTheQRCodeAsAnImageUntilTheScan(t *testing.T) {
 	state.SetQR(secret)
 	state.SetPaired()
 	_, page, _ = c.get("/ui/setup/link")
-	if !strings.Contains(page, "Linked.") || !strings.Contains(page, "How will you use Watsagent?") || strings.Contains(page, qrImage) || strings.Contains(page, "PAIRINGSECRET") {
+	if !strings.Contains(page, "Your phone is linked.") || !strings.Contains(page, "How will you use Watsagent?") || strings.Contains(page, qrImage) || strings.Contains(page, "PAIRINGSECRET") {
 		t.Fatalf("after pairing:\n%.600s", page)
 	}
 }
@@ -202,18 +202,18 @@ func TestSetupShowsTheCodeAgainForAnArchiveWhoseDeviceWasUnlinked(t *testing.T) 
 		t.Fatalf("an unlinked archive was not sent to linking: %q", hd.Get("Location"))
 	}
 	_, page, _ := c.get("/ui/setup/link")
-	if strings.Contains(page, "Linked.") || !strings.Contains(page, qrImage) {
+	if strings.Contains(page, "Your phone is linked.") || !strings.Contains(page, qrImage) {
 		t.Fatalf("an old archive hid the code to scan:\n%.600s", page)
 	}
 	state.SetPaired()
-	if _, page, _ = c.get("/ui/setup/link"); !strings.Contains(page, "Linked.") {
+	if _, page, _ = c.get("/ui/setup/link"); !strings.Contains(page, "Your phone is linked.") {
 		t.Fatalf("after linking again:\n%.600s", page)
 	}
 
 	// Outside setup the running owner's archive account is what says linked.
 	running := newPageClient(t, f)
 	running.get(linkPath(t, f))
-	if _, page, _ = running.get("/ui/setup/link"); !strings.Contains(page, "Linked.") {
+	if _, page, _ = running.get("/ui/setup/link"); !strings.Contains(page, "Your phone is linked.") {
 		t.Fatalf("running owner:\n%.600s", page)
 	}
 }
@@ -224,7 +224,7 @@ func TestSetupStepsLeadFromLinkingToHome(t *testing.T) {
 		t.Fatalf("a linked phone with setup not done: %q", hd.Get("Location"))
 	}
 	_, page, _ := c.get("/ui/setup/link")
-	for _, want := range []string{`aria-current="step"`, "</span> Link", "</span> Chats", "</span> Keep running", "</span> Agent", `name="use" value="agents" checked`} {
+	for _, want := range []string{`aria-current="step"`, `aria-label="Setup, step 1 of 4"`, `title="Link"`, `title="Chats"`, `title="Keep running"`, `title="Agent"`, `name="use" value="agents" checked`} {
 		if !strings.Contains(page, want) {
 			t.Fatalf("step 1 lacks %q:\n%s", want, page)
 		}
@@ -241,7 +241,7 @@ func TestSetupStepsLeadFromLinkingToHome(t *testing.T) {
 
 	// Step 2 is Choose chats with nothing ticked, and Next goes on to step 3.
 	_, page, _ = c.get("/ui/setup/chats")
-	if !strings.Contains(page, "Choose chats to sync") || !strings.Contains(page, "Selected · <span data-count>0<") || !strings.Contains(page, `src="/ui/picker.js"`) {
+	if !strings.Contains(page, "<h1>Choose chats") || !strings.Contains(page, `Syncing <span class="n">0<`) || !strings.Contains(page, `name="save_media" value="on" checked`) {
 		t.Fatalf("step 2:\n%s", page)
 	}
 	if _, _, hd := c.post("/ui/setup/chats", url.Values{"csrf": {csrf}, "sync": {familyChat}}); !strings.HasPrefix(hd.Get("Location"), "/ui/setup/chats") || !sf.group(t, familyChat).Enabled {
@@ -253,7 +253,7 @@ func TestSetupStepsLeadFromLinkingToHome(t *testing.T) {
 
 	// Step 3 turns start-at-login on, and stays on the step.
 	_, page, _ = c.get("/ui/setup/running")
-	if !strings.Contains(page, "Start Watsagent when I log in") || !strings.Contains(page, `role="switch" aria-checked="false"`) {
+	if !strings.Contains(page, "Start when I log in") || !strings.Contains(page, `role="switch" aria-checked="false"`) {
 		t.Fatalf("step 3:\n%s", page)
 	}
 	if _, _, hd := c.post("/ui/setup/service", url.Values{"csrf": {csrf}, "action": {"install"}, "back": {"/ui/setup/running"}}); !strings.HasPrefix(hd.Get("Location"), "/ui/setup/running?n=loginon") || !sf.item.installed {
@@ -262,7 +262,7 @@ func TestSetupStepsLeadFromLinkingToHome(t *testing.T) {
 
 	// Step 4 offers the apps; skipping it finishes setup on Home.
 	_, page, _ = c.get("/ui/setup/agent")
-	for _, want := range []string{"Connect your AI app", "ChatGPT &amp; Codex", "Claude Code", "Claude Desktop", "Other", "Skip for now"} {
+	for _, want := range []string{"Connect your AI app", "ChatGPT &amp; Codex", "Claude Code", "Claude Desktop", "Another app", "Skip for now"} {
 		if !strings.Contains(page, want) {
 			t.Fatalf("step 4 lacks %q:\n%s", want, page)
 		}
@@ -286,7 +286,7 @@ func TestSetupStepsLeadFromLinkingToHome(t *testing.T) {
 		}
 	}
 	_, page, _ = c.get("/ui/home")
-	if !strings.Contains(page, `href="/ui/home"`) || strings.Contains(page, `<a class="rail-i" href="/ui/chats"`) || !strings.Contains(page, "Family Group") {
+	if !strings.Contains(page, `href="/ui/home"`) || strings.Contains(page, `<a class="side-i" href="/ui/chats"`) || !strings.Contains(page, "Family Group") {
 		t.Fatalf("home:\n%s", page)
 	}
 }

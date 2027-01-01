@@ -38,7 +38,7 @@ func (s *Store) MessageByRef(ctx context.Context, accountID int64, accountJID st
 	}
 	m.Timestamp = time.UnixMilli(ts).UTC()
 	m.ReceivedAt = time.UnixMilli(received).UTC()
-	m.EditedAt = timePointer(edited)
+	m.setEdited(edited)
 	m.DeletedAt = timePointer(deleted)
 	m.ExpiresAt = timePointer(expiry)
 	return m, nil

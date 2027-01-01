@@ -39,7 +39,7 @@ func (c *Client) ConfigureMedia(root string, enabled bool) {
 	c.mediaEnabled = enabled
 }
 
-// ConfigureSaveMedia gives the owner's "Also save photos, videos and files"
+// ConfigureSaveMedia gives the owner's "Save photos, videos and files"
 // setting, read each time an attachment arrives so a change applies at once.
 // Without it only the --download-media flag turns the default on.
 func (c *Client) ConfigureSaveMedia(on func() bool) { c.saveMedia = on }
@@ -109,6 +109,10 @@ func (c *Client) queueMedia(account int64, e *events.Message, m storage.Message)
 		length, contentType = attachment.GetFileLength(), attachment.GetMimetype()
 	case message.GetVideoMessage() != nil:
 		attachment := message.GetVideoMessage()
+		job.attachment = proto.Clone(attachment).(whatsmeow.DownloadableMessage)
+		length, contentType = attachment.GetFileLength(), attachment.GetMimetype()
+	case message.GetPtvMessage() != nil:
+		attachment := message.GetPtvMessage()
 		job.attachment = proto.Clone(attachment).(whatsmeow.DownloadableMessage)
 		length, contentType = attachment.GetFileLength(), attachment.GetMimetype()
 	case message.GetAudioMessage() != nil:

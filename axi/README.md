@@ -120,6 +120,7 @@ watsagent-axi messages CHAT                  # a chat's messages, newest first (
 watsagent-axi search TEXT [--chat CHAT] [--context N]
 watsagent-axi thread REF [--before N] [--after N]
 watsagent-axi message REF [--full]           # one message; --full prints all of its text
+watsagent-axi media REF                      # save one message's photo, video, voice note or document; prints its path
 watsagent-axi observe [--consumer NAME]      # change journal by cursor; see below
 watsagent-axi doctor                         # pass/warn/fail checks with repair guidance
 watsagent-axi setup hooks|skill              # opt-in agent integration; see below
@@ -136,8 +137,14 @@ the exact command for the next page (`--cursor`). Message text is cut to 200 cha
 Matching, search, paging and permissions are all decided by Watsagent; both transports print the same
 output for the same data, apart from the `transport:` line.
 
-List views default to four columns. Use `--fields` to select additional columns
-or their order, for example:
+Message lists show the type, whether a message was edited or deleted, the name of a document, a short
+quote of the message a reply answers, and the reactions on a message with who sent them. `edited_unreadable`
+means the sender changed the message and Watsagent could not read the new text, so the text shown is the
+old one. `media` needs the running
+Watsagent and the `read.media` scope, which you allow per agent on the
+[Agents page](../docs/agents.md#the-agents-page).
+
+Use `--fields` to select columns or their order, for example:
 
 ```sh
 watsagent-axi chats --fields id,untrusted_name,last_message_at,sync
@@ -198,7 +205,7 @@ another archive): re-read what you replicate, then restart with `--from-oldest` 
 Protocol](https://modelcontextprotocol.io) tools over standard input and output, for apps
 without a terminal such as the Codex desktop app. It opens no network port. Tools:
 `whatsapp_status`, `whatsapp_doctor`, `whatsapp_list_chats`, `whatsapp_read_messages`,
-`whatsapp_search`, `whatsapp_thread`, `whatsapp_message`, `whatsapp_changes`,
+`whatsapp_search`, `whatsapp_thread`, `whatsapp_message`, `whatsapp_get_media`, `whatsapp_changes`,
 `whatsapp_send`, `whatsapp_reply`, `whatsapp_react`, `whatsapp_edit`, `whatsapp_request_send`
 (asks the person to approve one message to a chat that is not synced or a new number),
 `whatsapp_send_request_status` and `whatsapp_start_setup` (opens the Watsagent setup page in the

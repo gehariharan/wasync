@@ -25,6 +25,9 @@ const (
 	defaultChatLimit  = 50  // chats printed by `chats` in text mode
 	homeChatLimit     = 5   // recent chats in the home view
 	listTextLimit     = 200 // characters of message text in lists
+	quoteLimit        = 80  // characters of an answered message quoted in lists
+	emojiLimit        = 12  // characters of one reaction: an emoji can take several
+	maxReactors       = 4   // people named for one emoji
 	offlineNote       = "offline read of the local archive; not scoped by an agent grant"
 	fullTextHintFmt   = "Text over %d chars is cut and ends in …; run `watsagent-axi message <ref> --full` for a whole message"
 	threadHint        = "Run `watsagent-axi thread <ref>` to read a message with its neighbours"
@@ -68,7 +71,7 @@ var searchCommand = &command{
 	flags: []flagSpec{
 		{name: "--chat", value: "CHAT", description: "only this chat (JID or name)"},
 		{name: "--context", value: "N", description: "also show N messages before and after each hit"},
-		limitFlag, cursorFlag, listFieldsFlag(append([]string{"hit", "role", "chat"}, messageFields...), []string{"chat", "ref", "time", "untrusted_text"}), jsonFlag,
+		limitFlag, cursorFlag, listFieldsFlag(append([]string{"hit", "role", "chat"}, messageFields...), defaultSearchFields), jsonFlag,
 	},
 	minArgs:  1,
 	maxArgs:  1,
@@ -84,7 +87,7 @@ var threadCommand = &command{
 	flags: []flagSpec{
 		{name: "--before", value: "N", description: "earlier messages (Watsagent default 5)"},
 		{name: "--after", value: "N", description: "later messages (Watsagent default 5)"},
-		listFieldsFlag(append([]string{"role"}, messageFields...), []string{"role", "ref", "sender", "untrusted_text"}), jsonFlag,
+		listFieldsFlag(append([]string{"role"}, messageFields...), defaultThreadFields), jsonFlag,
 	},
 	minArgs:  1,
 	maxArgs:  1,
@@ -284,7 +287,13 @@ func chatRow(c contract.Chat) []string {
 var chatFields = []string{"id", "kind", "messages", "last_message_at", "sync", "untrusted_name"}
 
 var defaultChatFields = []string{"id", "kind", "messages", "untrusted_name"}
-var defaultMessageFields = []string{"ref", "time", "sender", "untrusted_text"}
+
+// The message columns shown by default are what a person sees on a message in
+// WhatsApp: who, when, what kind, whether it changed, and what it answers.
+var defaultMessageFields = []string{"ref", "time", "sender", "type", "state", "untrusted_reply_to", "untrusted_file", "untrusted_text", "untrusted_reactions"}
+var defaultThreadFields = []string{"role", "ref", "sender", "type", "state", "untrusted_reply_to", "untrusted_file", "untrusted_text", "untrusted_reactions"}
+var defaultSearchFields = []string{"chat", "ref", "time", "type", "state", "untrusted_text", "untrusted_reactions"}
+var defaultContextFields = []string{"hit", "role", "ref", "type", "state", "untrusted_text", "untrusted_reactions"}
 
 func (a *App) runChats(ctx context.Context, inv invocation) error {
 	cols, err := selectColumns(inv, chatFields, defaultChatFields)
@@ -347,10 +356,13 @@ func (a *App) runChats(ctx context.Context, inv invocation) error {
 // account's own messages.
 func messageRow(m contract.Message) ([]string, bool) {
 	text, cut := output.UntrustedCell(m.Text, listTextLimit)
-	return []string{output.Cell(m.Ref), output.Cell(m.Timestamp), output.Cell(sender(m)), output.Cell(m.Type), output.Cell(state(m)), text}, cut
+	reply, _ := output.UntrustedCell(replyTo(m), listTextLimit)
+	file, _ := output.UntrustedCell(fileName(m), quoteLimit)
+	reacted, _ := output.UntrustedCell(reactions(m), listTextLimit)
+	return []string{output.Cell(m.Ref), output.Cell(m.Timestamp), output.Cell(sender(m)), output.Cell(kind(m)), output.Cell(state(m)), reply, file, text, reacted}, cut
 }
 
-var messageFields = []string{"ref", "time", "sender", "type", "state", "untrusted_text"}
+var messageFields = []string{"ref", "time", "sender", "type", "state", "untrusted_reply_to", "untrusted_file", "untrusted_text", "untrusted_reactions"}
 
 func sender(m contract.Message) string {
 	if m.FromMe {
@@ -364,10 +376,134 @@ func state(m contract.Message) string {
 	switch {
 	case m.DeletedAt != "":
 		return "deleted"
+	case m.Type == "reaction" && mediaDetails(m).Removed:
+		return "removed"
+	case m.EditUnread:
+		return stateEditUnread
 	case m.EditedAt != "":
 		return "edited"
 	}
 	return ""
+}
+
+// stateEditUnread marks a message whose text is known to be out of date.
+const stateEditUnread = "edited_unreadable"
+
+func mediaDetails(m contract.Message) contract.MediaDetails {
+	var d contract.MediaDetails
+	if len(m.Media) > 0 {
+		_ = json.Unmarshal(m.Media, &d)
+	}
+	return d
+}
+
+// kind is the message type, telling a voice note from an audio file and a
+// round video note from a video.
+func kind(m contract.Message) string {
+	d := mediaDetails(m)
+	switch {
+	case m.Type == "audio" && d.VoiceNote:
+		return "voice_note"
+	case m.Type == "video" && d.VideoNote:
+		return "video_note"
+	}
+	return m.Type
+}
+
+// fileName is the name the sender gave a document.
+func fileName(m contract.Message) string {
+	if m.Type != "document" {
+		return ""
+	}
+	d := mediaDetails(m)
+	if d.Filename != "" {
+		return d.Filename
+	}
+	return d.Title
+}
+
+// hasFile reports whether a message carries something `media` can fetch.
+func hasFile(m contract.Message) bool {
+	switch m.Type {
+	case "image", "video", "audio", "document", "sticker":
+		return m.DeletedAt == ""
+	}
+	return false
+}
+
+// replyTo names what a message answers: the sender and a short quote.
+func replyTo(m contract.Message) string {
+	r := m.Reply
+	if r == nil {
+		if m.ReplyTo == "" {
+			return ""
+		}
+		return "(a message this Watsagent version cannot quote)"
+	}
+	if !r.Archived {
+		return "(a message that is not in the archive)"
+	}
+	who := r.SenderID
+	if r.FromMe {
+		who = "me"
+	}
+	quote, _, cut := output.Truncate(strings.Join(strings.Fields(output.Sanitize(r.Text)), " "), quoteLimit)
+	switch {
+	case r.Deleted:
+		quote = "[deleted]"
+	case quote == "":
+		quote = "[" + r.Type + "]"
+	case cut || r.Cut:
+		quote += "…"
+	}
+	return who + ": " + quote
+}
+
+// reactions lists the reactions on a message: each emoji with who sent it.
+func reactions(m contract.Message) string {
+	var order []string
+	people := map[string][]string{}
+	for _, r := range m.Reactions {
+		emoji, _, _ := output.Truncate(strings.Join(strings.Fields(output.Sanitize(r.Emoji)), " "), emojiLimit)
+		if _, seen := people[emoji]; !seen {
+			order = append(order, emoji)
+		}
+		who := r.SenderID
+		if r.FromMe {
+			who = "me"
+		}
+		people[emoji] = append(people[emoji], who)
+	}
+	parts := make([]string, 0, len(order))
+	for _, emoji := range order {
+		who, more := people[emoji], ""
+		if len(who) > maxReactors {
+			who, more = who[:maxReactors], fmt.Sprintf(" and %d more", len(who)-maxReactors)
+		}
+		parts = append(parts, emoji+" "+strings.Join(who, ", ")+more)
+	}
+	return strings.Join(parts, "; ")
+}
+
+// contentHints explains what the listed messages hold beyond their text.
+func contentHints(ms []contract.Message) []string {
+	var files, unread, unknown bool
+	for _, m := range ms {
+		files = files || hasFile(m)
+		unread = unread || state(m) == stateEditUnread
+		unknown = unknown || m.Type == "unknown"
+	}
+	var h []string
+	if files {
+		h = append(h, "To open a photo, video, voice note or document, run `watsagent-axi media <ref>`, only for one the user's question needs")
+	}
+	if unread {
+		h = append(h, "State "+stateEditUnread+" means the sender changed the message and Watsagent could not read the new text; the text shown is the old one, so ask the user what it says now")
+	}
+	if unknown {
+		h = append(h, "Type unknown is a kind of message Watsagent cannot read, such as a poll, location or contact; ask the user what it shows")
+	}
+	return h
 }
 
 func pageParams(inv invocation, q url.Values) error {
@@ -454,6 +590,7 @@ func (a *App) runMessages(ctx context.Context, inv invocation) error {
 			hints = append(hints, "No messages are archived for this chat")
 		}
 	}
+	hints = append(hints, contentHints(list.Items)...)
 	hints = append(hints, listHints(len(list.Items) > 0, cut && cols.has("untrusted_text"))...)
 	o.Help(hints...)
 	return o.Err()
@@ -487,10 +624,10 @@ func (a *App) runSearch(ctx context.Context, inv invocation) error {
 		return err
 	}
 	available := append([]string{"chat"}, messageFields...)
-	defaults := []string{"chat", "ref", "time", "untrusted_text"}
+	defaults := defaultSearchFields
 	if hasContext && around != "0" {
 		available = append([]string{"hit", "role", "chat"}, messageFields...)
-		defaults = []string{"hit", "role", "ref", "untrusted_text"}
+		defaults = defaultContextFields
 	}
 	cols, err := selectColumns(inv, available, defaults)
 	if err != nil {
@@ -540,9 +677,11 @@ func (a *App) runSearch(ctx context.Context, inv invocation) error {
 	writeResultCount(o, len(list.Items), list.Total, resp.Page)
 	o.Field(0, "order", "newest first")
 	anyCut := false
+	var shown []contract.Message
 	if hasContext && around != "0" {
 		var rows [][]string
 		add := func(hit int, role string, m contract.Message) {
+			shown = append(shown, m)
 			row, cut := messageRow(m)
 			anyCut = anyCut || cut
 			rows = append(rows, append([]string{output.Cell(hit), output.Cell(role), output.Cell(m.ChatID)}, row...))
@@ -560,6 +699,7 @@ func (a *App) runSearch(ctx context.Context, inv invocation) error {
 	} else {
 		rows := make([][]string, 0, len(list.Items))
 		for _, h := range list.Items {
+			shown = append(shown, h.Message)
 			row, cut := messageRow(h.Message)
 			anyCut = anyCut || cut
 			rows = append(rows, append([]string{output.Cell(h.ChatID)}, row...))
@@ -581,6 +721,7 @@ func (a *App) runSearch(ctx context.Context, inv invocation) error {
 			hints = append(hints, "No messages match; try other or fewer words")
 		}
 	}
+	hints = append(hints, contentHints(shown)...)
 	hints = append(hints, listHints(len(list.Items) > 0, anyCut && cols.has("untrusted_text"))...)
 	o.Help(hints...)
 	return o.Err()
@@ -595,7 +736,7 @@ func refArg(inv invocation) (string, error) {
 }
 
 func (a *App) runThread(ctx context.Context, inv invocation) error {
-	cols, err := selectColumns(inv, append([]string{"role"}, messageFields...), []string{"role", "ref", "sender", "untrusted_text"})
+	cols, err := selectColumns(inv, append([]string{"role"}, messageFields...), defaultThreadFields)
 	if err != nil {
 		return err
 	}
@@ -631,8 +772,10 @@ func (a *App) runThread(ctx context.Context, inv invocation) error {
 	o.Field(0, "chat", th.Anchor.ChatID)
 	o.Field(0, "order", "oldest first")
 	var rows [][]string
+	var shown []contract.Message
 	anyCut := false
 	add := func(role string, m contract.Message) {
+		shown = append(shown, m)
 		row, cut := messageRow(m)
 		anyCut = anyCut || cut
 		rows = append(rows, append([]string{output.Cell(role)}, row...))
@@ -645,7 +788,7 @@ func (a *App) runThread(ctx context.Context, inv invocation) error {
 		add("after", m)
 	}
 	cols.table(o, 0, "thread", rows)
-	var hints []string
+	hints := contentHints(shown)
 	if anyCut && cols.has("untrusted_text") {
 		hints = append(hints, strings.Replace(fullTextHintFmt, "%d", strconv.Itoa(listTextLimit), 1))
 	}
@@ -688,20 +831,35 @@ func (a *App) runMessage(ctx context.Context, inv invocation) error {
 	o.Field(1, "time", m.Timestamp)
 	o.Field(1, "sender", m.SenderID)
 	o.Value(1, "from_me", m.FromMe)
-	o.Field(1, "type", m.Type)
+	o.Field(1, "type", kind(m))
+	if s := state(m); s != "" {
+		o.Field(1, "state", s)
+	}
 	for _, f := range []struct{ key, value string }{{"reply_to", m.ReplyTo}, {"edited_at", m.EditedAt}, {"deleted_at", m.DeletedAt}, {"expires_at", m.ExpiresAt}} {
 		if f.value != "" {
 			o.Field(1, f.key, f.value)
 		}
 	}
+	if m.Reply != nil {
+		o.Field(1, "reply_ref", m.Reply.Ref)
+	}
+	if quote := replyTo(m); quote != "" {
+		o.Untrusted(1, "reply_to", quote, listTextLimit)
+	}
+	if name := fileName(m); name != "" {
+		o.Untrusted(1, "file", name, listTextLimit)
+	}
 	_, _, textCut := output.Truncate(output.Sanitize(m.Text), limit)
 	o.Untrusted(1, "text", m.Text, limit)
+	if reacted := reactions(m); reacted != "" {
+		o.Untrusted(1, "reactions", reacted, limit)
+	}
 	mediaCut := false
 	if media := compactJSON(m.Media); media != "" && media != "null" {
 		_, _, mediaCut = output.Truncate(output.Sanitize(media), limit)
 		o.Untrusted(1, "media", media, limit)
 	}
-	var hints []string
+	hints := contentHints([]contract.Message{m})
 	if textCut || mediaCut {
 		hints = append(hints, "Run "+commandLine("message", ref, "--full")+" for the whole message")
 	}

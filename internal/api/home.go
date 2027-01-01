@@ -11,12 +11,11 @@ import (
 
 	"github.com/gehariharan/wasync/internal/agentauth"
 	"github.com/gehariharan/wasync/internal/agentconnect"
-	"github.com/gehariharan/wasync/internal/approval"
 	"github.com/gehariharan/wasync/internal/humancheck"
 )
 
-// Home is the app's first page for "For my AI agents only" (decision D13): a
-// one-line status, the send requests that need the person, the connected
+// Home is the app's first page for "For my AI agents only" (decision D13):
+// whether all is well, the send requests that need the person, the connected
 // agents and the chats they can use. It never shows message text, apart from
 // the message an agent asks to send, which the person must read to decide.
 
@@ -34,14 +33,14 @@ type homeAgent struct {
 
 type homeData struct {
 	uiData
-	Status     string
-	StatusWarn bool
-	Requests   []uiAgentRequest
-	AllWaiting int
-	Agents     []homeAgent
-	Chats      int
-	Faces      []pickRow
-	Names      string
+	Headline, Status string
+	StatusWarn       bool
+	Requests         []uiAgentRequest
+	AllWaiting       int
+	Agents           []homeAgent
+	Chats            int
+	Faces            []pickRow
+	Names            string
 }
 
 func (h *handler) homePage(w http.ResponseWriter, r *http.Request, sess uiSession) {
@@ -95,28 +94,28 @@ func (h *handler) homePage(w http.ResponseWriter, r *http.Request, sess uiSessio
 	} else {
 		d.Names = strings.Join(names, ", ")
 	}
-	d.Status, d.StatusWarn = h.statusLine(d.Chats, last)
+	d.Headline, d.Status, d.StatusWarn = h.statusLine(d.Chats, last)
 	h.webRender(w, r, homeTemplate, d)
 }
 
-// statusLine is Home's first line: whether wasync is connected, how many chats
-// it syncs and when the last message came.
-func (h *handler) statusLine(chats int, last *time.Time) (string, bool) {
-	state, warn := "Running", false
+// statusLine is what Home opens with: whether WhatsApp is connected, then how
+// many chats sync and when the last message came.
+func (h *handler) statusLine(chats int, last *time.Time) (string, string, bool) {
+	head, warn := "Running", false
 	if h.status != nil {
-		switch c := h.status().Connection; c {
+		switch h.status().Connection {
 		case "online", "":
 		case "connecting", "reconnecting":
-			state, warn = "Connecting to WhatsApp", true
+			head, warn = "Connecting to WhatsApp", true
 		default:
-			state, warn = "WhatsApp needs attention ("+humancheck.Clean(c, 30)+")", true
+			head, warn = "WhatsApp is not connected", true
 		}
 	}
-	parts := []string{state, "syncing " + plural(chats, "chat")}
+	line := "Syncing " + plural(chats, "chat") + "."
 	if last != nil {
-		parts = append(parts, "last message "+ago(time.Since(*last)))
+		line += " Last message " + ago(time.Since(*last)) + "."
 	}
-	return strings.Join(parts, " · "), warn
+	return head, line, warn
 }
 
 // homeAgents lists the active agents: the apps wasync connected first, then
@@ -131,12 +130,12 @@ func (h *handler) homeAgents(now time.Time) []homeAgent {
 			continue
 		}
 		kind := kinds[c.ID]
-		a := homeAgent{Name: c.Name, Kind: kind, Title: humancheck.Clean(agentTitle(kind, c.Name), 40), Can: canDo(c), Used: "never used"}
+		a := homeAgent{Name: c.Name, Kind: kind, Title: humancheck.Clean(agentTitle(kind, c.Name), 40), Can: canDo(c), Used: "Never used"}
 		if app, ok := agentconnect.Lookup(kind); ok {
 			a.Next = app.Next
 		}
 		if seen := h.agents.LastSeen(c.ID); !seen.IsZero() {
-			a.Used = "used " + ago(now.Sub(seen))
+			a.Used = "Used " + ago(now.Sub(seen))
 		} else {
 			a.Waiting = true
 		}
@@ -156,6 +155,9 @@ func canDo(c *agentauth.Client) string {
 	var can []string
 	if c.HasScope(agentauth.ScopeReadMessages) || c.HasScope(agentauth.ScopeReadChats) {
 		can = append(can, "read")
+	}
+	if c.HasScope(agentauth.ScopeReadMedia) {
+		can = append(can, "open files")
 	}
 	if c.HasScope(agentauth.ScopeSend) {
 		can = append(can, "reply")
@@ -188,47 +190,51 @@ func (h *handler) agentRequestRows(ctx context.Context, account int64) []uiAgent
 		v.Agent = agentTitle(v.Kind, p.Agent)
 		switch {
 		case p.NewNumber:
-			v.Where = "the new number " + p.Phone
+			v.To, v.Note = p.Phone, "A new number, not in your chats"
 		case p.ChatName != "" && !numberName(p.Chat, p.ChatName):
-			v.Where = "“" + p.ChatName + "”, " + approval.AgentSend{Synced: p.Synced}.Target()
+			v.To = p.ChatName
 		case p.Phone != "":
 			// Raw addresses are never shown: a chat known only by its number shows the number.
-			v.Where = p.Phone + ", " + approval.AgentSend{Synced: p.Synced}.Target()
+			v.To = p.Phone
 		default:
-			v.Where = "a chat without a name, " + approval.AgentSend{Synced: p.Synced}.Target()
+			v.To = "a chat without a name"
+		}
+		switch {
+		case v.Note != "":
+		case p.Synced:
+			v.Note = "You sync this chat, but this agent may not use it"
+		default:
+			v.Note = "Not one of the chats you sync"
 		}
 		out = append(out, v)
 	}
 	return out
 }
 
-// uiRequestRows draws waiting agent send requests as compact rows: who, what
-// in a plain sentence, the message, how long ago and when it lapses. Approve
-// is one request at a time, each with its own system prompt naming exactly
-// that message; there is deliberately no "Approve all".
 // requestsView is what the request rows need from their page.
 type requestsView struct {
 	Requests         []uiAgentRequest
 	CSRF, Gate, Back string
 }
 
-const uiRequestRows = `{{define "requests"}}<div class="card rows">{{range .Requests}}<div class="item">{{template "agenticon" .Kind}}<div class="grow"><div><strong>{{.Agent}}</strong> wants to send a message to <strong>{{.Where}}</strong></div><p class="quote">“{{.Text}}”</p><div class="meta">{{.Asked}} · expires in {{.Minutes}} min</div></div>
-<form method="post" action="/ui/decide"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="id" value="{{.ID}}"><input type="hidden" name="back" value="{{$.Back}}"><button class="ghost" name="action" value="reject">Not now</button>{{if $.Gate}}<button class="go" name="action" value="approve">Approve</button>{{end}}</form></div>
-{{end}}</div>{{end}}`
+// uiRequestRows draws each waiting request as a card: who wants to write to
+// whom, and the message exactly as it would go out. Approving is one request
+// at a time, each with its own system prompt naming that message; there is
+// deliberately no "Approve all".
+const uiRequestRows = `{{define "requests"}}{{range .Requests}}<article class="ask" data-key="{{.ID}}"><header class="ask-h">{{template "agenticon" .Kind}}<div class="grow"><p><strong>{{.Agent}}</strong> wants to message <strong>{{.To}}</strong></p><span class="cap">{{.Note}}</span></div></header>
+<div class="bub">{{.Text}}</div>
+<footer class="ask-f"><span class="cap">Asked {{.Asked}}, expires in {{.Minutes}} min</span><form method="post" action="/ui/decide"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="id" value="{{.ID}}"><input type="hidden" name="back" value="{{$.Back}}"><button name="action" value="reject">Decline</button>{{if $.Gate}}<button class="go" name="action" value="approve" data-wait="Waiting for {{$.Gate}}">Approve and send</button>{{end}}</form></footer></article>
+{{end}}{{end}}`
 
 var homeTemplate = template.Must(template.New("home").Funcs(uiFuncs).Parse(uiHead + uiAgentIcons + uiRequestRows + `{{template "head" .}}
-<h1 class="sr-only">Home</h1>
 {{template "notice" .}}
-<p class="status-line{{if .StatusWarn}} warn{{end}}" role="status">{{.Status}}</p>
-{{if .Requests}}<div class="label label-row"><span>Needs you · {{.AllWaiting}}</span>{{if gt .AllWaiting 1}}<form method="post" action="/ui/decide"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="back" value="/ui/home"><button class="ghost" name="action" value="decline-all">Not now to all</button></form>{{end}}</div>
+<section class="hero" role="status"><span class="hero-ic{{if .StatusWarn}} warn{{end}}">{{if .StatusWarn}}{{template "icon" "warn"}}{{else}}{{template "icon" "check"}}{{end}}</span><div class="grow"><h1>{{.Headline}}</h1><span class="cap">{{.Status}}</span></div></section>
+{{if .Requests}}<section class="group"><div class="group-h"><h2>{{if eq .AllWaiting 1}}1 message needs{{else}}{{.AllWaiting}} messages need{{end}} your OK</h2>{{if gt .AllWaiting 1}}<form method="post" action="/ui/decide"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="back" value="/ui/home"><button class="quiet" name="action" value="decline-all">Decline all</button></form>{{end}}</div>
 {{template "requests" (requests .Requests .CSRF .Gate "/ui/home")}}
 {{if gt .AllWaiting (len .Requests)}}<p><a href="/ui/approvals">See all {{.AllWaiting}}</a></p>{{end}}
-{{if not .Gate}}<p class="mut">{{if .Remote}}To approve from this device, <a href="/ui/settings#devices">set it up with a passkey</a>.{{else}}This computer cannot show a system confirmation, so requests can only be declined here.{{end}}</p>{{else}}<p class="sub">Each approval asks for {{.Gate}} and sends exactly that message once.</p>{{end}}{{end}}
-<p class="label">Connected agents</p>
-<div class="card rows">{{range .Agents}}<div class="item">{{template "agenticon" .Kind}}<div class="grow"><strong>{{.Title}}</strong><div class="meta">{{.Can}} · {{.Used}}</div></div><a href="/ui/agents">Manage</a></div>
-{{else}}<div class="item"><div class="grow mut">No agent is connected yet.</div><a class="btn go" href="/ui/agents/connect">Connect an agent</a></div>{{end}}</div>
-<p class="label">Chats agents can use</p>
-<div class="card rows"><div class="item">{{if .Faces}}<span class="faces">{{range .Faces}}<img class="avatar sm" src="{{.Picture}}" alt="" width="26" height="26">{{end}}</span>{{end}}<div class="grow"><strong>{{.Chats}} {{if eq .Chats 1}}chat{{else}}chats{{end}}</strong>{{if .Names}}<div class="meta">{{.Names}}</div>{{end}}</div><a href="/ui/chats/pick">Change</a></div></div>
-<p class="foot-note">Message text is never shown here. To read chats in Watsagent, turn on “Show my chats in Watsagent” in <a href="/ui/settings#use">Settings</a>.</p>
-</main></body></html>
-`))
+{{if .Gate}}<p class="cap">Approving asks for {{.Gate}}, then sends exactly that message once.</p>{{else if .Remote}}<p class="cap">To approve from this device, <a href="/ui/settings#devices">set it up with a passkey</a>.</p>{{else}}<p class="cap">This computer cannot show a system confirmation, so requests can only be declined here.</p>{{end}}</section>{{end}}
+<section class="group"><h2>Agents</h2><div class="rows">{{range .Agents}}<a class="row" data-key="{{.Name}}" href="/ui/agents/view?a={{.Name}}">{{template "agenticon" .Kind}}<span class="grow"><strong>{{.Title}}</strong><span class="cap">{{.Used}}</span></span>{{template "icon" "chev"}}</a>
+{{else}}<div class="row"><span class="grow mut">No agent is connected yet.</span><a class="btn go" href="/ui/agents/connect">Connect an agent</a></div>{{end}}</div></section>
+<section class="group"><h2>Chats they can use</h2><div class="rows"><a class="row" href="/ui/chats/pick">{{if .Faces}}<span class="faces">{{range .Faces}}<span class="av sm"><img src="{{.Picture}}" alt="" width="32" height="32"></span>{{end}}</span>{{end}}<span class="grow"><strong>{{.Chats}} {{if eq .Chats 1}}chat{{else}}chats{{end}}</strong>{{if .Names}}<span class="cap">{{.Names}}</span>{{end}}</span>{{template "icon" "chev"}}</a></div>
+<p class="cap">Your messages are not shown here. To read chats in Watsagent, turn that on in <a href="/ui/settings#use">Settings</a>.</p></section>
+{{template "foot" .}}`))

@@ -61,14 +61,12 @@ const uiLogoAnim = `{{define "logoanim"}}<svg class="logo-anim" viewBox="0 0 512
 </svg>{{end}}`
 
 var welcomeTemplate = template.Must(template.New("welcome").Funcs(uiFuncs).Parse(uiHead + uiLogoAnim + `{{template "head" .}}
-<div class="welcome">
+<div class="hello">
 {{template "notice" .}}
 {{template "logoanim"}}
-<h1 class="fade">Welcome to Watsagent</h1>
-<p class="tagline fade">Your WhatsApp, on your computer. Agents see only what you allow.</p>
-<p class="byline fade">by <a href="https://gehariharan.com" target="_blank" rel="noopener">@gehariharan</a></p>
-<section class="card fade-late"><h2>Before you start</h2><p class="disclaimer">{{.Note}}</p></section>
-<form method="post" action="/ui/welcome" class="fade-late"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="go">I understand</button></form>
+<h1>Welcome to Watsagent</h1>
+<p class="mut">Your WhatsApp, on your computer. Agents see only what you allow.</p>
+<div class="note"><p><strong>Before you start.</strong> {{.Note}}</p><p>Made by <a href="https://gehariharan.com" target="_blank" rel="noopener">@gehariharan</a>.</p></div>
+<form method="post" action="/ui/welcome"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="go big">I understand</button></form>
 </div>
-</main></body></html>
-`))
+{{template "foot" .}}`))

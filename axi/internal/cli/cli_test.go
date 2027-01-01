@@ -102,7 +102,7 @@ func TestUsageErrorsExit2(t *testing.T) {
 		{[]string{"version", "--bogus"}, []string{"error: unknown flag --bogus for `version`", "help: valid flags for `version`: --json (--help always allowed)"}},
 		{[]string{"--limit=5"}, []string{"error: unknown flag --limit for `watsagent-axi`", "valid flags for `watsagent-axi`: --brief, --fields, --json"}},
 		{[]string{"help", "-x"}, []string{"unknown flag -x for `help`"}},
-		{[]string{"chat"}, []string{`error: unknown command "chat"`, "valid commands: chats, messages, search, thread, message, send, reply, react, edit, send-request, version, doctor, help"}},
+		{[]string{"chat"}, []string{`error: unknown command "chat"`, "valid commands: chats, messages, search, thread, message, media, send, reply, react, edit, send-request, version, doctor, help"}},
 		{[]string{"messages"}, []string{"`messages` needs CHAT", "usage: watsagent-axi messages CHAT"}},
 		{[]string{"search", "--chat"}, []string{"--chat needs a value (--chat CHAT)"}},
 		{[]string{"search", "a", "b"}, []string{`unexpected argument "b" for ` + "`search`"}},
@@ -153,13 +153,13 @@ func TestHelpCatalogListsOnlyImplementedCommands(t *testing.T) {
 			t.Errorf("%s advertises unimplemented work", c.Name)
 		}
 	}
-	if !reflect.DeepEqual(names, []string{"watsagent-axi", "chats", "messages", "search", "thread", "message", "send", "reply", "react", "edit", "send-request", "version", "doctor", "help", "observe", "mcp", "setup", "session-end"}) {
+	if !reflect.DeepEqual(names, []string{"watsagent-axi", "chats", "messages", "search", "thread", "message", "media", "send", "reply", "react", "edit", "send-request", "version", "doctor", "help", "observe", "mcp", "setup", "session-end"}) {
 		t.Fatalf("catalog %v", names)
 	}
 	text, _ := h.run(t, "help")
-	mustContain(t, text, "commands[18]{name,usage,description}:", "help[1]:")
+	mustContain(t, text, "commands[19]{name,usage,description}:", "help[1]:")
 	// Every command that talks to wasync has a compatibility entry.
-	if got := compat.Default().CommandNames(); !reflect.DeepEqual(got, []string{"chats", "doctor", "edit", "home", "message", "messages", "observe", "react", "reply", "search", "send", "send-request", "send.image", "send.list", "send.to", "send.to.image", "send.to.video", "send.video", "thread", "version"}) {
+	if got := compat.Default().CommandNames(); !reflect.DeepEqual(got, []string{"chats", "doctor", "edit", "home", "media", "message", "messages", "observe", "react", "reply", "search", "send", "send-request", "send.image", "send.list", "send.to", "send.to.image", "send.to.video", "send.video", "thread", "version"}) {
 		t.Fatalf("compat entries %v", got)
 	}
 	for _, args := range [][]string{{"version", "--help"}, {"help", "version"}, {"--help"}, {"help", "help"}, {"messages", "--help"}, {"help", "search"}} {
@@ -268,11 +268,11 @@ func TestVersionJSON(t *testing.T) {
 	if got.OldVersion != buildinfo.Version || got.OldCommit != buildinfo.Commit || got.OldDate != buildinfo.Date {
 		t.Fatalf("pre-rename keys missing: %s", out)
 	}
-	if got.Version != buildinfo.Version || got.Commit != buildinfo.Commit || got.Date != buildinfo.Date || got.Wasync.Transport != "api" || got.Wasync.Version == nil || len(got.Wasync.Version.Features) != 21 || !got.Compat.OK {
+	if got.Version != buildinfo.Version || got.Commit != buildinfo.Commit || got.Date != buildinfo.Date || got.Wasync.Transport != "api" || got.Wasync.Version == nil || len(got.Wasync.Version.Features) != 24 || !got.Compat.OK {
 		t.Fatalf("%+v", got)
 	}
 	text, _ := h.run(t, "version")
-	mustContain(t, text, "watsagent-axi: "+buildinfo.Version, "commit: "+buildinfo.Commit, "date: "+buildinfo.Date, `min_api: "1.0"`, "features[21]: chats,chats.match,messages", "archive_schema: \"6\"")
+	mustContain(t, text, "watsagent-axi: "+buildinfo.Version, "commit: "+buildinfo.Commit, "date: "+buildinfo.Date, `min_api: "1.0"`, "features[24]: chats,chats.match,messages", "archive_schema: \"6\"")
 }
 
 func TestIncompatibleWasync(t *testing.T) {

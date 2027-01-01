@@ -214,10 +214,10 @@ func TestPickerPagesFiftyAtATimeWithNoCap(t *testing.T) {
 	}
 	// The page without script shows 50 and offers 50 more, up to every chat.
 	_, page, _ := c.get("/ui/chats/pick?tab=groups")
-	if strings.Count(page, `name="sync"`) != pickPage || !strings.Contains(page, `href="/ui/chats/pick?show=100&amp;tab=groups">Show 50 more`) {
+	if strings.Count(page, `name="sync"`) != pickPage || !strings.Contains(page, `href="/ui/chats/pick?show=100&amp;tab=groups">Show more`) {
 		t.Fatalf("first page without script:\n%s", page)
 	}
-	if _, page, _ = c.get("/ui/chats/pick?tab=groups&show=400"); strings.Count(page, `name="sync"`) != 343 || strings.Contains(page, "Show 50 more") {
+	if _, page, _ = c.get("/ui/chats/pick?tab=groups&show=400"); strings.Count(page, `name="sync"`) != 343 || strings.Contains(page, "Show more") {
 		t.Fatalf("all chats were not reachable without script")
 	}
 }
@@ -232,11 +232,11 @@ func TestPickerPageWithoutScriptAsksToNarrowPastItsLimit(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, page, _ := c.get(fmt.Sprintf("/ui/chats/pick?tab=groups&show=%d", pickMaxShow-pickPage))
-	if !strings.Contains(page, fmt.Sprintf("show=%d&amp;tab=groups\">Show 50 more", pickMaxShow)) {
+	if !strings.Contains(page, fmt.Sprintf("show=%d&amp;tab=groups\">Show more", pickMaxShow)) {
 		t.Fatalf("no link to the last page within the limit")
 	}
 	_, page, _ = c.get(fmt.Sprintf("/ui/chats/pick?tab=groups&show=%d", pickMaxShow))
-	if strings.Count(page, `name="sync"`) != pickMaxShow || strings.Contains(page, "Show 50 more") || !strings.Contains(page, "Search to narrow the list.") {
+	if strings.Count(page, `name="sync"`) != pickMaxShow || strings.Contains(page, "Show more") || !strings.Contains(page, "Search to narrow the list.") {
 		t.Fatalf("at the limit the page offers a link that cannot show more")
 	}
 }
@@ -410,7 +410,7 @@ func TestAvatarsWithoutAConnectionShowInitials(t *testing.T) {
 func TestPickerPageWorksWithoutScript(t *testing.T) {
 	f, c, csrf := pickerFixture(t, nil)
 	_, page, _ := c.get("/ui/chats/pick")
-	for _, want := range []string{`All<span class="n">8<`, `Groups<span class="n">3<`, `People<span class="n">5<`, "4 chats without a name", `href="/ui/chats/pick?tab=unnamed"`, `name="sync" value="` + officeTeam + `"`, "Selected · <span data-count>0<", "Nothing is syncing yet.", `name="save_media" value="on" checked`, `name="history" value="yes" checked`} {
+	for _, want := range []string{`All <span class="n">8<`, `Syncing <span class="n">0<`, `Groups <span class="n">3<`, `People <span class="n">5<`, "4 chats without a name", `href="/ui/chats/pick?tab=unnamed"`, `name="sync" value="` + officeTeam + `"`, `name="history" value="yes" checked`} {
 		if !strings.Contains(page, want) {
 			t.Fatalf("picker lacks %q:\n%s", want, page)
 		}
@@ -423,7 +423,7 @@ func TestPickerPageWorksWithoutScript(t *testing.T) {
 		t.Fatalf("sync: %d %v", code, hd.Get("Location"))
 	}
 	_, page, _ = c.get("/ui/chats/pick")
-	if !strings.Contains(page, "Selected · <span data-count>1<") || !strings.Contains(page, `name="stop" value="`+officeTeam+`" aria-label="Remove Office team"`) {
+	if !strings.Contains(page, `Syncing <span class="n">1<`) || !strings.Contains(page, `name="stop" value="`+officeTeam+`" aria-checked="true" aria-label="Sync Office team"`) {
 		t.Fatalf("selected panel:\n%s", page)
 	}
 	if code, _, _ = c.post("/ui/chats/pick", url.Values{"csrf": {csrf}, "stop": {officeTeam}}); code != 303 || f.group(t, officeTeam).Enabled {
@@ -470,8 +470,8 @@ func TestPickerSelectAllRespectsTabAndSearch(t *testing.T) {
 	// On both /ui/chats/pick and /ui/setup/chats, the button shows the count it will add.
 	for _, path := range []string{"/ui/chats/pick", "/ui/setup/chats"} {
 		_, page, _ := c.get(path)
-		if !strings.Contains(page, `name="action" value="selectall" class="pick-all">Select all 7</button>`) {
-			t.Fatalf("%s lacks Select all 7:\n%s", path, page)
+		if !strings.Contains(page, `name="action" value="selectall">Sync all 7</button>`) {
+			t.Fatalf("%s lacks Sync all 7:\n%s", path, page)
 		}
 	}
 
@@ -480,8 +480,8 @@ func TestPickerSelectAllRespectsTabAndSearch(t *testing.T) {
 
 	// Search "jewellery" on Groups tab: matches only jewelGroup (1 chat).
 	_, page, _ := c.get("/ui/setup/chats?tab=groups&q=jewellery")
-	if !strings.Contains(page, ">Select all 1</button>") {
-		t.Fatalf("groups+search page lacks Select all 1:\n%s", page)
+	if !strings.Contains(page, ">Sync all 1</button>") {
+		t.Fatalf("groups+search page lacks Sync all 1:\n%s", page)
 	}
 	code, _, hd := c.post("/ui/setup/chats", url.Values{"csrf": {csrf}, "tab": {"groups"}, "q": {"jewellery"}, "action": {"selectall"}})
 	if code != 303 || hd.Get("Location") != "/ui/setup/chats?q=jewellery&tab=groups" {
@@ -502,8 +502,8 @@ func TestPickerSelectAllRespectsTabAndSearch(t *testing.T) {
 	// Search "jewellery" on All tab: jewelGroup is already selected, so only the
 	// 2 unselected jewellery people remain to add.
 	_, page, _ = c.get("/ui/chats/pick?q=jewellery")
-	if !strings.Contains(page, ">Select all 2</button>") {
-		t.Fatalf("all+search page lacks Select all 2:\n%s", page)
+	if !strings.Contains(page, ">Sync all 2</button>") {
+		t.Fatalf("all+search page lacks Sync all 2:\n%s", page)
 	}
 	code, _, hd = c.post("/ui/chats/pick", url.Values{"csrf": {csrf}, "tab": {"all"}, "q": {"jewellery"}, "action": {"selectall"}})
 	if code != 303 || hd.Get("Location") != "/ui/chats/pick?q=jewellery" {
@@ -519,8 +519,8 @@ func TestPickerSelectAllRespectsTabAndSearch(t *testing.T) {
 	// People tab: 3 named people, 2 already selected -> Select all 1 (Amma).
 	// Folded unnamed chats are not included until the unnamed tab is opened.
 	_, page, _ = c.get("/ui/chats/pick?tab=people")
-	if !strings.Contains(page, ">Select all 1</button>") {
-		t.Fatalf("people tab lacks Select all 1:\n%s", page)
+	if !strings.Contains(page, ">Sync all 1</button>") {
+		t.Fatalf("people tab lacks Sync all 1:\n%s", page)
 	}
 	c.post("/ui/chats/pick", url.Values{"csrf": {csrf}, "tab": {"people"}, "action": {"selectall"}})
 	if !f.group(t, ammaChat).Enabled {
@@ -532,8 +532,8 @@ func TestPickerSelectAllRespectsTabAndSearch(t *testing.T) {
 
 	// Unnamed tab: all 4 unnamed chats can be selected together there.
 	_, page, _ = c.get("/ui/chats/pick?tab=unnamed")
-	if !strings.Contains(page, ">Select all 4</button>") {
-		t.Fatalf("unnamed tab lacks Select all 4:\n%s", page)
+	if !strings.Contains(page, ">Sync all 4</button>") {
+		t.Fatalf("unnamed tab lacks Sync all 4:\n%s", page)
 	}
 	c.post("/ui/chats/pick", url.Values{"csrf": {csrf}, "tab": {"unnamed"}, "action": {"selectall"}})
 	if !f.group(t, phoneChat).Enabled || !f.group(t, unknownLID).Enabled || !f.group(t, shownLID).Enabled {
@@ -582,8 +582,8 @@ func TestPickerSelectAllAcrossPagesAuthHistoryAndSyncCount(t *testing.T) {
 
 	// 223 total groups - 59 selected = 164 remaining, even though page 1 shows only 50.
 	_, page, _ := c.get("/ui/chats/pick?tab=groups")
-	if !strings.Contains(page, ">Select all 164</button>") {
-		t.Fatalf("paged groups tab lacks Select all 164:\n%s", page)
+	if !strings.Contains(page, ">Sync all 164</button>") {
+		t.Fatalf("paged groups tab lacks Sync all 164:\n%s", page)
 	}
 
 	// Single-chat JSON sync with tab+q returns the live select_all count.

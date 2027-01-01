@@ -55,7 +55,7 @@ func TestChatsPageShowsSyncedChatsAndTheirMessagesSafely(t *testing.T) {
 	if code != 200 {
 		t.Fatalf("chats: %d", code)
 	}
-	for _, want := range []string{"Family Group", "my own reply", `<span class="fn">Photo</span>`, "&#43;15551230000", "Member", "1 of 3 syncing"} {
+	for _, want := range []string{"Family Group", "my own reply", `<span class="fn">Photo</span>`, "&#43;15551230000", "Member", "1 chat syncing"} {
 		if !strings.Contains(page, want) {
 			t.Fatalf("chats page lacks %q:\n%s", want, page)
 		}
@@ -66,11 +66,11 @@ func TestChatsPageShowsSyncedChatsAndTheirMessagesSafely(t *testing.T) {
 	if strings.Contains(page, "c=15551234567%40") {
 		t.Fatalf("a chat that is not syncing was listed by default:\n%s", page)
 	}
-	if csp := hd.Get("Content-Security-Policy"); !strings.Contains(csp, "default-src 'none'") || strings.Contains(csp, "script-src") {
+	if csp := hd.Get("Content-Security-Policy"); !strings.Contains(csp, "default-src 'none'") || !strings.Contains(csp, "script-src 'self';") || strings.Contains(csp, "unsafe") {
 		t.Fatalf("the page policy changed: %q", csp)
 	}
 	_, all, _ := c.get("/ui/chats?all=1&c=" + url.QueryEscape(phoneChat))
-	if !strings.Contains(all, "c=15551234567%40") || !strings.Contains(all, "not syncing") || !strings.Contains(all, "No messages kept for this chat yet.") {
+	if !strings.Contains(all, "c=15551234567%40") || !strings.Contains(all, "Not syncing") || !strings.Contains(all, "No messages kept for this chat yet.") {
 		t.Fatalf("show-all view:\n%s", all)
 	}
 }
@@ -78,14 +78,14 @@ func TestChatsPageShowsSyncedChatsAndTheirMessagesSafely(t *testing.T) {
 func TestChatsPageFillsTheWindowAndShowsOnePaneOnAPhone(t *testing.T) {
 	_, c, _ := chatsFixture(t)
 	_, page, _ := c.get("/ui/chats")
-	if !strings.Contains(page, `<main class="full">`) || !strings.Contains(page, `<div class="app">`) {
+	if !strings.Contains(page, `class="split">`) {
 		t.Fatalf("the chats page is not in the full-window frame, or opened a chat nobody asked for on a phone:\n%s", page)
 	}
 	_, page, _ = c.get("/ui/chats?c=" + url.QueryEscape(familyChat))
-	if !strings.Contains(page, `<div class="app picked">`) || !strings.Contains(page, `class="back"`) {
+	if !strings.Contains(page, `class="split picked">`) || !strings.Contains(page, `aria-label="Back to chats"`) {
 		t.Fatalf("a chosen chat does not replace the list on a phone:\n%s", page)
 	}
-	if _, sent, _ := c.get("/ui/sent"); strings.Contains(sent, `class="full"`) || !strings.Contains(sent, `<main class="wide">`) {
+	if _, sent, _ := c.get("/ui/sent"); strings.Contains(sent, `class="split`) || !strings.Contains(sent, `class="page">`) {
 		t.Fatalf("the sent page changed frame:\n%s", sent)
 	}
 }
@@ -93,20 +93,20 @@ func TestChatsPageFillsTheWindowAndShowsOnePaneOnAPhone(t *testing.T) {
 func TestChatsPageMarksChatsAnAgentCanRead(t *testing.T) {
 	f, c, _ := chatsFixture(t)
 	// The on-demand test agents have no chats yet, so no chat carries the icon.
-	if _, page, _ := c.get("/ui/chats"); strings.Contains(page, `class="bot"`) {
+	if _, page, _ := c.get("/ui/chats"); strings.Contains(page, "can read this chat") {
 		t.Fatalf("an agent with no chats was shown as reading one:\n%s", page)
 	}
 	if _, _, err := agentauth.Grant(f.dir, agentauth.GrantRequest{Name: "reader", Scopes: []string{agentauth.ScopeReadChats, agentauth.ScopeReadMessages}, Chats: []string{familyChat}}, time.Now()); err != nil {
 		t.Fatal(err)
 	}
-	if _, page, _ := c.get("/ui/chats"); !strings.Contains(page, `class="bot"`) {
-		t.Fatalf("a chat an agent may read had no icon:\n%s", page)
+	if _, page, _ := c.get("/ui/chats"); !strings.Contains(page, "can read this chat") {
+		t.Fatalf("a chat an agent may read does not say so:\n%s", page)
 	}
 	// A revoked agent no longer counts.
 	if _, err := agentauth.Revoke(f.dir, "reader", time.Now()); err != nil {
 		t.Fatal(err)
 	}
-	if _, page, _ := c.get("/ui/chats"); strings.Contains(page, `class="bot"`) {
+	if _, page, _ := c.get("/ui/chats"); strings.Contains(page, "can read this chat") {
 		t.Fatalf("a revoked agent still showed on a chat:\n%s", page)
 	}
 }
@@ -129,7 +129,7 @@ func TestChatsPageMarksTheChatsAnApprovedListLetsItsAgentRead(t *testing.T) {
 	if err = sendlist.Put(f.dir, sendlist.List{AgentID: agent.ID, Agent: agent.Name, GrantedAt: time.Now(), Numbers: []sendlist.Number{{Chat: phoneChat}}}); err != nil {
 		t.Fatal(err)
 	}
-	if _, page, _ := c.get("/ui/chats?c=" + url.QueryEscape(phoneChat)); strings.Contains(page, `class="bot"`) {
+	if _, page, _ := c.get("/ui/chats?c=" + url.QueryEscape(phoneChat)); strings.Contains(page, "can read this chat") {
 		t.Fatalf("a listed number no list messaged yet was shown as read:\n%s", page)
 	}
 	now := time.Now()
@@ -139,8 +139,8 @@ func TestChatsPageMarksTheChatsAnApprovedListLetsItsAgentRead(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if _, page, _ := c.get("/ui/chats?c=" + url.QueryEscape(phoneChat)); !strings.Contains(page, "agents can read this chat") {
-		t.Fatalf("a messaged list number's chat had no icon:\n%s", page)
+	if _, page, _ := c.get("/ui/chats?c=" + url.QueryEscape(phoneChat)); !strings.Contains(page, "can read this chat") {
+		t.Fatalf("a messaged list number's chat does not say so:\n%s", page)
 	}
 }
 
@@ -165,7 +165,7 @@ func TestSentPageShowsWhoSentWhatToWhomAndHowItWent(t *testing.T) {
 	if code != 200 {
 		t.Fatalf("sent page: %d", code)
 	}
-	for _, want := range []string{"Family Group", "wasync-axi", "Sent: WhatsApp accepted it", "Not sent", "Not confirmed: check WhatsApp", "text not kept", "(reply)", "You", "&lt;b&gt;today&lt;/b&gt;"} {
+	for _, want := range []string{"Family Group", "wasync-axi", "Sent means WhatsApp accepted the message", "Not sent", "Not confirmed. Check WhatsApp before sending it again.", "was not kept", "You to", "&lt;b&gt;today&lt;/b&gt;"} {
 		if !strings.Contains(page, want) {
 			t.Fatalf("sent page lacks %q:\n%s", want, page)
 		}
@@ -183,7 +183,7 @@ func TestSentPageShowsWhoSentWhatToWhomAndHowItWent(t *testing.T) {
 
 func TestSentPageIsEmptyBeforeAnythingIsSent(t *testing.T) {
 	_, c, _ := chatsFixture(t)
-	if _, page, _ := c.get("/ui/sent"); !strings.Contains(page, "Nothing has been sent from this computer yet.") {
+	if _, page, _ := c.get("/ui/sent"); !strings.Contains(page, "Nothing sent yet") {
 		t.Fatalf("empty state:\n%s", page)
 	}
 }

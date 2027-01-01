@@ -4,6 +4,6 @@ shown: 0
 total: unknown
 has_more: false
 order: newest first
-results[0]{chat,ref,time,untrusted_text}:
+results[0]{chat,ref,time,type,state,untrusted_text,untrusted_reactions}:
 help[1]:
   No messages match; try other or fewer words

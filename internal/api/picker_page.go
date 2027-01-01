@@ -13,9 +13,9 @@ import (
 	"github.com/gehariharan/wasync/internal/prefs"
 )
 
-// The Choose chats page without script: the same list as /ui/api/chats,
-// through links and buttons. Each Sync, Stop or Remove button saves that one
-// chat at once, so nothing ticked is lost by searching or changing tabs.
+// The Choose chats page: one list with a switch per chat, the same list as
+// /ui/api/chats. Each switch saves that one chat at once, so nothing is lost by
+// searching or changing tabs.
 
 type pickRow struct {
 	ID, Name, Last, Picture string
@@ -42,7 +42,6 @@ type pickData struct {
 	UnnamedHref    string
 	MoreHref       string
 	Narrow         bool
-	Selected       []pickRow
 	Syncing, Total int
 	SelectAll      int
 	History        bool
@@ -121,16 +120,13 @@ func (h *handler) chatsStep(w http.ResponseWriter, r *http.Request, sess uiSessi
 }
 
 func (h *handler) pickView(w http.ResponseWriter, r *http.Request, sess uiSession, inSetup bool) {
-	d := &pickData{uiData: uiData{CSRF: sess.csrf, Title: "Choose chats to sync · Watsagent", Wide: true, Fit: true, Scripts: []string{"/ui/picker.js"}}, InSetup: inSetup, Base: pickPagePath, DoneHref: h.homePath()}
+	d := &pickData{uiData: uiData{CSRF: sess.csrf, Title: "Choose chats", View: "pick", Fit: true}, InSetup: inSetup, Base: pickPagePath, DoneHref: h.homePath()}
 	if inSetup {
 		d.Base, d.Setup = pickSetupPath, h.setupFrameFor(stepChats, true)
 	}
 	h.noticeFrom(r, &d.uiData)
 	q := r.URL.Query()
 	d.Tab, d.Query, d.Show = pickTabKey(q.Get("tab")), humancheck.Clean(q.Get("q"), 60), pickShow(q.Get("show"))
-	if d.Tab == pickTabSelected {
-		d.Tab = pickTabAll // the Selected list has its own panel
-	}
 	list, err := h.listPick(r.Context(), pickQuery{Tab: d.Tab, Query: d.Query, Limit: d.Show})
 	if err != nil {
 		http.Error(w, "archive unavailable", http.StatusInternalServerError)
@@ -148,7 +144,7 @@ func (h *handler) pickView(w http.ResponseWriter, r *http.Request, sess uiSessio
 	for _, t := range []struct {
 		key, label string
 		n          int
-	}{{pickTabAll, "All", list.Counts.All}, {pickTabGroups, "Groups", list.Counts.Groups}, {pickTabPeople, "People", list.Counts.People}} {
+	}{{pickTabAll, "All", list.Counts.All}, {pickTabSelected, "Syncing", list.Counts.Selected}, {pickTabGroups, "Groups", list.Counts.Groups}, {pickTabPeople, "People", list.Counts.People}} {
 		d.Tabs = append(d.Tabs, pickTab{Label: t.label, Href: pickHref(d.Base, t.key, d.Query, pickPage), N: t.n, Current: t.key == d.Tab})
 	}
 	if list.Unnamed != nil {
@@ -161,12 +157,6 @@ func (h *handler) pickView(w http.ResponseWriter, r *http.Request, sess uiSessio
 			d.Narrow = true
 		}
 	}
-	selected, err := h.listPick(r.Context(), pickQuery{Tab: pickTabSelected, Limit: pickMaxShow})
-	if err != nil {
-		http.Error(w, "archive unavailable", http.StatusInternalServerError)
-		return
-	}
-	d.Selected = pickRows(selected.Chats)
 	s, _ := h.prefs.Get()
 	d.History, d.SaveMedia = !s.AgentOnly(), s.MediaOn()
 	h.webRender(w, r, pickTemplate, d)
@@ -175,7 +165,7 @@ func (h *handler) pickView(w http.ResponseWriter, r *http.Request, sess uiSessio
 // pickSave saves one change from the page: sync=CHAT or stop=CHAT for one
 // chat, action=selectall to sync every unselected chat matching the active tab
 // and search, action=clearall to stop syncing everything, action=media for the
-// "Also save photos, videos and files" box, or action=next (setup) and
+// "Save photos, videos and files" box, or action=next (setup) and
 // action=done, which save the box and move on.
 func (h *handler) pickSave(w http.ResponseWriter, r *http.Request, sess uiSession) {
 	if !h.uiForm(w, r, sess) {
@@ -186,6 +176,16 @@ func (h *handler) pickSave(w http.ResponseWriter, r *http.Request, sess uiSessio
 		base = pickSetupPath
 	}
 	back := func(notice, chat string) {
+		if r.PostForm.Get("back") == "chat" && chat != "" { // the switch in an open chat
+			if notice == "" {
+				notice = "syncon"
+				if r.PostForm.Get("stop") != "" {
+					notice = "syncoff"
+				}
+			}
+			http.Redirect(w, r, "/ui/chats?"+url.Values{"c": {chat}, "n": {notice}}.Encode(), http.StatusSeeOther)
+			return
+		}
 		to := pickHref(base, pickTabKey(r.PostForm.Get("tab")), humancheck.Clean(r.PostForm.Get("q"), 60), pickShow(r.PostForm.Get("show")))
 		if notice != "" {
 			sep := "?"
@@ -255,7 +255,7 @@ func (h *handler) pickSave(w http.ResponseWriter, r *http.Request, sess uiSessio
 			back("invalid", "")
 			return
 		}
-		back("failed", "")
+		back("failed", chat)
 		return
 	}
 	back("", chat)
@@ -273,45 +273,24 @@ func safeFragment(id string) bool {
 }
 
 var pickTemplate = template.Must(template.New("pick").Funcs(uiFuncs).Parse(uiHead + `{{template "head" .}}
-<div class="stage">
-<h1>Choose chats to sync</h1>
+{{if .InSetup}}<header class="stage-h"><h1>Choose chats to sync</h1><p class="lead">Watsagent keeps a copy of these chats on this computer, for you and your agents. Nothing changes on your phone.</p></header>
+{{else}}<header class="page-h"><h1 class="grow">Choose chats</h1>{{if .Paired}}<a class="btn go" href="{{.DoneHref}}">Done</a>{{end}}</header>{{end}}
 {{template "notice" .}}
-{{if not .Paired}}<p class="card mut">No WhatsApp is linked yet. <a href="/ui/setup">Link it</a> first.</p>
+{{if not .Paired}}<div class="empty">{{template "icon" "phone"}}<strong>No phone is linked</strong><a class="btn go" href="/ui/setup">Link your phone</a></div>
 {{else}}
-<p class="lead">Watsagent copies these chats to this computer and keeps them up to date, for you and your agents. Nothing changes on your phone.</p>
-<form method="post" action="{{.Base}}" id="pick" class="pick-form" data-csrf="{{.CSRF}}">
-<input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="tab" value="{{.Tab}}"><input type="hidden" name="q" value="{{.Query}}"><input type="hidden" name="show" value="{{.Show}}"><input type="hidden" name="historybox" value="1">
-<div class="pick-grid">
-<div class="pick-find">
-<div class="search" role="search"><input type="search" name="q" value="{{.Query}}" placeholder="Search {{.Total}} chats by name or number" aria-label="Search chats" form="pick-search"> <button form="pick-search">Search</button></div>
-<div class="pick-bar">
-<nav class="pick-tabs" aria-label="Kinds of chat">{{range .Tabs}}<a href="{{.Href}}"{{if .Current}} aria-current="true"{{end}}>{{.Label}}<span class="n">{{.N}}</span></a>{{end}}</nav>
-{{if .SelectAll}}<button type="submit" name="action" value="selectall" class="pick-all">Select all {{.SelectAll}}</button>{{end}}
+<div class="pick-bar"><form class="search" role="search" method="get" action="{{.Base}}" data-search>{{template "icon" "search"}}{{if ne .Tab "all"}}<input type="hidden" name="tab" value="{{.Tab}}">{{end}}<input type="search" name="q" value="{{.Query}}" placeholder="Search by name or number" aria-label="Search chats" autocomplete="off" spellcheck="false"></form>
+<nav class="seg" data-slide aria-label="Kinds of chat">{{range .Tabs}}<a href="{{.Href}}" data-key="{{.Label}}"{{if .Current}} aria-current="true"{{end}}>{{.Label}} <span class="n">{{.N}}</span></a>{{end}}</nav></div>
+<form method="post" action="{{.Base}}" class="pick-form"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="tab" value="{{.Tab}}"><input type="hidden" name="q" value="{{.Query}}"><input type="hidden" name="show" value="{{.Show}}"><input type="hidden" name="historybox" value="1">
+<div class="pick-list" tabindex="-1">
+{{range .Rows}}<button class="pick-row" role="switch" id="c-{{.ID}}" data-key="{{.ID}}" name="{{if .Syncing}}stop{{else}}sync{{end}}" value="{{.ID}}" aria-checked="{{.Syncing}}" aria-label="Sync {{.Name}}"><span class="av sm"><img src="{{.Picture}}" alt="" width="32" height="32" loading="lazy"></span><span class="grow"><span class="nm">{{.Name}}</span>{{if .Last}}<span class="cap">{{.Last}}</span>{{end}}</span><span class="knob" aria-hidden="true"></span></button>
+{{else}}{{if not .Unnamed}}<div class="empty"><span>{{if .Query}}No chat matches “{{.Query}}”.{{else}}Nothing is syncing yet.{{end}}</span></div>{{end}}{{end}}
+{{if .Unnamed}}<a class="pick-row" href="{{.UnnamedHref}}"><span class="grow mut">{{.Unnamed}} chats without a name</span>{{template "icon" "chev"}}</a>{{end}}
+{{if .MoreHref}}<a class="btn quiet more" data-auto href="{{.MoreHref}}">Show more</a>{{else if .Narrow}}<p class="cap more">More chats match. Search to narrow the list.</p>{{end}}
 </div>
-<div class="pick-list">
-{{range .Rows}}<button type="submit" class="pick-row" id="c-{{.ID}}" name="{{if .Syncing}}stop{{else}}sync{{end}}" value="{{.ID}}" aria-pressed="{{.Syncing}}" aria-label="{{if .Syncing}}Stop syncing{{else}}Sync{{end}} {{.Name}}" data-chat="{{.ID}}" data-name="{{.Name}}" data-picture="{{.Picture}}"><span class="tick" aria-hidden="true"></span><img class="avatar" src="{{.Picture}}" alt="" width="36" height="36" loading="lazy"><span class="nm">{{.Name}}</span><span class="sub">{{.Last}}</span></button>
-{{else}}{{if not .Unnamed}}<p class="empty">No chats match.</p>{{end}}{{end}}
-{{if .Unnamed}}<a class="pick-fold" href="{{.UnnamedHref}}">{{.Unnamed}} chats without a name</a>{{end}}
-{{if .MoreHref}}<p class="pick-more"><a href="{{.MoreHref}}">Show 50 more</a></p>{{else if .Narrow}}<p class="pick-more mut">More chats match. Search to narrow the list.</p>{{end}}
-</div>
-<label class="sub"><input type="checkbox" name="history" value="yes"{{if .History}} checked{{end}}> Also ask your phone for older messages when a chat starts syncing (best effort)</label>
-</div>
-<aside class="selected" aria-label="Selected chats">
-<div class="selected-head"><h2>Selected · <span data-count>{{.Syncing}}</span></h2>{{if .Selected}}<button name="action" value="clearall" class="ghost">Clear</button>{{end}}</div>
-<ul class="selected-list" data-selected>
-{{range .Selected}}<li data-chat="{{.ID}}"><img class="avatar sm" src="{{.Picture}}" alt="" width="26" height="26" loading="lazy"><span class="nm">{{.Name}}</span><button name="stop" value="{{.ID}}" aria-label="Remove {{.Name}}" title="Remove">×</button></li>
-{{else}}<li class="mut" data-empty>Nothing is syncing yet.</li>{{end}}
-</ul>
-<div class="selected-foot">
-<label><input type="checkbox" name="save_media" value="on"{{if .SaveMedia}} checked{{end}}> Also save photos, videos and files<span class="sub">Untick to save text only.</span></label>
-{{if .InSetup}}<p class="sub next-hint">Click Next to continue.</p><div class="row-btns"><a class="btn ghost" href="/ui/setup/link">← Back</a><button class="go" name="action" value="next">Next →</button></div>
-{{else}}<button class="go" name="action" value="done">Done</button>{{end}}
-</div>
-</aside>
-</div>
+<div class="pick-foot"><div class="grow"><label class="tick"><input type="checkbox" name="history" value="yes"{{if .History}} checked{{end}}> <span>Bring in older messages too, when a chat starts syncing</span></label>
+{{if .InSetup}}<label class="tick"><input type="checkbox" name="save_media" value="on"{{if .SaveMedia}} checked{{end}}> <span>Save photos, videos and files, not only text</span></label>{{end}}</div>
+<span class="mut" role="status">{{.Syncing}} syncing</span>{{if .SelectAll}}<button class="quiet" name="action" value="selectall">Sync all {{.SelectAll}}</button>{{else if and .Syncing (eq .Tab "selected") (not .Query)}}<button class="quiet" name="action" value="clearall">Stop all</button>{{end}}</div>
+{{if .InSetup}}<div class="foot"><a class="btn quiet" href="/ui/setup/link">Back</a><button class="go big" name="action" value="next">Continue</button></div>{{end}}
 </form>
-<form id="pick-search" method="get" action="{{.Base}}">{{if ne .Tab "all"}}<input type="hidden" name="tab" value="{{.Tab}}">{{end}}</form>
 {{end}}
-</div>
-</main></body></html>
-`))
+{{template "foot" .}}`))

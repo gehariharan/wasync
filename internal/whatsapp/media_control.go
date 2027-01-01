@@ -12,7 +12,14 @@ import (
 	"github.com/gehariharan/wasync/internal/mediafiles"
 )
 
-var ErrMediaQueueFull = errors.New("media queue is full; retry this message later")
+var (
+	ErrMediaQueueFull = errors.New("media queue is full; retry this message later")
+	// ErrMediaOffline means the file is not saved and WhatsApp cannot be asked for it now.
+	ErrMediaOffline = errors.New("connect WhatsApp before downloading")
+	// ErrMediaNoReference means wasync never got, or no longer keeps, what it
+	// needs to download the file.
+	ErrMediaNoReference = errors.New("download reference unavailable; request history and wait for WhatsApp to deliver the original attachment metadata again")
+)
 
 type MediaResult struct {
 	ChatID    string `json:"chat_id"`
@@ -23,7 +30,7 @@ type MediaDownloader func(context.Context, string, string) (MediaResult, error)
 
 // mediaDefault reports whether a chat that follows the wasync default saves
 // its attachments: the --download-media flag forces it on, and otherwise the
-// owner's "Also save photos, videos and files" setting decides.
+// owner's "Save photos, videos and files" setting decides.
 func (c *Client) mediaDefault() bool {
 	return c.mediaEnabled || c.saveMedia != nil && c.saveMedia()
 }
@@ -61,7 +68,7 @@ func (c *Client) RequestMedia(ctx context.Context, chat, message string) (MediaR
 		return result, err
 	}
 	if !eligible {
-		return result, fmt.Errorf("enable capture for a chat containing an available, unedited attachment")
+		return result, fmt.Errorf("enable capture for a chat containing an available attachment")
 	}
 	original, err := c.capture.store.MessageByWhatsAppID(ctx, account, chat, message)
 	if err != nil {
@@ -88,12 +95,12 @@ func (c *Client) RequestMedia(ctx context.Context, chat, message string) (MediaR
 		online = c.mediaConnected()
 	}
 	if !online {
-		return result, fmt.Errorf("connect WhatsApp before downloading")
+		return result, ErrMediaOffline
 	}
 	ref, err := readMediaReference(referencePath(ReferenceRoot(c.mediaRoot), account, chat, message))
 	if err != nil {
 		if os.IsNotExist(err) {
-			return result, fmt.Errorf("download reference unavailable; request history and wait for WhatsApp to deliver the original attachment metadata again")
+			return result, ErrMediaNoReference
 		}
 		return result, fmt.Errorf("cannot read protected download reference")
 	}

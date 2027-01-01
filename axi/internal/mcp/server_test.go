@@ -147,7 +147,7 @@ func TestToolMenuHasNoWayToApproveOrGrant(t *testing.T) {
 		}
 	}
 	sort.Strings(names)
-	want := []string{"whatsapp_changes", "whatsapp_doctor", "whatsapp_edit", "whatsapp_list_chats", "whatsapp_message", "whatsapp_react", "whatsapp_read_messages", "whatsapp_reply", "whatsapp_request_send", "whatsapp_search", "whatsapp_send", "whatsapp_send_request_status", "whatsapp_start_setup", "whatsapp_status", "whatsapp_thread"}
+	want := []string{"whatsapp_changes", "whatsapp_doctor", "whatsapp_edit", "whatsapp_get_media", "whatsapp_list_chats", "whatsapp_message", "whatsapp_react", "whatsapp_read_messages", "whatsapp_reply", "whatsapp_request_send", "whatsapp_search", "whatsapp_send", "whatsapp_send_request_status", "whatsapp_start_setup", "whatsapp_status", "whatsapp_thread"}
 	if !reflect.DeepEqual(names, want) {
 		t.Fatalf("tool menu changed:\n got %v\nwant %v", names, want)
 	}
@@ -156,7 +156,7 @@ func TestToolMenuHasNoWayToApproveOrGrant(t *testing.T) {
 			t.Errorf("%s should be marked read-only", name)
 		}
 	}
-	for _, name := range []string{"whatsapp_send", "whatsapp_reply", "whatsapp_react", "whatsapp_edit", "whatsapp_request_send", "whatsapp_start_setup"} {
+	for _, name := range []string{"whatsapp_send", "whatsapp_reply", "whatsapp_react", "whatsapp_edit", "whatsapp_get_media", "whatsapp_request_send", "whatsapp_start_setup"} {
 		if readOnly[name] {
 			t.Errorf("%s changes something and must not be marked read-only", name)
 		}
@@ -175,6 +175,7 @@ func TestToolsRunTheMatchingCommandLine(t *testing.T) {
 		{"whatsapp_search", map[string]any{"text": "--json --help", "chat": "Family", "context": 2}, []string{"search", "--chat", "Family", "--context", "2", "--", "--json --help"}},
 		{"whatsapp_thread", map[string]any{"ref": "m1_x", "before": 3}, []string{"thread", "--before", "3", "--", "m1_x"}},
 		{"whatsapp_message", map[string]any{"ref": "m1_x", "full": true}, []string{"message", "--full", "--", "m1_x"}},
+		{"whatsapp_get_media", map[string]any{"ref": "m1_x"}, []string{"media", "--", "m1_x"}},
 		{"whatsapp_changes", map[string]any{"consumer": "codex", "limit": 50}, []string{"observe", "--consumer", "codex", "--limit", "50"}},
 		{"whatsapp_send", map[string]any{"chat": "one@g.us", "text": "--chat sneaky"}, []string{"send", "--chat", "one@g.us", "--text", "--chat sneaky"}},
 		{"whatsapp_send", map[string]any{"to": "+15551230000", "text": "hi"}, []string{"send", "--to", "+15551230000", "--text", "hi"}},

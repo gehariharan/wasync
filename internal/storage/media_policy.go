@@ -32,12 +32,12 @@ func (s *Store) MediaPolicy(ctx context.Context, account int64, chat string) (st
 // preserves already archived attachments, while deletion/expiry removes secrets.
 func (s *Store) ReferenceRetained(ctx context.Context, account int64, chat, message string) (bool, error) {
 	var n int
-	err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM messages WHERE account_id=? AND group_id=? AND message_id=? AND has_original=1 AND deleted_at IS NULL AND edited_at IS NULL AND expires_at IS NULL`, account, chat, message).Scan(&n)
+	err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM messages WHERE account_id=? AND group_id=? AND message_id=? AND has_original=1 AND deleted_at IS NULL AND expires_at IS NULL`, account, chat, message).Scan(&n)
 	return n > 0, err
 }
 
 func (s *Store) MediaReferenceAvailable(ctx context.Context, account int64, chat, message string) error {
-	_, err := s.db.ExecContext(ctx, `UPDATE messages SET media_metadata=json_set(CASE WHEN json_valid(media_metadata) THEN media_metadata ELSE '{}' END,'$.download_state','available') WHERE account_id=? AND group_id=? AND message_id=? AND deleted_at IS NULL AND edited_at IS NULL AND expires_at IS NULL AND COALESCE(json_extract(CASE WHEN json_valid(media_metadata) THEN media_metadata ELSE '{}' END,'$.download_state'),'') IN ('','invalid_metadata')`, account, chat, message)
+	_, err := s.db.ExecContext(ctx, `UPDATE messages SET media_metadata=json_set(CASE WHEN json_valid(media_metadata) THEN media_metadata ELSE '{}' END,'$.download_state','available') WHERE account_id=? AND group_id=? AND message_id=? AND deleted_at IS NULL AND expires_at IS NULL AND COALESCE(json_extract(CASE WHEN json_valid(media_metadata) THEN media_metadata ELSE '{}' END,'$.download_state'),'') IN ('','invalid_metadata')`, account, chat, message)
 	return err
 }
 

@@ -138,11 +138,11 @@ checking the copy; see
 ### Updating from the web app
 
 Watsagent checks GitHub's public release list automatically at start and about
-once a day (sending no personal data). When a newer release is ready, a short
-banner appears in the app with an **Install** button (on the macOS app and
-Windows Setup) or the matching one-line upgrade instruction (for Homebrew, Linux
-and the Microsoft Store). You can turn automatic checks off in **Settings >
-Updates** (**Check for updates automatically**).
+once a day (sending no personal data). When a newer release is ready, the
+sidebar says so, with an **Update** button (on the macOS app and Windows Setup)
+or **See how**, which opens the matching one-line upgrade instruction in Settings
+(for Homebrew, Linux and the Microsoft Store). You can turn automatic checks off
+in **Settings > Updates** (**Check automatically**).
 
 The **Updates** section of Settings also shows the version you have and lets
 you run **Check for updates** any time. Final releases sort above older preview
@@ -153,7 +153,7 @@ blocking **Update required** screen with the install action, and report
 `update_required` to connected agents until updated.
 
 On a copy installed by Windows Setup, and on the macOS app in your Applications
-folder, **Install** / **Update and restart** asks you to confirm (Touch ID, your
+folder, **Update** / **Update and restart** asks you to confirm (Touch ID, your
 password or Windows Hello), downloads the installer for your computer and checks
 its SHA-256 against the release's `checksums.txt` and against GitHub's own
 digest of the file. Then:

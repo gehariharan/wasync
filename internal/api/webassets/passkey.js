@@ -1,6 +1,5 @@
-// wasync's only script. It runs on the two pages that use a passkey from
-// another device on the tailnet: setting up this device, and confirming one
-// action. Everything it needs is in the form's data attributes; it asks the
+// This runs on the two pages that use a passkey from another device on the
+// tailnet, setting up this device and confirming one action, and nowhere else. Everything it needs is in the form's data attributes; it asks the
 // browser for the passkey and posts the browser's answer back in the same form.
 // The server checks the answer; this script decides nothing.
 "use strict";
@@ -46,7 +45,7 @@
 
   function say(text, bad) {
     status.textContent = text;
-    status.className = bad ? "bad" : "mut";
+    status.className = bad ? "bad-text" : "mut";
   }
 
   function set(name, value) {

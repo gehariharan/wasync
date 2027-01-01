@@ -72,7 +72,7 @@ the icon. It is separate from the `watsagent service install` item, which starts
 - Windows: the value `watsagent-app` under
   `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`. Uninstalling removes it.
 
-When the app started Watsagent, the **Start Watsagent when I log in** switch (setup's Keep
+When the app started Watsagent, the **Start when I log in** switch (setup's Keep
 running step, or Settings) adds this item instead of the `watsagent serve` one. Turning it
 on or off asks for no confirmation: the item only starts Watsagent for your own account and
 gives nothing new access. It can only be changed on the computer running Watsagent, never

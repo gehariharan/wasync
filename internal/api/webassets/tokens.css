@@ -1,8 +1,11 @@
-/* wasync design tokens: the one place colours, type, spacing and shapes are
-   defined. components.css builds every page from these; pages carry no styles
-   of their own. Inter is bundled (latin subset, weights 400-700), see
-   inter-license.txt. The font URL is relative to this file, so the same file
-   works in the app (/ui/) and on the website (website/scripts/copy-design.mjs). */
+/* Watsagent design tokens: the one place colours, type, spacing, shapes and
+   motion are defined. components.css builds every screen from these; pages
+   carry no styles of their own. One look on every system: Inter is bundled
+   (latin subset, weights 400-700), see inter-license.txt.
+
+   Colour carries one meaning each. Leaf green is you: your messages, your
+   choices, the one main button of a screen. Indigo is an agent acting for you:
+   what it wrote, what it asks. Everything else is neutral. */
 
 @font-face {
   font-family: "Inter";
@@ -19,33 +22,43 @@
   --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --fs-xs: .75rem;
-  --fs-sm: .875rem;
-  --fs: 1rem;
-  --fs-lg: 1.125rem;
-  --fs-xl: 1.5rem;
-  --lh: 1.5;
+  --fs-sm: .8125rem;
+  --fs: .875rem;
+  --fs-msg: .9375rem;
+  --fs-lg: 1.0625rem;
+  --fs-xl: 1.375rem;
+  --lh: 1.45;
 
-  /* colour: surfaces and text */
-  --bg: #f6f7f5;
-  --surface: #ffffff;
-  --surface-2: #f0f2ef;
-  --line: #dfe3de;
-  --line-2: #c6cdc5;
-  --fg: #17201b;
-  --fg-2: #3c4741;
-  --mut: #5f6a63;
+  /* surfaces and text */
+  --bg: #ffffff;
+  --side: #f5f6f5;
+  --fill: #f3f5f3;
+  --fill-2: #e8ebe8;
+  --raise: #ffffff;
+  --line: #e4e7e4;
+  --line-2: #cdd2ce;
+  --fg: #191c1a;
+  --fg-2: #3f4642;
+  --mut: #646b67;
 
-  /* colour: brand (logo D green) and states */
-  --brand: #128254;
-  --brand-strong: #0d6a44;
-  --brand-50: #e9f5ef;
-  --brand-100: #cde8da;
-  --on-brand: #ffffff;
-  --link: #0d6a44;
-  --danger: #b42318;
-  --danger-50: #fdeceb;
-  --warn: #9a4a06;
-  --warn-50: #fff3e3;
+  /* you */
+  --leaf: #128254;
+  --leaf-2: #0e6c46;
+  --leaf-soft: #ddf2e6;
+  --leaf-ink: #0d6a44;
+  --on-leaf: #ffffff;
+
+  /* an agent acting for you */
+  --agent: #5048c5;
+  --agent-soft: #ebeafb;
+  --agent-ink: #463eb0;
+
+  /* states */
+  --bad: #b42318;
+  --bad-soft: #fdeeec;
+  --warn: #8f4708;
+  --warn-soft: #fdf2e1;
+  --ring: rgba(18, 130, 84, .35);
 
   /* spacing */
   --s1: .25rem;
@@ -55,64 +68,81 @@
   --s5: 1.5rem;
   --s6: 2rem;
 
-  /* shape and depth */
+  /* shapes and depth */
   --r-sm: 6px;
-  --r: 10px;
-  --r-lg: 14px;
+  --r: 8px;
+  --r-lg: 12px;
+  --r-xl: 18px;
   --r-pill: 999px;
-  --shadow: 0 1px 2px rgba(16, 24, 20, .05), 0 2px 6px rgba(16, 24, 20, .06);
-  --focus: 0 0 0 3px var(--brand-100);
+  --lift: 0 0 0 1px rgba(20, 28, 24, .07), 0 8px 28px rgba(20, 28, 24, .14);
+  --knob: 0 1px 2px rgba(0, 0, 0, .22);
+
+  /* motion: quick out, soft landing */
+  --ease: cubic-bezier(.22, .9, .3, 1);
+  --t1: 120ms;
+  --t2: 200ms;
+  --t3: 320ms;
 
   /* layout */
-  --rail-w: 4.25rem;
-  --content-w: 44rem;
-  --wide-w: 76rem;
+  --side-w: 11.5rem;
+  --list-w: 18.5rem;
+  --page-w: 41rem;
 }
 
-/* Dark: what the system asks for, unless Settings, Appearance keeps wasync
+/* Dark: what the system asks for, unless Settings, Appearance keeps Watsagent
    light, or always when it keeps it dark (<html data-theme>). The two blocks
    must hold the same values. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #111513;
-    --surface: #191e1b;
-    --surface-2: #212823;
-    --line: #2b332e;
-    --line-2: #3b4540;
-    --fg: #e7ece9;
-    --fg-2: #c2cbc5;
-    --mut: #97a29b;
-    --brand: #1b7a50;
-    --brand-strong: #4cc38a;
-    --brand-50: #15271e;
-    --brand-100: #1e3b2c;
-    --link: #5fd19a;
-    --danger: #ff8a80;
-    --danger-50: #3a1d1b;
-    --warn: #f3b25a;
-    --warn-50: #33261a;
-    --shadow: none;
+    --bg: #1c1d1d;
+    --side: #252727;
+    --fill: #282a2a;
+    --fill-2: #343737;
+    --raise: #2c2e2e;
+    --line: #343737;
+    --line-2: #4b5050;
+    --fg: #eceeed;
+    --fg-2: #cacfcc;
+    --mut: #a0a7a3;
+    --leaf: #158355;
+    --leaf-2: #1a9562;
+    --leaf-soft: #1c4632;
+    --leaf-ink: #63d39d;
+    --agent: #6a62dd;
+    --agent-soft: #34325a;
+    --agent-ink: #b9b4ff;
+    --bad: #ff8f85;
+    --bad-soft: #412422;
+    --warn: #f2b768;
+    --warn-soft: #3b2d1b;
+    --ring: rgba(99, 211, 157, .45);
+    --lift: 0 0 0 1px rgba(255, 255, 255, .08), 0 10px 30px rgba(0, 0, 0, .5);
   }
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #111513;
-  --surface: #191e1b;
-  --surface-2: #212823;
-  --line: #2b332e;
-  --line-2: #3b4540;
-  --fg: #e7ece9;
-  --fg-2: #c2cbc5;
-  --mut: #97a29b;
-  --brand: #1b7a50;
-  --brand-strong: #4cc38a;
-  --brand-50: #15271e;
-  --brand-100: #1e3b2c;
-  --link: #5fd19a;
-  --danger: #ff8a80;
-  --danger-50: #3a1d1b;
-  --warn: #f3b25a;
-  --warn-50: #33261a;
-  --shadow: none;
+  --bg: #1c1d1d;
+  --side: #252727;
+  --fill: #282a2a;
+  --fill-2: #343737;
+  --raise: #2c2e2e;
+  --line: #343737;
+  --line-2: #4b5050;
+  --fg: #eceeed;
+  --fg-2: #cacfcc;
+  --mut: #a0a7a3;
+  --leaf: #158355;
+  --leaf-2: #1a9562;
+  --leaf-soft: #1c4632;
+  --leaf-ink: #63d39d;
+  --agent: #6a62dd;
+  --agent-soft: #34325a;
+  --agent-ink: #b9b4ff;
+  --bad: #ff8f85;
+  --bad-soft: #412422;
+  --warn: #f2b768;
+  --warn-soft: #3b2d1b;
+  --ring: rgba(99, 211, 157, .45);
+  --lift: 0 0 0 1px rgba(255, 255, 255, .08), 0 10px 30px rgba(0, 0, 0, .5);
 }
 :root[data-theme="light"] { color-scheme: light; }

@@ -63,7 +63,7 @@ func newDeviceCode(t *testing.T, f accessFixture) string {
 	local.get(linkPath(t, f))
 	_, page, _ := local.get("/ui/settings")
 	code, page, _ := local.post("/ui/setup/devices", url.Values{"csrf": {csrfOf(t, page)}, "action": {"add"}})
-	m := regexp.MustCompile(`<strong>([A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4})</strong>`).FindStringSubmatch(page)
+	m := regexp.MustCompile(`<p class="code-big">([A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4})</p>`).FindStringSubmatch(page)
 	if code != 200 || m == nil {
 		t.Fatalf("no device code: %d\n%s", code, page)
 	}
@@ -129,7 +129,7 @@ func TestATailnetDeviceWithAPasskeyCanDoOwnerActions(t *testing.T) {
 	}
 
 	_, page, _ := c.get("/ui/agents")
-	if !strings.Contains(page, "Turn on for 1 hour") || !strings.Contains(page, "Asks you to confirm with your passkey") || strings.Contains(page, "set it up with a passkey") {
+	if !strings.Contains(page, `value="openon"`) || !strings.Contains(page, "Waiting for your passkey") || strings.Contains(page, "set it up with a passkey") {
 		t.Fatalf("agents page with a passkey:\n%s", page)
 	}
 	csrf := csrfOf(t, page)
@@ -156,7 +156,7 @@ func TestATailnetDeviceWithAPasskeyCanDoOwnerActions(t *testing.T) {
 	// An agent's request to send a message.
 	r := f.askSend(t, familyChat, "see you at 6")
 	_, page, _ = c.get("/ui/approvals")
-	if !strings.Contains(page, `value="approve"`) || !strings.Contains(page, "asks for your passkey on this device") {
+	if !strings.Contains(page, `value="approve"`) || !strings.Contains(page, "Approving asks for your passkey, then sends exactly that message once.") {
 		t.Fatalf("approvals page with a passkey:\n%s", page)
 	}
 	_, ask, _ = c.post("/ui/decide", url.Values{"csrf": {csrf}, "id": {r.ID}, "action": {"approve"}})
@@ -233,7 +233,7 @@ func TestATailnetDeviceWithoutAPasskeyCannotDoOwnerActions(t *testing.T) {
 		t.Fatal(found, err)
 	}
 	_, page, _ = c.get("/ui/agents")
-	if !strings.Contains(page, "set it up with a passkey") || strings.Contains(page, "Turn on for 1 hour") {
+	if !strings.Contains(page, "set it up with a passkey") || strings.Contains(page, `value="openon"`) {
 		t.Fatalf("agents page without a passkey:\n%s", page)
 	}
 	csrf := csrfOf(t, page)
@@ -348,7 +348,7 @@ func TestPasskeyAnswersAreOneTimeAndBoundToTheirPage(t *testing.T) {
 func TestOnlyTheComputerRunningWasyncHandsOutDeviceCodes(t *testing.T) {
 	f, stub, c := remoteOwner(t)
 	_, page, _ := c.get("/ui/settings")
-	if !strings.Contains(page, `id="devices"`) || strings.Contains(page, "Add a device…") || !strings.Contains(page, "Set up this device…") {
+	if !strings.Contains(page, `id="devices"`) || strings.Contains(page, `name="action" value="add"`) || !strings.Contains(page, "Set up this device") {
 		t.Fatalf("remote set-up page:\n%s", page)
 	}
 	if _, _, hd := c.post("/ui/setup/devices", url.Values{"csrf": {csrfOf(t, page)}, "action": {"add"}}); notice(hd) != "devicehere" {
@@ -360,7 +360,7 @@ func TestOnlyTheComputerRunningWasyncHandsOutDeviceCodes(t *testing.T) {
 	local := newPageClient(t, f)
 	local.get(linkPath(t, f))
 	_, page, _ = local.get("/ui/settings")
-	if !strings.Contains(page, "Add a device…") {
+	if !strings.Contains(page, `name="action" value="add"`) {
 		t.Fatalf("local set-up page:\n%s", page)
 	}
 	if _, _, hd := local.post("/ui/setup/devices", url.Values{"csrf": {csrfOf(t, page)}, "action": {"add"}}); notice(hd) != "declined" {
@@ -565,6 +565,8 @@ func TestRemovingADeviceStopsItAtOnce(t *testing.T) {
 	}
 }
 
+// The passkey script runs only on the pages that ask for a passkey. The other
+// pages run app.js alone, and nothing written into a page can run.
 func TestThePasskeyScriptIsServedAndOnlyItsPagesMayRunIt(t *testing.T) {
 	f, _, c := remoteOwner(t)
 	code, body, hd := c.get("/ui/passkey.js")
@@ -573,8 +575,11 @@ func TestThePasskeyScriptIsServedAndOnlyItsPagesMayRunIt(t *testing.T) {
 	}
 	for _, path := range []string{"/ui/chats", "/ui/agents", "/ui/settings", "/ui/home", "/ui/setup/link", "/ui/approvals"} {
 		_, page, hd := c.get(path)
-		if strings.Contains(hd.Get("Content-Security-Policy"), "script-src") || strings.Contains(page, "<script") {
-			t.Fatalf("%s may run script: %q", path, hd.Get("Content-Security-Policy"))
+		if csp := hd.Get("Content-Security-Policy"); !strings.Contains(csp, "script-src 'self';") || strings.Contains(csp, "unsafe") {
+			t.Fatalf("%s may run more than Watsagent's own files: %q", path, csp)
+		}
+		if strings.Count(page, "<script") != 1 || !strings.Contains(page, `<script src="/ui/app.js?v=`+appJSVersion+`" defer></script>`) {
+			t.Fatalf("%s runs something other than app.js:\n%s", path, page)
 		}
 	}
 	_ = f

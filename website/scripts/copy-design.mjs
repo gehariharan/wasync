@@ -1,15 +1,23 @@
-// Copies the app's design system into the site, so the pages and the app share
-// one set of files: internal/api/webassets is the only source. The copy lands in
-// public/watsagent/ui/ (git-ignored) and is refreshed before every dev run and deploy.
+// Gathers the site's shared files into public/watsagent/ui/ (git-ignored) before
+// every dev run and deploy: the typeface and icon come from the app, and the two
+// stylesheets from design/, which hold the site's own look. The app's screens
+// have their own stylesheets (internal/api/webassets).
 import { copyFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const site = join(dirname(fileURLToPath(import.meta.url)), "..");
-const source = join(site, "..", "internal", "api", "webassets");
+const app = join(site, "..", "internal", "api", "webassets");
+const design = join(site, "design");
 const target = join(site, "public", "watsagent", "ui");
-const files = ["tokens.css", "components.css", "inter.woff2", "inter-license.txt", "icon.svg"];
+const files = [
+  [design, "tokens.css"],
+  [design, "components.css"],
+  [app, "inter.woff2"],
+  [app, "inter-license.txt"],
+  [app, "icon.svg"],
+];
 
 mkdirSync(target, { recursive: true });
-for (const file of files) copyFileSync(join(source, file), join(target, file));
+for (const [source, file] of files) copyFileSync(join(source, file), join(target, file));
 console.log(`design system: copied ${files.length} files to public/watsagent/ui`);

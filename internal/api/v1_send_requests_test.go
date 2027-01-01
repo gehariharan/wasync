@@ -246,8 +246,8 @@ func TestTheApprovalsPageShowsAgentRequestsApartFromDeletesAndDeclinesThemAll(t 
 	c := newPageClient(t, f)
 	c.get(linkPath(t, f))
 	_, page, _ := c.get("/ui/approvals")
-	agents, deletes := strings.Index(page, "Agents asking to send"), strings.Index(page, "Your delete confirmations")
-	if agents < 0 || deletes < agents || !strings.Contains(page[agents:deletes], "first message") || !strings.Contains(page[agents:deletes], "the new number &#43;15550001111") || !strings.Contains(page[deletes:], "permanently erase") || !strings.Contains(page, "Not now to all") {
+	agents, deletes := strings.Index(page, `<article class="ask" data-key=`), strings.Index(page, "Your delete confirmations")
+	if agents < 0 || deletes < agents || !strings.Contains(page[agents:deletes], "first message") || !strings.Contains(page[agents:deletes], "<strong>&#43;15550001111</strong></p><span class=\"cap\">A new number, not in your chats") || !strings.Contains(page[deletes:], "permanently erase") || !strings.Contains(page, "Decline all") {
 		t.Fatalf("page:\n%s", page)
 	}
 	if strings.Contains(page, "How agents get chats") {
@@ -312,7 +312,7 @@ func TestAChatSyncedOnlyForAnAgentsListIsNotSharedUntilThePersonSyncsIt(t *testi
 	if !strings.Contains(string(out), "a chat that was not synced when it asked") || strings.Contains(string(out), "a synced chat this agent may not use") {
 		t.Fatalf("a chat synced only for a list was described as synced: %s", out)
 	}
-	if _, page, _ := c.get("/ui/chats/pick"); !strings.Contains(page, "Selected · <span data-count>1<") {
+	if _, page, _ := c.get("/ui/chats/pick"); !strings.Contains(page, `Syncing <span class="n">1<`) {
 		t.Fatalf("Choose chats counted a chat the person did not choose:\n%s", page)
 	}
 	// The person ticks it in Choose chats; from then on it is shared.

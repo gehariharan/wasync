@@ -211,7 +211,7 @@ func TestConnectCodexWritesItsSettingsOnlyAfterThePersonConfirms(t *testing.T) {
 	if !row.Connected || row.Credential != "active" || !row.InSettings || row.LastCall != nil || !row.CodexPlugin || row.Status != ready {
 		t.Fatalf("row after connect: %+v", row)
 	}
-	if _, page, _ := c.get("/ui/setup/agent?app=codex"); !strings.Contains(page, ready) || !strings.Contains(page, "Not seeing it?") || strings.Contains(page, "Waiting for") {
+	if _, page, _ := c.get("/ui/setup/agent?app=codex"); !strings.Contains(page, ready) || !strings.Contains(page, "Not seeing it?") || strings.Contains(page, "bad-text") {
 		t.Fatalf("the connected app does not read as ready:\n%s", page)
 	}
 	if code, body := f.do(t, "GET", "/api/v1/chats", secret, nil); code != 200 {

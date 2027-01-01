@@ -26,7 +26,7 @@ func TestSettingsShowWhereTheDataIsAndOpenTheFolder(t *testing.T) {
 	if code != 200 {
 		t.Fatalf("setup page: %d", code)
 	}
-	if !strings.Contains(page, "Your data is stored in <code>"+html.EscapeString(f.dir)+"</code>") || !strings.Contains(page, "<button>Show folder</button>") {
+	if !strings.Contains(page, "<strong>Your data</strong><span class=\"cap\"><code>"+html.EscapeString(f.dir)+"</code>") || !strings.Contains(page, "<button>Show folder</button>") {
 		t.Fatalf("the page must say where the data is, with Show folder:\n%s", page)
 	}
 	csrf := csrfOf(t, page)
@@ -46,7 +46,7 @@ func TestSettingsShowWhereTheDataIsAndOpenTheFolder(t *testing.T) {
 	allowTailnet(t, f)
 	remote := newTailnetClient(t, f, tailnetLogin)
 	code, page, _ = remote.get("/ui/settings")
-	if code != 200 || !strings.Contains(page, "Your data is stored in") || strings.Contains(page, "Show folder") {
+	if code != 200 || !strings.Contains(page, "<strong>Your data</strong>") || strings.Contains(page, "Show folder") {
 		t.Fatalf("remote setup page: %d\n%s", code, page)
 	}
 	if _, _, hd := remote.post("/ui/setup/folder", url.Values{"csrf": {csrfOf(t, page)}}); notice(hd) != "folderhere" || len(opened) != 2 {

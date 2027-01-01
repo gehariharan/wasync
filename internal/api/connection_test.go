@@ -87,9 +87,9 @@ func TestConnectionScreenAllPermanentDisconnectStatesAndRecovery(t *testing.T) {
 			t.Fatalf("logged_out screen lacks %q:\n%s", want, page)
 		}
 	}
-	// Settings shows red rail-dot, top alert banner, and unlinked row.
+	// The sidebar says so in red and leads to the way back; Settings offers it too.
 	_, settings, _ := c.get("/ui/settings")
-	for _, want := range []string{"rail-dot bad", "WhatsApp unlinked this computer.", "No phone is linked"} {
+	for _, want := range []string{`<a class="side-state" href="/ui/connection" role="status"><span class="dot bad"></span>Not connected</a>`, "No phone is linked"} {
 		if !strings.Contains(settings, want) {
 			t.Fatalf("settings lacks %q:\n%s", want, settings)
 		}
@@ -116,7 +116,7 @@ func TestConnectionScreenAllPermanentDisconnectStatesAndRecovery(t *testing.T) {
 		t.Fatalf("after relink: %d Location=%q", code, hd.Get("Location"))
 	}
 	code, homePage, _ := c.get("/ui/home?n=relinked")
-	if code != 200 || !strings.Contains(homePage, "WhatsApp linked again") || strings.Contains(homePage, "rail-dot bad") {
+	if code != 200 || !strings.Contains(homePage, "WhatsApp linked again") || strings.Contains(homePage, "dot bad") {
 		t.Fatalf("normal home after relink: %d\n%s", code, homePage)
 	}
 

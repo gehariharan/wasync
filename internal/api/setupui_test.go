@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/url"
 	"os"
+	"regexp"
 	"runtime"
 	"slices"
 	"strings"
@@ -243,7 +244,7 @@ func TestHomeAndApprovalsListOnlyAgentsAskingToSend(t *testing.T) {
 		sf.askSend(t, otherChat, "synthetic "+text)
 	}
 	_, page, _ := c.get("/ui/home")
-	for _, want := range []string{"Needs you · 4", "See all 4", "Not now to all", "<strong>jit</strong> wants to send a message to", "Connected agents", "Chats agents can use"} {
+	for _, want := range []string{"4 messages need your OK", "See all 4", "Decline all", "<strong>jit</strong> wants to message <strong>", "<h2>Agents</h2>", "Chats they can use"} {
 		if !strings.Contains(page, want) {
 			t.Fatalf("home lacks %q:\n%s", want, page)
 		}
@@ -255,21 +256,21 @@ func TestHomeAndApprovalsListOnlyAgentsAskingToSend(t *testing.T) {
 		t.Fatal("home shows a raw chat address")
 	}
 	_, page, _ = c.get("/ui/approvals")
-	if !strings.Contains(page, "Agents asking to send · 4") || strings.Count(page, `value="approve"`) != 4 {
+	if !strings.Contains(page, `Waiting <span class="n">4</span>`) || strings.Count(page, `value="approve"`) != 4 {
 		t.Fatalf("approvals:\n%s", page)
 	}
 	if _, _, hd := c.post("/ui/decide", url.Values{"csrf": {csrf}, "action": {"decline-all"}, "back": {"/ui/home"}}); !strings.HasPrefix(hd.Get("Location"), "/ui/home") {
-		t.Fatalf("Not now to all from Home: %v", hd)
+		t.Fatalf("Decline all from Home: %v", hd)
 	}
-	if _, page, _ = c.get("/ui/home"); strings.Contains(page, "Needs you") {
-		t.Fatalf("requests left after Not now to all:\n%s", page)
+	if _, page, _ = c.get("/ui/home"); strings.Contains(page, "your OK") {
+		t.Fatalf("requests left after Decline all:\n%s", page)
 	}
 }
 
 func TestSettingsSwitchesHowWasyncIsUsedAndMedia(t *testing.T) {
 	sf, c, csrf := newSetupFixture(t, true)
 	_, page, _ := c.get("/ui/settings")
-	for _, want := range []string{"Show my chats in Watsagent", "Also save photos, videos and files", "Start Watsagent when I log in", "Remove Watsagent", `href="https://gehariharan.com"`, "not made by"} {
+	for _, want := range []string{"Show my chats in Watsagent", "Save photos, videos and files", "Start when I log in", "Remove Watsagent", `href="https://gehariharan.com"`, "not made by"} {
 		if !strings.Contains(page, want) {
 			t.Fatalf("settings lacks %q:\n%s", want, page)
 		}
@@ -295,7 +296,7 @@ func TestSettingsSwitchesHowWasyncIsUsedAndMedia(t *testing.T) {
 func TestSettingsAppearanceDefaultsToTheSystemAndIsRemembered(t *testing.T) {
 	sf, c, csrf := newSetupFixture(t, true)
 	_, page, _ := c.get("/ui/settings")
-	if !strings.Contains(page, `value="system" aria-pressed="true">System`) || !strings.Contains(page, `<html lang="en">`) || !strings.Contains(page, `media="(prefers-color-scheme: dark)"`) {
+	if !strings.Contains(page, `value="system" aria-pressed="true">Automatic`) || !strings.Contains(page, `<html lang="en">`) || !strings.Contains(page, `media="(prefers-color-scheme: dark)"`) {
 		t.Fatalf("a new install does not follow the system:\n%s", page)
 	}
 	if _, _, hd := c.post("/ui/settings", url.Values{"csrf": {csrf}, "action": {"theme"}, "theme": {"dark"}}); !strings.HasPrefix(hd.Get("Location"), "/ui/settings") {
@@ -310,8 +311,8 @@ func TestSettingsAppearanceDefaultsToTheSystemAndIsRemembered(t *testing.T) {
 			t.Fatalf("%s is not dark:\n%s", path, page)
 		}
 	}
-	if !strings.Contains(page, `href="/ui/settings" title="Settings"`) {
-		t.Fatalf("the rail has no Settings:\n%s", page)
+	if !strings.Contains(page, `<a class="side-i" href="/ui/settings"`) {
+		t.Fatalf("the sidebar has no Settings:\n%s", page)
 	}
 	c.post("/ui/settings", url.Values{"csrf": {csrf}, "action": {"theme"}, "theme": {"system"}})
 	if s, _ := prefs.Open(sf.dir).Get(); s.Theme != "" {
@@ -328,7 +329,7 @@ func TestSettingsAppearanceDefaultsToTheSystemAndIsRemembered(t *testing.T) {
 func TestAgentsPageRemovesAnAgentOnlyAfterTheComputerConfirms(t *testing.T) {
 	sf, c, csrf := newSetupFixture(t, true)
 	_, page, _ := c.get("/ui/agents")
-	if !strings.Contains(page, `href="/ui/agents/connect"`) || !strings.Contains(page, `href="/ui/sent"`) || !strings.Contains(page, `name="agent" value="jit"`) {
+	if !strings.Contains(page, `href="/ui/agents/connect"`) || !strings.Contains(page, `href="/ui/sent?by=agents"`) || !strings.Contains(page, `href="/ui/agents/view?a=jit"`) {
 		t.Fatalf("agents page:\n%s", page)
 	}
 	remove := url.Values{"csrf": {csrf}, "action": {"revoke"}, "agent": {"jit"}}
@@ -476,10 +477,10 @@ func TestAgentsPageRemovesANewAgentThatReusesAConnectedAppsName(t *testing.T) {
 		t.Fatal(err)
 	}
 	grantLegacyOnDemand(t, f.dir, conn.Client, agentauth.ScopeReadChats)
-	_, page, _ := c.get("/ui/agents")
-	card := `name="agent" value="` + conn.Client + `"><button name="action" value="revoke">`
-	if !strings.Contains(page, card+"Remove</button>") {
-		t.Fatalf("the new agent's card is not a plain Remove:\n%s", page)
+	_, page, _ := c.get("/ui/agents/view?a=" + conn.Client)
+	button := regexp.MustCompile(`name="agent" value="` + conn.Client + `"><button name="action" value="revoke"[^>]*>Remove</button>`)
+	if !button.MatchString(page) {
+		t.Fatalf("the new agent's page does not have a plain Remove:\n%s", page)
 	}
 	if _, _, hd := c.post("/ui/agents", url.Values{"csrf": {csrf}, "action": {"revoke"}, "agent": {conn.Client}}); !strings.Contains(hd.Get("Location"), "n=agentremoved") {
 		t.Fatalf("remove: %v", hd)

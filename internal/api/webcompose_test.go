@@ -37,7 +37,7 @@ func TestComposerNeedsASession(t *testing.T) {
 
 func TestComposerShowsOnlyWhereSendingIsPossible(t *testing.T) {
 	_, c, _ := composeFixture(t, &sendRecorder{})
-	if _, page, _ := c.get("/ui/chats?c=" + url.QueryEscape(familyChat)); !strings.Contains(page, `action="/ui/chats/send"`) || !strings.Contains(page, `name="chat" value="`+familyChat+`"`) || !strings.Contains(page, "New message") {
+	if _, page, _ := c.get("/ui/chats?c=" + url.QueryEscape(familyChat)); !strings.Contains(page, `action="/ui/chats/send"`) || !strings.Contains(page, `name="chat" value="`+familyChat+`"`) || !strings.Contains(page, `href="/ui/chats/new" title="New message"`) {
 		t.Fatalf("no composer on a chat when connected:\n%s", page)
 	}
 	_, c2, _ := composeFixture(t, nil)
@@ -52,7 +52,7 @@ func TestComposerShowsOnlyWhereSendingIsPossible(t *testing.T) {
 func TestNewMessageOpensInTheChatsPane(t *testing.T) {
 	_, c, _ := composeFixture(t, &sendRecorder{})
 	_, page, _ := c.get("/ui/chats/new")
-	for _, want := range []string{`<div class="app picked">`, `class="list"`, `<span class="nm">New message</span>`, `name="to"`, `action="/ui/chats/send"`} {
+	for _, want := range []string{`class="split picked">`, `class="list"`, `<section class="thread" data-key="new" aria-label="New message">`, `name="to"`, `action="/ui/chats/send"`} {
 		if !strings.Contains(page, want) {
 			t.Fatalf("new message pane lacks %q:\n%s", want, page)
 		}
@@ -86,7 +86,7 @@ func TestComposerSendsToAChatOnceAndRecordsIt(t *testing.T) {
 	if len(entries) != 1 || entries[0].Actor != sentlog.Owner || entries[0].Chat != familyChat || entries[0].Outcome != sentlog.OutcomeSent || entries[0].Open {
 		t.Fatalf("sent log: %+v", entries)
 	}
-	if _, page, _ := c.get(loc); !strings.Contains(page, "Sent: WhatsApp accepted it") {
+	if _, page, _ := c.get(loc); !strings.Contains(page, "Sent.</p>") {
 		t.Fatalf("the chat page did not say it was sent:\n%s", page)
 	}
 	if rec.count() != 1 {
