@@ -78,7 +78,7 @@ You answer each message on its own, on the web app's **Approvals** page (`watsag
 the [terminal UI](tui.md), or with `watsagent actions approve REQUEST_ID`, where you type `SEND`
 followed by the last six characters of the ID. You see the agent, the chat or number, and the
 whole message. Approving sends exactly that message once, from Watsagent, and gives the agent no
-other access. There is no way to approve several at once. **Not now** declines one; **Not now to
+other access. There is no way to approve several at once. **Decline** declines one; **Decline
 all** declines every waiting agent request. A headless `watsagent serve` prints (and logs) one line
 per new request naming only the agent and the request ID, never the chat, number or text;
 `watsagent actions list` shows what each one asks to send.
@@ -126,19 +126,21 @@ On macOS the approval credential (`approve.token`) is kept in your login Keychai
 
 ## The Agents page
 
-`watsagent web`, then **Agents**, shows every agent with its scopes and its chats: for a connected
-agent, every synced chat and how many there are now. From there you can:
+`watsagent web`, then **Agents**, lists every agent, when it was last used and what it can do. Each
+one opens a page of its own, with the chats it can read (for a connected agent, every synced chat
+and how many there are now) and these switches:
 
-- **Allow sending** for an agent that has a chat list but no `send` scope (adds the scope after
-  your system confirmation), or **Stop sending** (no confirmation needed). It still sends only
-  in its own chats, on its approved numbers, or while open sending is on, and asks you for
-  anything else.
-- **Allow photos and files** for an agent (scope `read.media`, after your system confirmation), or
-  **Stop photos and files** (no confirmation needed). The agent can then have Watsagent save the
+- **Send messages**: for an agent that has a chat list but no `send` scope, turning it on adds the
+  scope after your system confirmation; turning it off needs none. It still sends only in its own
+  chats, on its approved numbers, or while open sending is on, and asks you for anything else.
+- **Open photos and files** (scope `read.media`): turning it on needs your system confirmation,
+  turning it off needs none. The agent can then have Watsagent save the
   photo, video, voice note or document of one message at a time and open it, in the chats you sync.
   It adds no way to send. Connect leaves it off.
-- Approve a list of **approved numbers** for one agent (below).
-- Switch **open sending** on for an hour (below).
+- **Add numbers**, under **Numbers it may message without asking**: a list of approved numbers for
+  that agent (below).
+
+**Let agents message anyone for 1 hour**, beside the list of agents, is open sending (below).
 
 On a computer with no system confirmation the page cannot give an agent more power or remove an
 agent; turning off sending or open sending, and pausing or removing a list, still work.
@@ -146,7 +148,7 @@ agent; turning off sending or open sending, and pausing or removing a list, stil
 ### Approved numbers
 
 To let one agent message a set of phone numbers without approving each message, approve a list for
-it under **Approved numbers**: paste the numbers or choose a .txt or .csv file, one number with
+it with **Add numbers** on its page: paste the numbers or choose a .txt or .csv file, one number with
 its country code per line (up to 1,000), and pick how many new numbers an hour (5 to 20) and
 when the list ends (in 1, 7 or 30 days, or never). Watsagent asks you to confirm, showing the count
 and the first numbers. Approving again replaces that agent's list. The agent may then message
@@ -162,14 +164,14 @@ number's chat from its first list message on, so that message shows in the chat 
 can see the replies, including a listed contact's replies that WhatsApp delivers in a separate
 hidden-ID chat, unless you already turned archiving of that hidden-ID chat on or off yourself.
 A chat Watsagent archives only for a list is not one you synced: other agents that use every synced
-chat do not get it, and **Choose chats** shows it unticked until you tick it yourself.
+chat do not get it, and **Choose chats** shows it off until you switch it on yourself.
 Releases before this one did not keep that difference, so when an archive that already had synced
 chats is upgraded, Watsagent, once and as soon as your phone is linked, treats the synced chat of
 every number an approved list holds or ever messaged as one it archives only for a list. That includes a chat you synced yourself whose number is also on a
-list: tick it again in **Choose chats** to share it with your agents. A list contact's separate
+list: switch it on again in **Choose chats** to share it with your agents. A list contact's separate
 hidden-ID chat that an earlier release followed is not recognised this way.
 
-**Pause** stops a list's sends and keeps everything else; **Resume…** asks you to confirm.
+**Pause** stops a list's sends and keeps everything else; **Resume** asks you to confirm.
 Removing a list needs no confirmation. The one-message-until-reply rule belongs to the number,
 not the agent: Watsagent remembers for good when any agent's list last messaged each number, so no
 list sends it another message until it replies to that one, even when two agents' lists hold the
@@ -188,8 +190,8 @@ the numbers its list dropped after a STOP, with no message text. The agent reads
 archived chat with that person, not only what came after its first message, so list only
 numbers whose chat you are happy for the agent to read. Each read that names such a chat, and
 each chat list or search over every chat that returns one, is recorded in the audit log as
-`read_list`, one entry per such chat, and the Chats page marks those chats as readable by an
-agent.
+`read_list`, one entry per such chat, and each of those chats says in its header that an
+agent can read it.
 
 ### Open sending
 
@@ -203,7 +205,7 @@ open sending cannot be switched on.
 
 Every send, by you or by an agent, is noted in `sent-log.jsonl` in the data folder (who, which
 chat, when, the WhatsApp message ID and the outcome, never the text) and listed on the web app's
-**Sent** page (from **Agents > What was sent**, or the chats list), which reads the text back from your archive. "Sent" means WhatsApp accepted the
+**Sent** page (the **Sent** tab beside Approvals, or **Agents > What agents sent**), which reads the text back from your archive. "Sent" means WhatsApp accepted the
 message, not that it was delivered or read.
 
 A message Watsagent sends is kept in its chat as your outgoing message only when that chat is

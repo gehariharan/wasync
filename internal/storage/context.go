@@ -9,11 +9,12 @@ import (
 
 const messageColumns = `id,group_id,message_id,sender_id,sender_alt,timestamp,message_type,text_content,is_from_me,reply_to_message_id,media_metadata,source,edited_at,deleted_at,expires_at,received_at`
 
-func scanMessage(rows *sql.Rows) (Message, error) {
+// scanMessage reads messageColumns, and into more any columns selected after them.
+func scanMessage(rows *sql.Rows, more ...any) (Message, error) {
 	var m Message
 	var ts, received int64
 	var edited, deleted, expiry sql.NullInt64
-	if err := rows.Scan(&m.ID, &m.GroupID, &m.MessageID, &m.SenderID, &m.SenderAlt, &ts, &m.Type, &m.Text, &m.FromMe, &m.ReplyTo, &m.Media, &m.Source, &edited, &deleted, &expiry, &received); err != nil {
+	if err := rows.Scan(append([]any{&m.ID, &m.GroupID, &m.MessageID, &m.SenderID, &m.SenderAlt, &ts, &m.Type, &m.Text, &m.FromMe, &m.ReplyTo, &m.Media, &m.Source, &edited, &deleted, &expiry, &received}, more...)...); err != nil {
 		return Message{}, err
 	}
 	m.Timestamp, m.ReceivedAt = time.UnixMilli(ts).UTC(), time.UnixMilli(received).UTC()

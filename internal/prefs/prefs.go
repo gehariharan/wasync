@@ -41,7 +41,7 @@ type Settings struct {
 	// Use is UseAgents or UseChats; "" means the owner has not chosen yet,
 	// which behaves as UseChats.
 	Use string `json:"use,omitempty"`
-	// SaveMedia is the "Also save photos, videos and files" box; nil means
+	// SaveMedia is the "Save photos, videos and files" box; nil means
 	// the default, which is on.
 	SaveMedia *bool `json:"save_media,omitempty"`
 	// SetupDone is false while a setup begun on this version is unfinished,

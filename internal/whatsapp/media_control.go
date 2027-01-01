@@ -30,7 +30,7 @@ type MediaDownloader func(context.Context, string, string) (MediaResult, error)
 
 // mediaDefault reports whether a chat that follows the wasync default saves
 // its attachments: the --download-media flag forces it on, and otherwise the
-// owner's "Also save photos, videos and files" setting decides.
+// owner's "Save photos, videos and files" setting decides.
 func (c *Client) mediaDefault() bool {
 	return c.mediaEnabled || c.saveMedia != nil && c.saveMedia()
 }

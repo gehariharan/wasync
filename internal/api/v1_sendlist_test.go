@@ -479,9 +479,17 @@ func TestApprovingAListNeedsTheSystemConfirmationAndRemovingItDoesNot(t *testing
 	f, c, csrf := agentsFixture(t, stub)
 	grantLegacyOnDemand(t, f.dir, "helper", agentauth.ScopeReadChats, agentauth.ScopeSend)
 	grantLegacyOnDemand(t, f.dir, "quiet", agentauth.ScopeReadChats)
-	_, page, _ := c.get("/ui/agents")
-	if !strings.Contains(page, "Approved numbers") || !strings.Contains(page, "Approve list") || !strings.Contains(page, `<option>helper</option>`) || strings.Contains(page, `<option>quiet</option>`) {
-		t.Fatalf("the list form should offer agents that can send:\n%s", page)
+	if _, page, _ := c.get("/ui/agents/view?a=helper"); !strings.Contains(page, `href="/ui/agents/numbers?a=helper"`) {
+		t.Fatalf("an agent that can send should be offered numbers:\n%s", page)
+	}
+	if _, page, _ := c.get("/ui/agents/numbers?a=helper"); !strings.Contains(page, `value="liston"`) || !strings.Contains(page, `name="agent" value="helper"`) {
+		t.Fatalf("the page to approve numbers lacks its form:\n%s", page)
+	}
+	if _, page, _ := c.get("/ui/agents/view?a=quiet"); strings.Contains(page, "/ui/agents/numbers") || !strings.Contains(page, "Turn on Send messages to approve numbers.") {
+		t.Fatalf("an agent that cannot send was offered numbers:\n%s", page)
+	}
+	if code, page, _ := c.get("/ui/agents/numbers?a=quiet"); code == 200 && strings.Contains(page, `value="liston"`) {
+		t.Fatalf("an agent that cannot send got the form:\n%s", page)
 	}
 	form := func(numbers, file, agent string) string {
 		_, _, hd := c.postList(t, map[string]string{"csrf": csrf, "action": "liston", "agent": agent, "numbers": numbers, "ends": "7d", "rate": "10"}, file)
@@ -519,8 +527,8 @@ func TestApprovingAListNeedsTheSystemConfirmationAndRemovingItDoesNot(t *testing
 	if len(l.Numbers) != 5 || l.PerHour != 10 || l.Until == nil || l.Until.Before(time.Now().Add(6*24*time.Hour)) {
 		t.Fatalf("saved list: %+v", l)
 	}
-	_, page, _ = c.get("/ui/agents")
-	if !strings.Contains(page, "5 <span class=\"mut\">(5 not messaged yet)") || !strings.Contains(page, "Remove list") {
+	_, page, _ := c.get("/ui/agents/view?a=helper")
+	if !strings.Contains(page, "<strong>5 numbers</strong>") || !strings.Contains(page, "5 not messaged yet") || !strings.Contains(page, `value="listoff">Remove</button>`) {
 		t.Fatalf("the list is not shown:\n%s", page)
 	}
 	stub.set(false)
@@ -744,7 +752,7 @@ func TestPausingAListNeedsNoConfirmationAndResumingDoes(t *testing.T) {
 	f, c, csrf := agentsFixture(t, stub)
 	grantLegacyOnDemand(t, f.dir, "helper", agentauth.ScopeReadChats, agentauth.ScopeSend)
 	fixture{dir: f.dir}.approveList(t, "helper", nil, "15551230000", "15551230001")
-	_, page, _ := c.get("/ui/agents")
+	_, page, _ := c.get("/ui/agents/view?a=helper")
 	if !strings.Contains(page, `value="listpause">Pause</button>`) || strings.Contains(page, "Resume") {
 		t.Fatalf("a running list should offer Pause:\n%s", page)
 	}
@@ -755,8 +763,8 @@ func TestPausingAListNeedsNoConfirmationAndResumingDoes(t *testing.T) {
 	if got := post("listpause"); got != "listpause" || len(stub.seen()) != 0 || !listOf(t, fixture{dir: f.dir}, "helper").Paused() {
 		t.Fatalf("pausing must work without a prompt: %q %d", got, len(stub.seen()))
 	}
-	_, page, _ = c.get("/ui/agents")
-	if !strings.Contains(page, "Paused</strong>") || !strings.Contains(page, `value="listresume">Resume…</button>`) || strings.Contains(page, `value="listpause"`) {
+	_, page, _ = c.get("/ui/agents/view?a=helper")
+	if !strings.Contains(page, "2 numbers, paused</strong>") || !strings.Contains(page, `value="listresume" data-wait="Waiting for the test prompt">Resume</button>`) || strings.Contains(page, `value="listpause"`) {
 		t.Fatalf("a paused list should say so and offer Resume:\n%s", page)
 	}
 	if got := post("listresume"); got != "declined" || !listOf(t, fixture{dir: f.dir}, "helper").Paused() {
@@ -784,7 +792,7 @@ func TestAPausedListCannotBeResumedWithoutASystemConfirmation(t *testing.T) {
 	if _, _, hd := c.post("/ui/agents", url.Values{"csrf": {csrf}, "action": {"listpause"}, "agent": {"helper"}}); notice(hd) != "listpause" {
 		t.Fatalf("pausing on a computer with no confirmation: %q", notice(hd))
 	}
-	_, page, _ := c.get("/ui/agents")
+	_, page, _ := c.get("/ui/agents/view?a=helper")
 	if strings.Contains(page, "Resume") {
 		t.Fatalf("a computer with no confirmation was offered Resume:\n%s", page)
 	}

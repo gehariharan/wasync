@@ -185,7 +185,7 @@ func TestApprovalPageLinksAreSingleUseAndSignedOnly(t *testing.T) {
 		t.Fatalf("a used link worked again: %d", code)
 	}
 	code, page, hd := c.get("/ui/approvals")
-	if code != 200 || !strings.Contains(hd.Get("Content-Security-Policy"), "default-src 'none'") || !strings.Contains(page, "Nothing is waiting") {
+	if code != 200 || !strings.Contains(hd.Get("Content-Security-Policy"), "default-src 'none'") || !strings.Contains(page, "Nothing needs you") {
 		t.Fatalf("page %d %v\n%s", code, hd, page)
 	}
 }
@@ -201,7 +201,7 @@ func TestApprovalPageNeedsTheSystemPromptAndEscapesAgentText(t *testing.T) {
 	if strings.Contains(page, "<script>alert") {
 		t.Fatal("agent text was not escaped")
 	}
-	if !strings.Contains(page, "&lt;script&gt;") || !strings.Contains(page, "Family Group") || !strings.Contains(page, "a chat that was not synced when it asked") {
+	if !strings.Contains(page, "&lt;script&gt;") || !strings.Contains(page, "Family Group") || !strings.Contains(page, "Not one of the chats you sync") {
 		t.Fatalf("page lacks the request:\n%s", page)
 	}
 	csrf := csrfOf(t, page)

@@ -90,6 +90,6 @@ func mediaExplain(err error) error {
 		return err
 	}
 	e := *ce
-	e.Help = "ask the user to connect this agent in Watsagent, then to press \"Allow photos and files\" for it on the Agents page"
+	e.Help = "ask the user to connect this agent in Watsagent, then to turn on \"Open photos and files\" for it under Agents"
 	return &e
 }

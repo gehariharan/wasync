@@ -74,7 +74,7 @@ func (h *handler) agentRequest(account int64, id string) *approval.Request {
 	return r
 }
 
-// declineAgentRequests declines every waiting agent send request ("Not now to
+// declineAgentRequests declines every waiting agent send request ("Decline
 // all") and audits each; it returns how many it declined.
 func (h *handler) declineAgentRequests(account int64) int {
 	declined := h.approvals.RejectAgentRequests(account)

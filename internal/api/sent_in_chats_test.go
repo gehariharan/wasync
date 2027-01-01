@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"net/url"
+	"regexp"
 	"strings"
 	"sync"
 	"testing"
@@ -77,16 +78,19 @@ func TestAListMessageShowsInItsChatAtTheTopOfChats(t *testing.T) {
 		t.Fatalf("the list message was not kept in its chat: %v", err)
 	}
 	_, page, _ := c.get("/ui/chats")
-	first := page[strings.Index(page, `<a class="row"`):]
+	first := page[strings.Index(page, `<a class="chat"`):]
 	first = first[:strings.Index(first, "</a>")]
-	if !strings.Contains(first, "Corner Shop") || !strings.Contains(first, "1 messages") || strings.Index(page, "Family Group") < strings.Index(page, "Corner Shop") {
+	if !strings.Contains(first, "Corner Shop") || !strings.Contains(first, "Hello Corner Shop") || strings.Index(page, "Family Group") < strings.Index(page, "Corner Shop") {
 		t.Fatalf("the messaged number is not the newest chat:\n%s", page)
 	}
 	_, page, _ = c.get("/ui/chats?c=" + url.QueryEscape(listed))
-	if !strings.Contains(page, "Hello Corner Shop") || !strings.Contains(page, "🤖 outreach") {
+	if !strings.Contains(page, "Hello Corner Shop") || !strings.Contains(page, `</svg>outreach</span>`) {
 		t.Fatalf("the chat does not show the agent's message:\n%s", page)
 	}
 }
+
+// ownBubble is the start of a message on the owner's side, before its text.
+var ownBubble = regexp.MustCompile(`<div class="msg me[^"]*" id="[^"]*" data-key="[^"]*">\s*<div class="bub"><span class="text">$`)
 
 // The owner's own message to a captured chat is shown as theirs.
 func TestTheOwnersMessageShowsAsTheirs(t *testing.T) {
@@ -100,8 +104,8 @@ func TestTheOwnersMessageShowsAsTheirs(t *testing.T) {
 		t.Fatalf("send: %d %q", code, notice(hd))
 	}
 	_, page, _ = c.get(hd.Get("Location"))
-	i := strings.Index(page, "see you at 8")
-	if i < 0 || !strings.HasSuffix(page[:i], `<span class="by">You</span>`) || strings.Contains(page, `<span class="by">🤖`) {
+	i := strings.LastIndex(page, "see you at 8")
+	if i < 0 || !ownBubble.MatchString(page[:i]) || strings.Contains(page, `class="who agent"`) {
 		t.Fatalf("the owner's message is not shown as theirs:\n%s", page)
 	}
 }
@@ -156,7 +160,7 @@ func TestBackfillPutsEarlierSentMessagesInTheirChatsOnce(t *testing.T) {
 		t.Fatalf("the backfilled message is not marked as the agent's: %+v", m)
 	}
 	_, page, _ := c.get("/ui/chats?c=" + url.QueryEscape(listed))
-	if !strings.Contains(page, "🤖 outreach") || !strings.Contains(page, "text not kept") {
+	if !strings.Contains(page, `</svg>outreach</span>`) || !strings.Contains(page, "was not kept") {
 		t.Fatalf("the backfilled message is not shown as the agent's:\n%s", page)
 	}
 	// When WhatsApp later delivers the real copy, it replaces the one filled in,
@@ -169,7 +173,7 @@ func TestBackfillPutsEarlierSentMessagesInTheirChatsOnce(t *testing.T) {
 		t.Fatalf("the real copy did not replace the filled-in one: %+v %v", m, err)
 	}
 	_, page, _ = c.get("/ui/chats?c=" + url.QueryEscape(listed))
-	if !strings.Contains(page, "Hello Corner Shop") || strings.Contains(page, "text not kept") || !strings.Contains(page, "🤖 outreach") {
+	if !strings.Contains(page, "Hello Corner Shop") || strings.Contains(page, "was not kept") || !strings.Contains(page, `</svg>outreach</span>`) {
 		t.Fatalf("the chat does not show the real copy:\n%s", page)
 	}
 	// Once only: a chat purged afterwards does not get it back.

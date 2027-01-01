@@ -203,7 +203,7 @@ func TestNoUpdateWithoutASystemPromptOrSomethingToInstall(t *testing.T) {
 func TestSetupPageOffersTheUpdate(t *testing.T) {
 	f := newUpdateFixture(t, true, availableUpdate())
 	_, page, _ := f.page.get("/ui/settings")
-	for _, want := range []string{`id="update"`, "This is Watsagent 0.1.0-preview.1.", "Watsagent 0.1.0-preview.2 is available.", `value="install"`, `value="check"`, "Asks for the test prompt, then downloads"} {
+	for _, want := range []string{`id="update"`, "Watsagent 0.1.0-preview.2 is available", "You have 0.1.0-preview.1.", `value="install"`, "Update and restart", "Waiting for the test prompt"} {
 		if !strings.Contains(page, want) {
 			t.Errorf("setup page lacks %q", want)
 		}
@@ -249,7 +249,7 @@ func TestUpdateBannerShowsInstallButtonAndChannelInstructions(t *testing.T) {
 	}
 	f := newUpdateFixture(t, true, oneClick)
 	_, chatsPage, _ := f.page.get("/ui/chats")
-	for _, want := range []string{"Watsagent 1.0.0 is ready.", `action="/ui/setup/update"`, `value="install"`, ">Install<"} {
+	for _, want := range []string{"Version 1.0.0 is ready", `action="/ui/setup/update"`, `value="install"`, ">Update<"} {
 		if !strings.Contains(chatsPage, want) {
 			t.Errorf("one-click banner on /ui/chats lacks %q:\n%s", want, chatsPage)
 		}
@@ -263,7 +263,7 @@ func TestUpdateBannerShowsInstallButtonAndChannelInstructions(t *testing.T) {
 		t.Fatalf("banner install did not start update: starts=%d", starts)
 	}
 
-	// Non-one-click channels show the right one-line instruction and no Install button.
+	// Other channels lead to Settings, which has the right one-line instruction; neither has an Install button.
 	for _, tc := range []struct {
 		name string
 		host update.Host
@@ -282,10 +282,14 @@ func TestUpdateBannerShowsInstallButtonAndChannelInstructions(t *testing.T) {
 		}
 		fx := newUpdateFixture(t, true, st)
 		_, page, _ := fx.page.get("/ui/chats")
-		if !strings.Contains(page, "Watsagent 1.0.0 is ready.") || !strings.Contains(page, tc.want) {
-			t.Errorf("%s banner missing version or instruction %q:\n%s", tc.name, tc.want, page)
+		if !strings.Contains(page, "Version 1.0.0 is ready") || !strings.Contains(page, `<a href="/ui/settings#update">See how</a>`) {
+			t.Errorf("%s banner missing version or the way to the instruction:\n%s", tc.name, page)
 		}
-		if strings.Contains(page, `value="install"`) {
+		_, settings, _ := fx.page.get("/ui/settings")
+		if !strings.Contains(settings, tc.want) {
+			t.Errorf("%s: Settings lacks the instruction %q:\n%s", tc.name, tc.want, settings)
+		}
+		if strings.Contains(page, `value="install"`) || strings.Contains(settings, `value="install"`) {
 			t.Errorf("%s banner must not offer one-click Install button", tc.name)
 		}
 	}
@@ -326,7 +330,7 @@ func TestForcedUpdateBlocksAppAndReportsUpdateRequiredToAgents(t *testing.T) {
 	}
 	f := newUpdateFixture(t, true, forced)
 
-	// Every normal UI page shows the blocking Update required screen without the app rail.
+	// Every normal UI page shows the blocking Update required screen without the app sidebar.
 	for _, path := range []string{"/ui/chats", "/ui/home", "/ui/agents", "/ui/approvals", "/ui/settings"} {
 		code, page, _ := f.page.get(path)
 		if code != http.StatusOK {
@@ -337,8 +341,8 @@ func TestForcedUpdateBlocksAppAndReportsUpdateRequiredToAgents(t *testing.T) {
 				t.Errorf("%s blocking screen lacks %q", path, want)
 			}
 		}
-		if strings.Contains(page, `class="rail"`) {
-			t.Errorf("%s blocking screen must not show app navigation rail", path)
+		if strings.Contains(page, `class="side"`) {
+			t.Errorf("%s blocking screen must not show the app sidebar", path)
 		}
 	}
 

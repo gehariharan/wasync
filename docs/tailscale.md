@@ -70,7 +70,7 @@ Set each device up once. You need the computer running Watsagent for it, so that
 reaches your tailnet, and no program on that computer, can add a device:
 
 1. On the computer running Watsagent, open the web app (`watsagent web`), go to **Settings** and choose
-   **Add a device** under *Approve from your other devices*. Confirm the system prompt (Touch ID
+   **Get a code** beside **Add a device**, under *Approve from your other devices*. Confirm the system prompt (Touch ID
    or your password). The page shows a one-time code, such as `K7QP-M2XD-9HTA`. It works once,
    for 10 minutes.
 2. On the other device, open `https://machine.example.ts.net/ui/settings`, enter the code and a

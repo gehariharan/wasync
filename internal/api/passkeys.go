@@ -633,22 +633,17 @@ func deviceRows(devices []tailnet.Device) []deviceRow {
 }
 
 var passkeyTemplate = template.Must(template.New("passkey").Funcs(uiFuncs).Parse(uiHead + `{{template "head" .}}
-{{if eq .Mode "create"}}<h1>Set up this device</h1>
-<section class="card">
+{{if eq .Mode "create"}}<header class="page-h"><h1>Set up this device</h1></header>
 <p>Make a passkey for Watsagent on this device, named <strong>{{.DeviceName}}</strong>. Your browser asks you to save it and to confirm with Touch ID, Face ID, Windows Hello or this device's PIN.</p>
 <p class="mut">After that, giving agents more power from this device asks you for the passkey each time, showing what you are approving. Signed in to Tailscale as {{.Login}}.{{if .DeviceCount}} {{.DeviceCount}} other device(s) are set up already.{{end}}</p>
 <form id="passkey" method="post" action="/ui/passkey/register" data-mode="create" data-rp="{{.RPID}}" data-challenge="{{.Challenge}}" data-exclude="{{.Allow}}" data-user="{{.User}}" data-login="{{.Login}}">
-{{else}}<h1>Confirm with your passkey</h1>
-<section class="card">
-<p>You are approving:</p>
-<p><strong>{{.Prompt}}</strong></p>
+{{else}}<header class="page-h"><h1>Confirm with your passkey</h1></header>
+<div class="ask"><p class="mut">You are approving:</p><p><strong>{{.Prompt}}</strong></p></div>
 <form id="passkey" method="post" action="/ui/passkey/confirm" data-mode="get" data-rp="{{.RPID}}" data-challenge="{{.Challenge}}" data-allow="{{.Allow}}">
 {{end}}<input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="ask" value="{{.Ask}}"><input type="hidden" name="back" value="{{.Back}}">
 <input type="hidden" name="credential" value=""><input type="hidden" name="client" value=""><input type="hidden" name="authdata" value=""><input type="hidden" name="signature" value=""><input type="hidden" name="attestation" value="">
-<div class="btn-row"><button type="button" class="go" id="passkey-go">{{if eq .Mode "create"}}Make the passkey…{{else}}Confirm with passkey…{{end}}</button> <a href="{{.Back}}">Cancel</a></div>
+<div class="btns"><button type="button" class="go big" id="passkey-go">{{if eq .Mode "create"}}Make the passkey{{else}}Confirm with passkey{{end}}</button> <a class="btn quiet" href="{{.Back}}">Cancel</a></div>
 </form>
 <p id="passkey-status" role="status" class="mut">Nothing changes until you confirm. This page works for {{.ExpiresMinutes}} minutes.</p>
 <noscript><p class="notice bad">Passkeys need JavaScript, which is off in this browser.</p></noscript>
-</section>
-</main></body></html>
-`))
+{{template "foot" .}}`))

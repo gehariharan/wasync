@@ -321,35 +321,27 @@ func init() {
 }
 
 var removeTemplate = template.Must(template.New("remove").Funcs(uiFuncs).Parse(uiHead + `{{template "head" .}}
-<h1>Remove Watsagent</h1>
+{{if not .Gone}}<a class="back" href="/ui/settings">{{template "icon" "back"}}Settings</a>{{end}}
+<header class="page-h"><h1>Remove Watsagent</h1></header>
 {{template "notice" .}}
-{{if .Gone}}<section class="card">
-<p class="waiting" role="status">Removing Watsagent…</p>
+{{if .Gone}}<p class="waiting" role="status"><span class="spin"></span>Removing Watsagent</p>
 <p>Watsagent stops now{{if eq .Handoff.Kind "mac-app"}}, then moves itself to the Bin{{else if eq .Handoff.Kind "windows-setup"}}, then Windows asks you to confirm removing Watsagent{{end}}.{{if .DeleteData}} Your chats and data are deleted.{{else}} Your chats and data are kept in <code>{{.DataDir}}</code>.{{end}}</p>
 {{if eq .Handoff.Kind "manual"}}<p>{{.Handoff.Note}}</p>{{end}}
-{{range .Problems}}<p class="notice warn">{{.}}</p>{{end}}
+{{range .Problems}}<p class="notice">{{.}}</p>{{end}}
 <p class="mut">You can close this window.</p>
-</section>
-{{else if .Finishing}}<section class="card">
-<p>A few things need you before Watsagent goes:</p>
-{{range .Problems}}<p class="notice warn">{{.}}</p>{{end}}
-<form method="post" action="/ui/settings/remove" class="btn-row"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="danger" name="action" value="finish">Finish removing</button> <a class="btn ghost" href="/ui/settings">Keep Watsagent</a></form>
-</section>
+{{else if .Finishing}}<p>A few things need you before Watsagent goes:</p>
+{{range .Problems}}<p class="notice">{{.}}</p>{{end}}
+<form method="post" action="/ui/settings/remove" class="foot"><input type="hidden" name="csrf" value="{{.CSRF}}"><a class="btn quiet" href="/ui/settings">Keep Watsagent</a><button class="danger big" name="action" value="finish">Finish removing</button></form>
 {{else if .Remote}}<p class="notice bad">Remove Watsagent on the computer running it.</p>
 {{else if not .CanConfirm}}<p class="notice bad">This computer cannot show a system confirmation, so Watsagent cannot be removed on this page. {{.Handoff.Note}}</p>
-{{else}}<section class="card">
-<p>Watsagent will:</p>
-<ol class="remove-steps">
+{{else}}<ol class="steps group">
 <li>Disconnect {{if .Apps}}{{range $i, $a := .Apps}}{{if $i}}, {{end}}{{$a}}{{end}}{{else if .Agents}}your agents{{else}}any agent{{end}}, and take Watsagent, and any hooks or skill watsagent-axi set up, out of each app's settings.</li>
 <li>Stop starting when you log in.</li>
 <li>{{if .Linked}}Unlink this computer from WhatsApp on your phone.{{else}}No phone is linked, so there is nothing to unlink.{{end}}</li>
 <li>{{if eq .Handoff.Kind "mac-app"}}Quit and move Watsagent to the Bin.{{else if eq .Handoff.Kind "windows-setup"}}Open the Windows uninstaller, the same one Settings, Apps runs.{{else}}Stop. {{.Handoff.Note}}{{end}}</li>
 </ol>
 <form method="post" action="/ui/settings/remove"><input type="hidden" name="csrf" value="{{.CSRF}}">
-<label class="choice risky"><input type="checkbox" name="delete" value="yes"><span><strong>Also delete my chats and data</strong></span><span class="mut">Deletes <code>{{.DataDir}}</code> and the keys Watsagent keeps. This cannot be undone. Unticked, your data stays for a later install.</span></label>
-<p class="mut">You confirm the removal with {{.Gate}} first.</p>
-<div class="step-foot"><a class="btn ghost" href="/ui/settings">Cancel</a><button class="danger" name="action" value="remove">Remove Watsagent</button></div>
-</form>
-</section>{{end}}
-</main></body></html>
-`))
+<label class="choice risky"><input type="checkbox" name="delete" value="yes"><span><strong>Also delete my chats and data</strong><span class="cap">Deletes <code>{{.DataDir}}</code> and the keys Watsagent keeps. This cannot be undone. Left off, your data stays for a later install.</span></span></label>
+<div class="foot"><a class="btn quiet" href="/ui/settings">Cancel</a><button class="danger big" name="action" value="remove" data-wait="Waiting for {{.Gate}}">Remove Watsagent</button></div>
+</form>{{end}}
+{{template "foot" .}}`))

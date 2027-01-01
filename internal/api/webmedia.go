@@ -23,7 +23,8 @@ import (
 
 // chatAttachment is what a chat bubble shows for one attachment.
 type chatAttachment struct {
-	Kind, Icon, Label, Name, Meta string
+	// Kind is also the name of its icon (uiIcons).
+	Kind, Label, Name, Meta string
 	// State is ready, pending (queued or downloading), failed or none.
 	State string
 	// Show says how a ready file appears: img, video, audio or file.
@@ -87,18 +88,18 @@ func attachmentFor(chat string, m storage.Message) *chatAttachment {
 	var parts []string
 	switch m.Type {
 	case "image":
-		a.Icon, a.Label = "🖼", "Photo"
+		a.Label = "Photo"
 	case "video":
-		a.Icon, a.Label = "🎬", "Video"
+		a.Label = "Video"
 	case "sticker":
-		a.Icon, a.Label = "🙂", "Sticker"
+		a.Label = "Sticker"
 	case "audio":
-		a.Icon, a.Label = "🎵", "Audio"
+		a.Label = "Audio"
 		if meta.VoiceNote {
-			a.Icon, a.Label = "🎤", "Voice note"
+			a.Kind, a.Label = "voice", "Voice note"
 		}
 	case "document":
-		a.Icon, a.Label = "📄", "Document"
+		a.Label = "Document"
 		a.Name = humancheck.Clean(meta.Filename, 80)
 		if a.Name == "" {
 			a.Name = humancheck.Clean(meta.Title, 80)
@@ -117,13 +118,12 @@ func attachmentFor(chat string, m storage.Message) *chatAttachment {
 		parts = append(parts, fmt.Sprintf("%d:%02d", meta.Duration/60, meta.Duration%60))
 	}
 	if meta.Width > 0 && meta.Height > 0 && (m.Type == "image" || m.Type == "video") {
-		parts = append(parts, fmt.Sprintf("%d×%d", meta.Width, meta.Height))
 		a.W, a.H = int64(meta.Width), int64(meta.Height)
 	}
 	if meta.Size > 0 {
 		parts = append(parts, byteSize(meta.Size))
 	}
-	a.Meta = strings.Join(parts, " · ")
+	a.Meta = strings.Join(parts, ", ")
 	switch meta.State {
 	case "downloaded":
 		a.State = "ready"

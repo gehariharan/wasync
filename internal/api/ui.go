@@ -143,6 +143,10 @@ func (s *uiState) add(now time.Time, login string) (string, uiSession) {
 // session finds the request's session and, since it is in use, extends it by
 // uiSessionTTL, never past uiSessionMax after it started. cookie is its value,
 // to send again with the new lifetime.
+//
+// A page that looks for news by itself, with nobody at it, says so (idleHeader)
+// and is answered without extending anything: an unattended window still signs
+// out when uiSessionTTL is over.
 func (s *uiState) session(r *http.Request) (sess uiSession, cookie string, ok bool) {
 	c, err := r.Cookie(uiCookie)
 	if err != nil {
@@ -155,6 +159,9 @@ func (s *uiState) session(r *http.Request) (sess uiSession, cookie string, ok bo
 	sess, ok = s.sessions[c.Value]
 	if !ok {
 		return uiSession{}, "", false
+	}
+	if r.Header.Get(idleHeader) != "" {
+		return sess, c.Value, true
 	}
 	sess.expires = now.Add(uiSessionTTL)
 	if limit := sess.started.Add(uiSessionMax); sess.expires.After(limit) {
@@ -204,16 +211,16 @@ var notices = map[string]struct {
 	text string
 	ok   bool
 }{
-	"approved":    {"Approved. Watsagent carried out exactly what you confirmed.", true},
+	"approved":    {"Approved.", true},
 	"done":        {"Done.", true},
-	"rejected":    {"Not now. Nothing was sent or changed.", true},
+	"rejected":    {"Declined. Nothing was sent.", true},
 	"declined":    {"Not confirmed on this computer, so nothing changed.", false},
 	"busy":        {"A confirmation prompt is already open on this computer. Answer it first.", false},
 	"locked":      {"Too many prompts went unconfirmed. Try again in a few minutes.", false},
 	"invalid":     {"That choice is not valid for this request, so nothing changed.", false},
 	"failed":      {"That did not work and nothing changed. The request may have expired.", false},
 	"nogate":      {"This computer cannot show a system confirmation, so this cannot be done on this page.", false},
-	"remote":      {"Set up this device with a passkey first (Set up, Approve from this device), or do this on the computer running Watsagent.", false},
+	"remote":      {"Set up this device with a passkey first (Settings, Approve from this device), or do this on the computer running Watsagent.", false},
 	"pkfail":      {"Not confirmed with your passkey, so nothing changed.", false},
 	"pkexpired":   {"That page waited too long or was already used, so nothing changed. Try again.", false},
 	"pkchanged":   {"What you were confirming changed in the meantime, so nothing changed. Try again.", false},
@@ -224,14 +231,16 @@ var notices = map[string]struct {
 	"toomany":     {"Too many devices are set up. Remove one first.", false},
 	"notailnet":   {"Opening Watsagent from your tailnet is off. Turn it on with watsagent tailnet allow.", false},
 	"saved":       {"Saved.", true},
-	"sentok":      {"Sent: WhatsApp accepted it. It shows in the chat once WhatsApp passes it back.", true},
+	"syncon":      {"Syncing. New messages show up here from now on.", true},
+	"syncoff":     {"Stopped syncing. What was saved stays here.", true},
+	"sentok":      {"Sent.", true},
 	"sendfail":    {"That was not sent, or WhatsApp did not confirm it. Check WhatsApp before sending it again.", false},
 	"offline":     {"Watsagent is not connected to WhatsApp, so nothing was sent.", false},
 	"notext":      {"Write a message first.", false},
 	"badto":       {"Enter the phone number with its country code, such as +15551230000.", false},
-	"dlqueued":    {"Downloading. Refresh in a moment to see it.", true},
+	"dlqueued":    {"Downloading.", true},
 	"dlfail":      {"That could not be downloaded. WhatsApp may be disconnected or no longer have the file.", false},
-	"dlpolicy":    {"Saved. New attachments in this chat follow it.", true},
+	"dlpolicy":    {"Saved for new photos and files in this chat.", true},
 	"sendon":      {"That agent may now send in the chats it can use.", true},
 	"sendoff":     {"That agent can no longer send.", true},
 	"mediaon":     {"That agent may now open photos and files in the chats you sync.", true},
@@ -245,9 +254,9 @@ var notices = map[string]struct {
 	"badlist":     {"Every line must be one phone number with its country code, such as +15551230000. Nothing changed.", false},
 	"nolist":      {"Paste some numbers or choose a file first.", false},
 	"biglist":     {"A list can hold at most 1000 numbers. Nothing changed.", false},
-	"needsend":    {"Allow sending for that agent first.", false},
+	"needsend":    {"Turn on Send messages for that agent first.", false},
 	"agentall":    {"That agent reads every chat, so it cannot be given sending here. Set it up again in a terminal with a chat list.", false},
-	"unpaired":    {"Link WhatsApp first (step 1).", false},
+	"unpaired":    {"Link WhatsApp first.", false},
 	"newcode":     {"Asking WhatsApp for a new code…", true},
 	"relinked":    {"WhatsApp linked again. Syncing resumed.", true},
 	"reconnected": {"Reconnected to WhatsApp. Syncing resumed.", true},
@@ -266,8 +275,9 @@ var notices = map[string]struct {
 	"folderhere":  {"Open the folder on the computer running Watsagent.", false},
 }
 
-// pagePolicy runs no script. A page that lists Scripts (only Choose chats)
-// gets scriptPolicy instead, which runs wasync's own files and no others.
+// pagePolicy runs no script. A page that lists Scripts gets scriptPolicy
+// instead, which runs Watsagent's own files and no others: no script in a page,
+// none from another site, and attachments are never served as one (mediaFile).
 const (
 	pagePolicy   = "default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; media-src 'self'; manifest-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
 	scriptPolicy = "default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; media-src 'self'; manifest-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
@@ -294,7 +304,7 @@ func (h *handler) serveUI(w http.ResponseWriter, r *http.Request) {
 	if ok && sess.login != login {
 		ok = false // a session belongs to the one place and login it was opened for
 	}
-	if !ok && login != "" && r.Method == http.MethodGet {
+	if !ok && login != "" && r.Method == http.MethodGet && r.Header.Get(idleHeader) == "" {
 		// The Tailscale login was checked on this request; it signs the browser in.
 		cookie, sess = h.ui.start(login)
 		ok = true
@@ -343,6 +353,8 @@ func (h *handler) uiDispatch(w http.ResponseWriter, r *http.Request, sess uiSess
 		h.welcomePage(w, r, sess)
 	case post && r.URL.Path == welcomePath:
 		h.welcomeDone(w, r, sess)
+	case get && r.URL.Path == livePath:
+		h.livePage(w, r)
 	case get && r.URL.Path == "/ui/home":
 		h.homePage(w, r, sess)
 	case get && r.URL.Path == connectionPath:
@@ -383,6 +395,10 @@ func (h *handler) uiDispatch(w http.ResponseWriter, r *http.Request, sess uiSess
 		h.chatsPage(w, r, sess)
 	case r.Method == http.MethodGet && r.URL.Path == "/ui/agents":
 		h.agentsPage(w, r, sess)
+	case get && r.URL.Path == agentViewPath:
+		h.agentPage(w, r, sess)
+	case get && r.URL.Path == agentNumbersPath:
+		h.agentNumbersPage(w, r, sess)
 	case r.Method == http.MethodPost && r.URL.Path == "/ui/agents":
 		h.agentsAct(w, r, sess)
 	case r.Method == http.MethodGet && r.URL.Path == "/ui/sent":
@@ -637,10 +653,11 @@ type uiRequest struct {
 type uiAgentRequest struct {
 	ID, Short   string
 	Agent, Kind string
-	Where       string
-	Text        string
-	Minutes     int
-	Asked       string
+	// To is who the message goes to; Note says what is unusual about it.
+	To, Note string
+	Text     string
+	Minutes  int
+	Asked    string
 }
 
 type uiData struct {
@@ -655,36 +672,34 @@ type uiData struct {
 	Title        string
 	Script       bool // the page runs Watsagent's passkey script
 	Refresh      int
-	Wide         bool // use the wide two-pane frame
-	Full         bool // with Wide, fill the whole browser window
-	// Fit, with Wide, fits the page to the window on wider screens: the page
-	// does not scroll, and its own list scrolls instead.
+	Full         bool // the two-pane chats screen, filling the window
+	// Fit keeps the page the size of the window: its own list scrolls instead.
 	Fit bool
 	// Warn is a short line on every page while wasync would stop with its
 	// terminal; WarnSetup links it to Start at login.
 	Warn      string
 	WarnSetup bool
-	// Page names the rail item to mark as current; Waiting is the count of
-	// requests waiting for approval, shown on the rail.
+	// Page names the sidebar item to mark as current; Waiting is the count of
+	// requests waiting for approval, shown beside it.
 	Page    string
 	Waiting int
-	// AgentOnly is "For my AI agents only": the rail offers Home instead of
-	// Chats, and no screen shows message text.
+	// AgentOnly is "For my AI agents only": the sidebar offers Home instead of
+	// Chats and Approvals, and no screen shows message text.
 	AgentOnly bool
-	// Setup is set on the setup steps, which show a plain top bar and the
-	// stepper instead of the rail.
+	// Setup is set on the setup steps, which show how far they got instead of
+	// the sidebar.
 	Setup *setupFrame
 	// Welcome is the First open screen, which has neither.
 	Welcome bool
-	// Scripts are wasync's own scripts the page runs; every page works
-	// without them.
+	// Scripts are Watsagent's own scripts the page runs: app.js on every
+	// signed-in page. Every page works without it.
 	Scripts []string
 	// LinkAlert is shown on every page (except /ui/connection itself) while
 	// WhatsApp has permanently disconnected this device; LinkAlertAction names
 	// the short link back to /ui/connection.
 	LinkAlert       string
 	LinkAlertAction string
-	// LinkBad turns the rail status dot red whenever a permanent disconnect is active.
+	// LinkBad turns the sidebar's status dot red whenever a permanent disconnect is active.
 	LinkBad bool
 	// UpdateBanner shows a short update banner on every app page when a newer
 	// release is ready (or while installing).
@@ -695,6 +710,17 @@ type uiData struct {
 	// Theme is the Appearance setting, "light" or "dark"; empty follows the
 	// system.
 	Theme string
+	// Picked is set when a phone should show the open chat, not the list.
+	Picked bool
+	// View names the screen, so app.js knows whether two pages are the same
+	// one with something changed or two different ones.
+	View string
+	// Live is what the page was drawn from (see liveToken); empty on pages that
+	// do not follow along.
+	Live string
+	// State and StateTone are the sidebar's last line: whether WhatsApp is
+	// connected.
+	State, StateTone string
 }
 
 func (d *uiData) frame() *uiData { return d }
@@ -722,15 +748,17 @@ func (h *handler) warnBackground(data any) {
 	}
 }
 
-// railPage names the rail item a page's address marks as current: its first
+// sidePage names the sidebar item a page's address marks as current: its first
 // part after /ui/, so a form posted under /ui/setup/ stays on Set up.
-func railPage(path string) string {
+func sidePage(path string) string {
 	first, _, _ := strings.Cut(strings.TrimPrefix(path, "/ui/"), "/")
 	switch first {
 	case "chats", "agents", "approvals", "home", "settings":
 		return first
 	case "sent":
-		return "agents" // what was sent is reached from Agents
+		return "approvals" // what was sent sits beside what waits to be
+	case "connection":
+		return "settings"
 	case "setup":
 		return "settings"
 	}
@@ -738,8 +766,8 @@ func railPage(path string) string {
 }
 
 // frameFor fills what every page's frame shows: the Appearance setting and,
-// signed in, the background warning, the current rail item and how many
-// requests wait for approval.
+// signed in, the background warning, the current sidebar item, the connection
+// and how many requests wait for approval.
 func (h *handler) frameFor(r *http.Request, data any) {
 	h.warnBackground(data)
 	f, ok := data.(framed)
@@ -756,11 +784,19 @@ func (h *handler) frameFor(r *http.Request, data any) {
 	if d.Gate == "" {
 		d.Gate = h.confirmName(r)
 	}
-	d.Page = railPage(r.URL.Path)
+	d.Page = sidePage(r.URL.Path)
 	d.AgentOnly = h.agentOnly()
-	if d.Page == "chats" && d.AgentOnly && strings.HasPrefix(r.URL.Path, "/ui/chats/pick") {
-		d.Page = "home" // choosing chats belongs to Home when the chats are hidden
+	if d.AgentOnly && (d.Page == "chats" || d.Page == "approvals") {
+		d.Page = "home" // Home holds the requests, and leads to choosing chats
 	}
+	if d.View == "" {
+		d.View = strings.Trim(strings.TrimPrefix(r.URL.Path, "/ui/"), "/")
+	}
+	if !d.Script { // a passkey page waits for the passkey and nothing else
+		d.Scripts = []string{"/ui/app.js?v=" + appJSVersion}
+		d.Live = h.liveToken(r.Context())
+	}
+	d.State, d.StateTone = h.connectionState()
 	d.UpdateBanner = h.updateBanner(r)
 	if d.UpdateBanner != nil && d.Refresh == 0 && (d.UpdateBanner.State == "downloading" || d.UpdateBanner.State == "verifying" || d.UpdateBanner.State == "installing") {
 		d.Refresh = 3
@@ -811,77 +847,130 @@ func (h *handler) uiHome(w http.ResponseWriter, r *http.Request, sess uiSession)
 
 func (h *handler) uiRender(w http.ResponseWriter, r *http.Request, code int, data *uiData) {
 	h.frameFor(r, data)
+	if len(data.Scripts) > 0 {
+		w.Header().Set("Content-Security-Policy", scriptPolicy)
+	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(code)
 	_ = uiTemplate.Execute(w, data)
 }
 
-// uiHead is the page frame every web app page shares: the design system's
-// stylesheets, the icon rail and the notices. Pages carry no styles of their
-// own; components.css holds them all.
+// uiHead is the frame every screen shares: the stylesheets, the labelled
+// sidebar, what needs attention and the passing notices. A screen is
+// {{template "head" .}}, its content and {{template "foot" .}}. Screens carry
+// no styles of their own; components.css holds them all.
+//
+// Every screen works as plain pages and forms. app.js, when it runs, loads the
+// same pages in the background and changes only what differs, so nothing
+// flashes, moves or loses its place. It reads what it needs from the page:
+// data-live is what the screen was drawn from, data-poll how soon to look
+// again, data-key names a thing that stays itself between two drawings.
 const uiHead = `{{define "head"}}<!doctype html>
-<html lang="en"{{with .Theme}} data-theme="{{.}}"{{end}}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-{{if .Refresh}}<meta http-equiv="refresh" content="{{.Refresh}}">{{end}}
+<html lang="en"{{with .Theme}} data-theme="{{.}}"{{end}}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+{{if .Refresh}}{{if .Live}}<noscript><meta http-equiv="refresh" content="{{.Refresh}}"></noscript>{{else}}<meta http-equiv="refresh" content="{{.Refresh}}">{{end}}{{end}}
 <title>{{.Title}}</title>
 <link rel="manifest" href="/ui/manifest.webmanifest"><link rel="icon" href="/ui/favicon.ico" sizes="48x48"><link rel="icon" href="/ui/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/ui/apple-touch-icon.png">
 <meta name="application-name" content="Watsagent"><meta name="apple-mobile-web-app-title" content="Watsagent">
-{{if eq .Theme "light"}}<meta name="theme-color" content="#f6f7f5">{{else if eq .Theme "dark"}}<meta name="theme-color" content="#111513">{{else}}<meta name="theme-color" content="#f6f7f5" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#111513" media="(prefers-color-scheme: dark)">{{end}}
+{{if eq .Theme "light"}}<meta name="theme-color" content="#f5f6f5">{{else if eq .Theme "dark"}}<meta name="theme-color" content="#252727">{{else}}<meta name="theme-color" content="#f5f6f5" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#252727" media="(prefers-color-scheme: dark)">{{end}}
 <link rel="preload" href="/ui/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/ui/tokens.css?v={{tokensv}}"><link rel="stylesheet" href="/ui/components.css?v={{componentsv}}">
 {{if .Script}}<script src="/ui/passkey.js" defer></script>{{end}}{{range .Scripts}}<script src="{{.}}" defer></script>{{end}}
-</head><body class="{{if or .Signedout .UpdateRequired}}bare{{else if .Welcome}}bare welcome-shell{{else if .Setup}}setup-shell{{else}}app-shell{{end}}{{if .Fit}} fit{{end}}{{if .Refresh}} refreshing{{end}}">
-{{if or .Signedout .UpdateRequired}}{{else if .Welcome}}{{else if .Setup}}{{template "topbar" .}}{{else}}{{template "rail" .}}{{end}}<main{{if .Full}} class="full"{{else if .Wide}} class="wide{{if .Fit}} fit{{end}}"{{end}}>
-{{with .Setup}}{{template "stepper" .}}{{end}}{{if .LinkAlert}}<p class="notice bad" role="status"><strong>{{.LinkAlert}}</strong> <a href="/ui/connection">{{.LinkAlertAction}}</a></p>{{end}}{{if .Warn}}<p class="notice warn" role="status"><strong>{{.Warn}}</strong>{{if .WarnSetup}} <a href="/ui/settings#login">Start at login</a>{{end}}</p>{{end}}{{with .UpdateBanner}}<div class="notice ok notice-row" role="status"><span>{{if eq .State "downloading"}}Downloading Watsagent {{.Version}}{{if .HasTotal}} ({{.Percent}}%){{end}}…{{else if eq .State "verifying"}}Checking Watsagent {{.Version}}…{{else if eq .State "installing"}}Installing Watsagent {{.Version}}. Watsagent restarts in a moment.{{else}}<strong>Watsagent {{.Version}} is ready.</strong>{{if not .CanInstall}}{{if .Instruction}} {{.Instruction}}{{end}}{{else if $.Remote}} Update Watsagent on the computer running it.{{end}}{{end}}</span>{{if eq .State "available"}}{{if and .CanInstall $.Gate (not $.Remote)}}<form method="post" action="/ui/setup/update" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="go" name="action" value="install">Install</button></form>{{else if .Page}}<a href="{{.Page}}" target="_blank" rel="noopener">Release notes</a>{{else}}<a href="/ui/settings#update">Update</a>{{end}}{{end}}</div>{{end}}{{end}}
-{{define "notice"}}{{if .Notice}}<p role="status" class="notice {{if .NoticeOK}}ok{{else}}bad{{end}}"><strong>{{.Notice}}</strong></p>{{end}}{{end}}
-{{define "rail"}}<nav class="rail" aria-label="Watsagent">
-<a class="rail-logo" href="/ui/" title="{{if .LinkAlert}}{{.LinkAlert}}{{else if .LinkBad}}WhatsApp needs attention{{else if .Warn}}{{.Warn}}{{else}}Watsagent is running{{end}}"><img src="/ui/icon.svg" alt="Watsagent" width="36" height="36"><span class="rail-dot{{if .LinkBad}} bad{{else if .Warn}} warn{{end}}"></span></a>
-{{if .AgentOnly}}<a class="rail-i" href="/ui/home" title="Home" aria-label="Home"{{if eq .Page "home"}} aria-current="page"{{end}}>{{template "icon" "home"}}</a>
-{{else}}<a class="rail-i" href="/ui/chats" title="Chats" aria-label="Chats"{{if eq .Page "chats"}} aria-current="page"{{end}}>{{template "icon" "chats"}}</a>
-{{end}}<a class="rail-i" href="/ui/agents" title="Agents" aria-label="Agents"{{if eq .Page "agents"}} aria-current="page"{{end}}>{{template "icon" "agents"}}</a>
-<a class="rail-i" href="/ui/approvals" title="Approvals{{if .Waiting}}: {{.Waiting}} waiting{{end}}" aria-label="Approvals{{if .Waiting}}, {{.Waiting}} waiting{{end}}"{{if eq .Page "approvals"}} aria-current="page"{{end}}>{{template "icon" "approvals"}}{{if .Waiting}}<span class="rail-badge" aria-hidden="true">{{.Waiting}}</span>{{end}}</a>
-<span class="rail-sp"></span>
-<a class="rail-i" href="/ui/settings" title="Settings" aria-label="Settings"{{if eq .Page "settings"}} aria-current="page"{{end}}>{{template "icon" "settings"}}</a>
+</head><body class="{{if or .Signedout .UpdateRequired .Welcome}}bare{{else if .Setup}}setup{{else}}shell{{end}}{{if .Fit}} fit{{end}}"{{with .Live}} data-live="{{.}}"{{end}}{{if .Refresh}} data-poll="{{.Refresh}}"{{end}}{{if .Remote}} data-remote{{end}}>
+{{if or .Signedout .UpdateRequired .Welcome}}{{else if .Setup}}{{with .Setup}}{{template "steps" .}}{{end}}{{else}}{{template "side" .}}<div class="col">
+{{if .LinkAlert}}<p class="notice bad" role="status"><strong>{{.LinkAlert}}</strong> <a href="/ui/connection">{{.LinkAlertAction}}</a></p>{{end}}{{if .Warn}}<p class="notice" role="status">{{.Warn}}{{if .WarnSetup}} <a href="/ui/settings#login">Start at login</a>{{end}}</p>{{end}}
+{{end}}<div class="toasts" aria-live="polite">{{if and .Notice .NoticeOK}}<p class="toast" role="status">{{template "icon" "check"}}{{.Notice}}</p>{{end}}</div>
+<main tabindex="-1" data-view="{{.View}}" class="{{if .Full}}split{{if .Picked}} picked{{end}}{{else}}page{{end}}{{if .Fit}} fit{{end}}">
+{{end}}
+{{define "foot"}}</main>{{if not (or .Signedout .UpdateRequired .Welcome .Setup)}}</div>{{end}}</body></html>
+{{end}}
+{{define "notice"}}{{if and .Notice (not .NoticeOK)}}<p role="alert" class="notice bad" data-key="notice">{{.Notice}}</p>{{end}}{{end}}
+{{define "side"}}<nav class="side" aria-label="Watsagent" data-slide>
+<a class="side-brand" href="/ui/"><img src="/ui/icon.svg" alt="" width="26" height="26"><span>Watsagent</span></a>
+{{if .AgentOnly}}<a class="side-i" href="/ui/home"{{if eq .Page "home"}} aria-current="page"{{end}}>{{template "icon" "home"}}Home{{template "waiting" .}}</a>
+{{else}}<a class="side-i" href="/ui/chats"{{if eq .Page "chats"}} aria-current="page"{{end}}>{{template "icon" "chats"}}Chats</a>
+<a class="side-i" href="/ui/approvals"{{if eq .Page "approvals"}} aria-current="page"{{end}}>{{template "icon" "approvals"}}Approvals{{template "waiting" .}}</a>
+{{end}}<a class="side-i" href="/ui/agents"{{if eq .Page "agents"}} aria-current="page"{{end}}>{{template "icon" "agents"}}Agents</a>
+<a class="side-i" href="/ui/settings"{{if eq .Page "settings"}} aria-current="page"{{end}}>{{template "icon" "settings"}}Settings</a>
+<span class="side-sp"></span>
+{{with .UpdateBanner}}<div class="side-new" data-key="update">{{if eq .State "available"}}<strong>Version {{.Version}} is ready</strong>{{if and .CanInstall $.Gate (not $.Remote)}}<form method="post" action="/ui/setup/update"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="go" name="action" value="install" data-wait="Waiting for {{$.Gate}}">Update</button></form>{{else}}<a href="/ui/settings#update">See how</a>{{end}}{{else}}<strong>{{if eq .State "downloading"}}Downloading {{.Version}}{{if .HasTotal}}, {{.Percent}}%{{end}}{{else if eq .State "verifying"}}Checking {{.Version}}{{else}}Installing {{.Version}}{{end}}</strong><span class="cap">Watsagent restarts by itself.</span>{{end}}</div>{{end}}
+<a class="side-state" href="{{if .LinkBad}}/ui/connection{{else}}/ui/settings{{end}}" role="status"><span class="dot {{.StateTone}}"></span>{{.State}}</a>
 </nav>{{end}}
-{{define "topbar"}}<header class="topbar"><span class="brand"><img src="/ui/icon.svg" alt="" width="28" height="28">Watsagent</span>{{with .Setup}}{{if .Status}}<span class="pill {{.Tone}}" role="status">{{.Status}}</span>{{end}}{{end}}</header>{{end}}
-{{define "stepper"}}<ol class="stepper" aria-label="Setup steps">{{range .Steps}}<li{{if .Done}} class="done"{{end}}{{if .Current}} aria-current="step"{{end}}>{{if .Href}}<a href="{{.Href}}">{{end}}<span class="dot">{{if .Done}}✓{{else}}{{.N}}{{end}}</span> {{.Label}}{{if .Href}}</a>{{end}}</li>{{end}}</ol>{{end}}
+{{define "waiting"}}{{if .Waiting}}<span class="badge" data-key="waiting"><span class="sr-only">, </span>{{.Waiting}}<span class="sr-only"> waiting</span></span>{{end}}{{end}}
+{{define "steps"}}<ol class="steps-h" aria-label="Setup, step {{.At}} of {{len .Steps}}">{{range .Steps}}<li{{if .Done}} class="done"{{end}}{{if .Current}} aria-current="step"{{end}}>{{if .Href}}<a href="{{.Href}}" title="{{.Label}}" aria-label="{{.Label}}"><i></i></a>{{else}}<i title="{{.Label}}"></i>{{end}}</li>{{end}}</ol>{{end}}
 ` + uiIcons
 
-// uiIcons are the line icons the rail and the chats tools use, drawn inline
-// so they follow the text colour. Each is decorative: its link names it.
-const uiIcons = `{{define "icon"}}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">{{if eq . "chats"}}<path d="M4 5h16v11H9l-5 4z"/>{{else if eq . "home"}}<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>{{else if eq . "sent"}}<path d="M21 3 10 14"/><path d="m21 3-7 18-4-7-7-4z"/>{{else if eq . "agents"}}<rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 8V4"/><circle cx="12" cy="3.5" r="1"/><circle cx="9.5" cy="13" r="1"/><circle cx="14.5" cy="13" r="1"/>{{else if eq . "approvals"}}<path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="m9 12 2 2 4-4"/>{{else if eq . "settings"}}<path d="M10.8 4.9L11.0 2.5L13.0 2.5L13.2 4.9L16.1 6.1L18.0 4.6L19.4 6.0L17.9 7.9L19.1 10.8L21.5 11.0L21.5 13.0L19.1 13.2L17.9 16.1L19.4 18.0L18.0 19.4L16.1 17.9L13.2 19.1L13.0 21.5L11.0 21.5L10.8 19.1L7.9 17.9L6.0 19.4L4.6 18.0L6.1 16.1L4.9 13.2L2.5 13.0L2.5 11.0L4.9 10.8L6.1 7.9L4.6 6.0L6.0 4.6L7.9 6.1z"/><circle cx="12" cy="12" r="3"/>{{else if eq . "all"}}<path d="M4 6h16M4 12h16M4 18h16"/>{{else if eq . "pick"}}<rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 3 3 5-6"/>{{else if eq . "new"}}<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13 7 4 4"/>{{end}}</svg>{{end}}`
+// uiIcons are the line icons, drawn inline so they follow the text colour.
+// Each is decorative: the words beside it, or its button's label, name it.
+const uiIcons = `{{define "icon"}}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">` +
+	`{{if eq . "chats"}}<path d="M12 4c5 0 8.5 3.2 8.5 7.5S17 19 12 19c-1.1 0-2.2-.2-3.2-.5L4 20l1.4-3.9A7 7 0 0 1 3.5 11.500C3.5 7.2 7 4 12 4z"/>` +
+	`{{else if eq . "home"}}<path d="M4 10.5 12 4l8 6.500V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z"/>` +
+	`{{else if eq . "agents"}}<rect x="4.5" y="8" width="15" height="11" rx="3.5"/><path d="M12 8V4.500M9.5 12.5v2M14.5 12.5v2M2.5 12.5v2.500M21.5 12.5v2.5"/>` +
+	`{{else if eq . "approvals"}}<circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.3 2.4 2.4 4.6-5"/>` +
+	`{{else if eq . "settings"}}<path d="M4 7h9M17.5 7H20M4 17h2.500M11 17h9"/><circle cx="15.2" cy="7" r="2.3"/><circle cx="8.8" cy="17" r="2.3"/>` +
+	`{{else if eq . "sent"}}<path d="M20.5 3.5 10 14M20.5 3.5 14 20.5 10 14l-6.5-4z"/>` +
+	`{{else if eq . "new"}}<path d="M11 5H6.500A2.5 2.5 0 0 0 4 7.5v10A2.5 2.5 0 0 0 6.5 20h10a2.5 2.5 0 0 0 2.5-2.500V13"/><path d="M17.7 3.8a1.75 1.75 0 0 1 2.5 2.500L12.5 14l-3.3.80.8-3.3z"/>` +
+	`{{else if eq . "search"}}<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/>` +
+	`{{else if eq . "more"}}<g fill="currentColor" stroke="none"><circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/></g>` +
+	`{{else if eq . "up"}}<path d="M12 19V5.500M6 11.5l6-6 6 6"/>` +
+	`{{else if eq . "down"}}<path d="M12 5v13.500M6 12.5l6 6 6-6"/>` +
+	`{{else if eq . "chev"}}<path d="m9 5.5 6.5 6.500L9 18.5"/>` +
+	`{{else if eq . "back"}}<path d="M15 5.5 8.5 12l6.5 6.5"/>` +
+	`{{else if eq . "check"}}<path d="m5 12.8 4.5 4.500L19 7.5"/>` +
+	`{{else if eq . "warn"}}<path d="M12 4.5 21 19.500H3z"/><path d="M12 10.5v4M12 17v.1"/>` +
+	`{{else if eq . "phone"}}<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/>` +
+	`{{else if eq . "load"}}<path d="M12 4.500V15M7.5 10.8l4.5 4.5 4.5-4.500M5.5 19.5h13"/>` +
+	`{{else if eq . "image"}}<rect x="3.5" y="5" width="17" height="14" rx="3"/><circle cx="9" cy="10" r="1.5"/><path d="m4 17 5-4.5 3.5 3 3-2.5 5 4"/>` +
+	`{{else if eq . "video"}}<rect x="3.5" y="6" width="12" height="12" rx="3"/><path d="m15.5 10.5 5-2.5v8l-5-2.5"/>` +
+	`{{else if eq . "audio"}}<path d="M9 17.500V6l10-2v11.5"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/>` +
+	`{{else if eq . "voice"}}<rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/>` +
+	`{{else if eq . "sticker"}}<path d="M20 12a8 8 0 1 0-8 8z"/><path d="M20 12c-4.5 0-8 3.5-8 8M9 10v.100M14 9v.1"/>` +
+	`{{else}}<path d="M7 3.5h7l4.5 4.500V18A2.5 2.5 0 0 1 16 20.500H7A2.5 2.5 0 0 1 4.5 18V6A2.5 2.5 0 0 1 7 3.5z"/><path d="M13.5 3.500V8.5h5"/>{{end}}</svg>{{end}}`
 
 // uiFuncs are the helpers every page template may call.
 var uiFuncs = template.FuncMap{
 	"tokensv":     func() string { return tokensCSSVersion },
 	"componentsv": func() string { return componentsCSSVersion },
+	"listctx": func(csrf, gate string, onPage bool, l listRow) listView {
+		v := listView{CSRF: csrf, Gate: gate, L: l}
+		if onPage {
+			v.Back = "view"
+		}
+		return v
+	},
+	"outtabs": func(at string, agentOnly bool, waiting int) outTabs { return outTabs{at, agentOnly, waiting} },
 	"requests": func(reqs []uiAgentRequest, csrf, gate, back string) requestsView {
 		return requestsView{Requests: reqs, CSRF: csrf, Gate: gate, Back: back}
 	},
 }
 
-var uiTemplate = template.Must(template.New("ui").Funcs(uiFuncs).Parse(uiHead + uiAgentIcons + uiRequestRows + `{{template "head" .}}
-{{if .Signedout}}<div class="brand-head"><img src="/ui/icon.svg" alt="" width="40" height="40"><h1>Watsagent</h1></div>
-{{template "notice" .}}<section class="card">{{if .Remote}}
-<p>Signed out. Reload the page.</p>{{else}}
-<p>Signed out.</p>
-{{if .Gate}}<form method="post" action="/ui/signin" class="btn-row"><input type="hidden" name="next" value="{{.Next}}"><button class="go">Sign in</button> <span class="mut">Asks for {{.Gate}}.</span></form>
-<p class="mut">Or open Watsagent again from its icon, or run <code>watsagent web</code> in a terminal.</p>{{else}}
-<p>Open Watsagent again from its icon, or run <code>watsagent web</code> in a terminal, to sign in.</p>{{end}}{{end}}</section>
+var uiTemplate = template.Must(template.New("ui").Funcs(uiFuncs).Parse(uiHead + uiAgentIcons + uiRequestRows + uiOutTabs + `{{template "head" .}}
+{{if .Signedout}}<div class="hello"><img class="brand-mark" src="/ui/icon.svg" alt="" width="56" height="56"><h1>Signed out</h1>
+{{template "notice" .}}{{if .Remote}}<p class="mut">Reload the page to sign in again.</p>
+{{else if .Gate}}<p class="mut">Watsagent locks itself when you have not used it for a while.</p>
+<form method="post" action="/ui/signin"><input type="hidden" name="next" value="{{.Next}}"><button class="go big">Sign in with {{.Gate}}</button></form>
+<p class="cap">Or open Watsagent again from its icon, or run <code>watsagent web</code> in a terminal.</p>
+{{else}}<p class="mut">Open Watsagent again from its icon, or run <code>watsagent web</code> in a terminal, to sign in.</p>{{end}}</div>
 {{else}}
-<h1>Approvals</h1>
+{{template "outtabs" (outtabs "waiting" .AgentOnly .Waiting)}}
 {{template "notice" .}}
-{{if .Gate}}<p class="mut">Each approval asks for {{.Gate}} on this {{if .Remote}}device{{else}}computer{{end}}, showing exactly what you approve. This page cannot approve anything by itself.</p>
-{{else if .Remote}}<p class="notice bad">To approve from this device, <a href="/ui/settings#devices">set it up with a passkey</a> once. Or approve on the computer running Watsagent.</p>
-{{else}}<p class="notice bad">This computer cannot show a system confirmation, so this page only shows requests. Approve in a terminal with <code>watsagent actions approve REQUEST_ID</code>.</p>{{end}}
-<div class="label label-row"><span>Agents asking to send{{with .AgentPending}} · {{len .}}{{end}}</span>{{if gt (len .AgentPending) 1}}<form method="post" action="/ui/decide"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="ghost" name="action" value="decline-all">Not now to all</button></form>{{end}}</div>
-{{if .AgentPending}}{{template "requests" (requests .AgentPending .CSRF .Gate "")}}
-<p class="sub">Approving sends exactly that message once. The agent gets no other access.</p>
-{{else}}<p class="card mut">No agent is asking to send anything.</p>{{end}}
-<p class="label">Your delete confirmations</p>
-{{if .Pending}}<div class="card rows">{{range .Pending}}<div class="item"><div class="grow"><strong>{{.Effect}}</strong><div class="meta">Request {{.Short}}, about {{.Minutes}} min left</div></div>
-<form method="post" action="/ui/decide"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="id" value="{{.ID}}"><button class="ghost" name="action" value="reject">Reject</button>{{if $.Gate}}<button class="go" name="action" value="approve">Approve</button>{{end}}</form></div>
-{{end}}</div>{{else}}<p class="card mut">Nothing is waiting.</p>{{end}}
-<p><a href="/ui/approvals">Refresh</a></p>
+{{if not .Gate}}<p class="notice bad">{{if .Remote}}To approve from this device, <a href="/ui/settings#devices">set it up with a passkey</a> once. You can decline without it.{{else}}This computer cannot show a system confirmation, so you can only decline here. Approve in a terminal with <code>watsagent actions approve REQUEST_ID</code>.{{end}}</p>{{end}}
+{{template "requests" (requests .AgentPending .CSRF .Gate "")}}
+{{if .AgentPending}}<div class="btns">{{if .Gate}}<p class="cap grow">Approving asks for {{.Gate}}, then sends exactly that message once.</p>{{end}}{{if gt (len .AgentPending) 1}}<form method="post" action="/ui/decide"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="quiet" name="action" value="decline-all">Decline all</button></form>{{end}}</div>
+{{else if not .Pending}}<div class="empty">{{template "icon" "approvals"}}<strong>Nothing needs you</strong><span>When an agent wants to message someone outside your synced chats, it asks here first.</span></div>{{end}}
+{{if .Pending}}<section class="group"><h2>Your delete confirmations</h2>
+{{range .Pending}}<article class="ask risk" data-key="{{.ID}}"><p><strong>{{.Effect}}</strong></p>
+<div class="ask-f"><span class="cap">Request {{.Short}}, about {{.Minutes}} min left</span><form method="post" action="/ui/decide"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="id" value="{{.ID}}"><button name="action" value="reject">Decline</button>{{if $.Gate}}<button class="danger" name="action" value="approve" data-wait="Waiting for {{$.Gate}}">Approve</button>{{end}}</form></div></article>
+{{end}}</section>{{end}}
 {{end}}
-</main></body></html>
-`))
+{{template "foot" .}}`))
+
+// uiOutTabs heads the two screens about messages that leave in the person's
+// name: the ones waiting for a yes, and the ones already sent.
+const uiOutTabs = `{{define "outtabs"}}<header class="page-h"><h1 class="grow">{{if eq .At "sent"}}Sent{{else}}Approvals{{end}}</h1>
+<nav class="seg" data-slide aria-label="Messages going out"><a href="{{if .AgentOnly}}/ui/home{{else}}/ui/approvals{{end}}"{{if eq .At "waiting"}} aria-current="page"{{end}}>Waiting{{if .Waiting}} <span class="n">{{.Waiting}}</span>{{end}}</a><a href="/ui/sent"{{if eq .At "sent"}} aria-current="page"{{end}}>Sent</a></nav></header>{{end}}`
+
+type outTabs struct {
+	At        string
+	AgentOnly bool
+	Waiting   int
+}

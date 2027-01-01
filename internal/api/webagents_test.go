@@ -91,7 +91,7 @@ func TestOpenSendingIsSwitchedOnOnlyAfterTheSystemConfirmation(t *testing.T) {
 		t.Fatalf("the prompt must say what is being allowed: %q", prompts)
 	}
 	_, page, _ := c.get("/ui/agents")
-	if !strings.Contains(page, "On until") || !strings.Contains(page, "Turn off now") || !strings.Contains(page, "0 of 15 messages, 0 of 5 new numbers") {
+	if !strings.Contains(page, "On until") || !strings.Contains(page, `value="openoff" aria-checked="true"`) || !strings.Contains(page, "0 of 15 messages and 0 of 5 new numbers used this hour") {
 		t.Fatalf("agents page while on:\n%s", page)
 	}
 	// Turning it off asks for nothing.
@@ -110,9 +110,16 @@ func TestOpenSendingIsSwitchedOnOnlyAfterTheSystemConfirmation(t *testing.T) {
 func TestAgentsPageIsReadOnlyWithoutASystemConfirmation(t *testing.T) {
 	f, c, csrf := agentsFixture(t, nil)
 	grantLegacyOnDemand(t, f.dir, "helper", agentauth.ScopeReadChats, agentauth.ScopeReadMessages)
-	_, page, _ := c.get("/ui/agents")
-	if !strings.Contains(page, "read-only") || strings.Contains(page, "Turn on for 1 hour") || strings.Contains(page, "Allow sending") || strings.Contains(page, "Allow photos and files") {
-		t.Fatalf("a computer with no confirmation was offered a way to widen access:\n%s", page)
+	for _, path := range []string{"/ui/agents", "/ui/agents/view?a=helper"} {
+		_, page, _ := c.get(path)
+		if !strings.Contains(page, "you can only take power away from agents") {
+			t.Fatalf("%s does not say why nothing can be allowed here:\n%s", path, page)
+		}
+		for _, action := range []string{"openon", "allowsend", "allowmedia", "listresume"} {
+			if strings.Contains(page, `value="`+action+`"`) {
+				t.Fatalf("%s: a computer with no confirmation was offered %s:\n%s", path, action, page)
+			}
+		}
 	}
 	for _, form := range []url.Values{{"action": {"openon"}}, {"action": {"allowsend"}, "agent": {"helper"}}, {"action": {"allowmedia"}, "agent": {"helper"}}} {
 		form.Set("csrf", csrf)
@@ -177,7 +184,7 @@ func TestAllowingAndStoppingPhotosAndFilesForAnAgent(t *testing.T) {
 		_, _, hd := c.post("/ui/agents", url.Values{"csrf": {csrf}, "action": {action}, "agent": {"helper"}})
 		return notice(hd)
 	}
-	if _, page, _ := c.get("/ui/agents"); !strings.Contains(page, "Allow photos and files") {
+	if _, page, _ := c.get("/ui/agents/view?a=helper"); !strings.Contains(page, `value="allowmedia" aria-checked="false"`) {
 		t.Fatalf("the page does not offer it:\n%s", page)
 	}
 	if got := post("allowmedia"); got != "declined" || f.client(t, "helper").HasScope(agentauth.ScopeReadMedia) {
@@ -215,11 +222,11 @@ func TestOpenSendsShowOnTheAgentsAndSentPages(t *testing.T) {
 		}
 	}
 	_, page, _ := c.get("/ui/agents")
-	if !strings.Contains(page, "1 of 15 messages, 1 of 5 new numbers") || !strings.Contains(page, "Recent open sends") || strings.Contains(page, "Family Group") {
+	if !strings.Contains(page, "1 of 15 messages and 1 of 5 new numbers used this hour") || strings.Contains(page, "Family Group") {
 		t.Fatalf("only open sends belong in the open sending summary:\n%s", page)
 	}
 	_, page, _ = c.get("/ui/sent")
-	if !strings.Contains(page, "open sending, new number") {
+	if !strings.Contains(page, "Open sending, new number") {
 		t.Fatalf("the sent page does not mark open sends:\n%s", page)
 	}
 }

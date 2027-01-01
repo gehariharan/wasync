@@ -14,9 +14,20 @@ import (
 // the browser sending as themselves, the same as `wasync send`, so it needs the
 // signed-in page session and its form token but no extra confirmation. The
 // message is sent once and the page then redirects, so reloading cannot send it
-// again. A message that was not sent is not kept: the form just comes back empty.
+// again. app.js asks for JSON instead (composeReply): the message shows in the
+// chat at once, and stays there with a way to send it again when it did not go.
 
 const composeFormLimit = 32 << 10
+
+// composeReply answers a message sent by app.js.
+type composeReply struct {
+	OK     bool   `json:"ok"`
+	Notice string `json:"notice"`
+	// ID is the WhatsApp message ID, which the chat's own copy will carry.
+	ID string `json:"id,omitempty"`
+	// Unsure says WhatsApp did not answer in time: the message may have gone.
+	Unsure bool `json:"unsure,omitempty"`
+}
 
 // composeNewPage is the chats page with a new message to a phone number open
 // in the right pane.
@@ -29,7 +40,12 @@ func (h *handler) composeSend(w http.ResponseWriter, r *http.Request, sess uiSes
 		return
 	}
 	chat, to, text := strings.TrimSpace(r.PostForm.Get("chat")), strings.TrimSpace(r.PostForm.Get("to")), r.PostForm.Get("text")
+	result := whatsapp.SendResult{}
 	back := func(path string, q url.Values, notice string) {
+		if r.Header.Get("Accept") == "application/json" {
+			writeJSON(w, http.StatusOK, composeReply{OK: notices[notice].ok, Notice: notices[notice].text, ID: result.MessageID, Unsure: !notices[notice].ok && result.MessageID != ""})
+			return
+		}
 		q.Set("n", notice)
 		http.Redirect(w, r, path+"?"+q.Encode(), http.StatusSeeOther)
 	}
@@ -68,7 +84,8 @@ func (h *handler) composeSend(w http.ResponseWriter, r *http.Request, sess uiSes
 		}
 		return
 	}
-	result, err := h.sender(r.Context(), in)
+	var err error
+	result, err = h.sender(r.Context(), in)
 	h.recordSent(sentlog.Owner, "send", in.To, result, err)
 	notice := "sentok"
 	if err != nil {

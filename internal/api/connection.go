@@ -63,7 +63,7 @@ func (h *handler) connectionPage(w http.ResponseWriter, r *http.Request, sess ui
 	d := &connectionData{
 		uiData: uiData{
 			CSRF:   sess.csrf,
-			Title:  info.Headline + " · Watsagent",
+			Title:  info.Headline,
 			Remote: remoteLogin(r) != "",
 		},
 		Headline:     info.Headline,
@@ -141,23 +141,17 @@ func (h *handler) connectionReconnect(w http.ResponseWriter, r *http.Request, se
 	http.Redirect(w, r, connectionPath+"?from=reconnect", http.StatusSeeOther)
 }
 
-var connectionTemplate = template.Must(template.New("connection").Funcs(uiFuncs).Parse(uiHead + `{{template "head" .}}
-<div class="stage">
+var connectionTemplate = template.Must(template.New("connection").Funcs(uiFuncs).Parse(uiHead + uiQR + `{{template "head" .}}
 {{template "notice" .}}
-<h1>{{.Headline}}</h1>
-<p class="lead">{{.Body}}</p>
-{{if .Pairing}}<div class="link-grid"><div class="qr">{{.QR}}</div>
-<div><ol class="howto"><li>Open WhatsApp on your phone</li><li>Settings → Linked devices</li><li>Link a device, then scan this code</li></ol>
-<p class="waiting">Waiting for your phone…</p><p class="sub">The code refreshes by itself.</p></div></div>
-{{else if .WaitingQR}}<p class="waiting">Getting a code from WhatsApp…</p>
-{{else if .Reconnecting}}<p class="waiting">Reconnecting to WhatsApp…</p>
+<section class="hero"><span class="hero-ic bad">{{template "icon" "warn"}}</span><div class="grow"><h1>{{.Headline}}</h1><span class="cap">{{.Body}}</span></div></section>
+{{if .Pairing}}{{template "qr" .QR}}
+{{else if .WaitingQR}}<p class="waiting" role="status"><span class="spin"></span>Getting a code from WhatsApp</p>
+{{else if .Reconnecting}}<p class="waiting" role="status"><span class="spin"></span>Reconnecting to WhatsApp</p>
 {{else}}{{if .Failure}}<p class="notice bad">{{.Failure}}</p>{{end}}
-<div class="btn-row">
-{{if eq .Action "relink"}}{{if .CanRelink}}<form method="post" action="/ui/connection/relink"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="go">{{if .Failure}}Get a new code{{else}}{{.ActionLabel}}{{end}}</button></form>{{else}}<p class="mut">Run <code>watsagent login</code> in a terminal to link again.</p>{{end}}
-{{else if eq .Action "reconnect"}}{{if .CanReconnect}}<form method="post" action="/ui/connection/reconnect"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="go">{{.ActionLabel}}</button></form>{{else}}<p class="mut">Restart Watsagent to reconnect.</p>{{end}}
-{{else if eq .Action "update"}}<a class="btn go" href="/ui/settings#update">{{.ActionLabel}}</a>
-{{else}}<a class="btn go" href="{{.ArchiveHref}}">{{.ActionLabel}}</a>{{end}}
+<div class="btns">
+{{if eq .Action "relink"}}{{if .CanRelink}}<form method="post" action="/ui/connection/relink"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="go big">{{if .Failure}}Get a new code{{else}}{{.ActionLabel}}{{end}}</button></form>{{else}}<p class="mut">Run <code>watsagent login</code> in a terminal to link again.</p>{{end}}
+{{else if eq .Action "reconnect"}}{{if .CanReconnect}}<form method="post" action="/ui/connection/reconnect"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="go big">{{.ActionLabel}}</button></form>{{else}}<p class="mut">Restart Watsagent to reconnect.</p>{{end}}
+{{else if eq .Action "update"}}<a class="btn go big" href="/ui/settings#update">{{.ActionLabel}}</a>{{end}}
+<a class="btn quiet" href="{{.ArchiveHref}}">{{if eq .Action "relink" "reconnect" "update"}}Look at my chats meanwhile{{else}}{{.ActionLabel}}{{end}}</a>
 </div>{{end}}
-</div>
-</main></body></html>
-`))
+{{template "foot" .}}`))

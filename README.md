@@ -96,23 +96,22 @@ waits for **I understand**. Then four steps:
    Once linked, choose how you will use Watsagent: **For my AI agents only** (the default: Watsagent
    hides its own chat screens and opens on Home) or **Also read my chats here**. You can change
    it later in Settings.
-2. **Chats.** Tick the chats Watsagent should keep on this computer, with search, Groups and People
-   tabs, and the chats you chose listed beside them. Nothing else is archived, and agents see
-   none of them until you connect one. Untick **Also save photos, videos and files** to keep
-   text only.
-3. **Keep running.** Turn on **Start Watsagent when I log in** (macOS and Windows). It adds a login
+2. **Chats.** Switch on the chats Watsagent should keep on this computer, with search and Syncing,
+   Groups and People tabs. Nothing else is archived, and agents see none of them until you
+   connect one. Untick **Save photos, videos and files** to keep text only.
+3. **Keep running.** Turn on **Start when I log in** (macOS and Windows). It adds a login
    item for your account only, with no administrator rights, that runs `watsagent serve` (or, when
    the [Watsagent app](docs/desktop.md#start-when-i-log-in) started Watsagent, opens the app). Turning
    it on or off asks nothing, and only works on the computer running Watsagent.
-4. **Agent** (optional). Pick ChatGPT & Codex, Claude Code or Claude Desktop. **Show the lines
-   it adds** shows the exact lines Watsagent will add to that app's own settings file. When you
+4. **Agent** (optional). Pick ChatGPT & Codex, Claude Code or Claude Desktop. **What this
+   changes** shows the exact lines Watsagent will add to that app's own settings file. When you
    press **Connect** and confirm, Watsagent gives the app its own credential (read, reply and react
    in every chat you sync, now and later; editing is off; to message any other chat or a new
    number it asks you to approve each message), saves it where only that app's WhatsApp tools
    read it, keeps a copy of the settings file, and adds the tools; for Codex it also adds the
    WhatsApp plugin. Restart the app, and the page shows when it last called Watsagent.
    **Disconnect** takes the entry out and revokes the credential. For any other app, pick
-   **Other**: Watsagent creates a credential with the same abilities, saves it straight to where
+   **Another app**: Watsagent creates a credential with the same abilities, saves it straight to where
    `watsagent-axi` reads it, never showing it, and shows the block to paste into the app.
 
 Connecting an agent widens what runs on your behalf, so it asks your computer to confirm (Touch
@@ -132,25 +131,26 @@ watsagent web
 
 With Watsagent running, `watsagent web` opens the web app in your browser through a one-time link
 that works for two minutes and is never printed. It stays signed in while you use it; if a page
-signs you out, press **Sign in** and confirm. Its pages are icons on the rail down the left
-side:
+signs you out, press **Sign in** and confirm. Its pages are in the sidebar on the
+left (along the bottom on a phone), which also says whether WhatsApp is connected:
 
-- **Home** (when Watsagent is for your AI agents only): what needs you (agents asking to send a
-  message), your connected agents and the chats they can use. Message text is not shown.
-- **Chats** (when you also read your chats here): your synced chats and their messages, side by
-  side. A small robot marks chats an agent can read. Write to an open chat from the box under
-  its messages, or start a message to a new number with the pencil icon; messages you send go
-  out once, as you. Use the tick-box icon to choose which chats sync, the paper-plane icon for
-  what was sent, and the chat header's **Downloads** setting to choose how attachments download
-  ([Media](docs/media.md)).
-- **Agents**: your connected agents, **Connect another agent**, **What was sent** (by you or by
-  an agent), and each agent's access; allow or stop sending, approve a paced list of phone
-  numbers for one agent, or switch on open sending for an hour.
+- **Home** (when Watsagent is for your AI agents only): what needs your OK (agents asking to send
+  a message), your connected agents and the chats they can use. Message text is not shown.
+- **Chats** (when you also read your chats here): your synced chats, newest first, beside the open
+  chat, with replies, reactions, edits, photos and files. Its header says when an agent can read
+  it. Write in the box under the messages (Return sends, Shift-Return starts a new line), or start
+  a message to anyone with the pencil (Cmd-N or Ctrl-N in the app); messages you send go out once, as you.
+  **Choose chats**, under the list, picks which chats sync, and the open chat's options menu
+  chooses how its photos and files download ([Media](docs/media.md)).
 - **Approvals**: messages agents are asking to send (also `watsagent approvals`), each approved on
-  its own, and your own delete confirmations.
-- **Settings** (the gear at the foot of the rail): how you use Watsagent, Appearance (System,
-  the default, Light or Dark), start at login, chats and media, agents, other devices, updates,
-  where your data is stored, and **Remove Watsagent**.
+  its own, and your own delete confirmations. Its **Sent** tab lists what you and your agents sent.
+- **Agents**: your connected agents, one page each. There you choose whether it may send messages
+  or open photos and files, approve a paced list of phone numbers for it, or disconnect it.
+  Beside them is the switch that lets agents message anyone for an hour.
+- **Settings**: how you use Watsagent, Appearance (Automatic, Light or Dark), start at login, chats
+  and media, other devices, updates, where your data is stored, and **Remove Watsagent**.
+
+Open pages follow along by themselves: new messages and requests appear without a reload.
 
 Anything that gives an agent more power asks your computer to confirm, and the operating-system
 prompt names exactly what you are approving. Stopping things never needs confirmation. The page
@@ -212,7 +212,7 @@ or `--chat` can read every archived chat.
    watsagent-axi's private credential file; if you decline, it prints it once for
    `WASYNC_AXI_TOKEN` or your agent's secret store.
 4. **Check the agent can reach Watsagent:** `watsagent-axi doctor`.
-5. **Choose what the agent can use** by syncing chats: in the setup page's chat picker, with
+5. **Choose what the agent can use** by syncing chats: in setup or under **Choose chats**, with
    `watsagent chats enable` or `watsagent chats disable`, or in the terminal UI. The agent follows
    your synced chats by itself.
 6. **To send to any other chat or a new number, the agent asks**, for example
@@ -319,7 +319,7 @@ You choose which chats have content captured. Chat discovery metadata is cached
 for selection; disabled chats' message bodies are discarded. Enabled chats can
 store sender identifiers, timestamps, message text and attachment metadata.
 Attachment files (images, documents, video, audio, stickers) of enabled chats download by
-default; untick **Also save photos, videos and files** to keep text only
+default; turn off **Save photos, videos and files** to keep text only
 ([Media](docs/media.md)). Search,
 the web app and the authenticated loopback API operate on your computer. Watsagent sends nothing to
 an AI service; an agent you connect yourself reads only what you grant it.

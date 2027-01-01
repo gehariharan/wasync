@@ -39,7 +39,7 @@ func (c *Client) ConfigureMedia(root string, enabled bool) {
 	c.mediaEnabled = enabled
 }
 
-// ConfigureSaveMedia gives the owner's "Also save photos, videos and files"
+// ConfigureSaveMedia gives the owner's "Save photos, videos and files"
 // setting, read each time an attachment arrives so a change applies at once.
 // Without it only the --download-media flag turns the default on.
 func (c *Client) ConfigureSaveMedia(on func() bool) { c.saveMedia = on }

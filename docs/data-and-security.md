@@ -186,7 +186,7 @@ Do not treat a protected directory or a separate session database as encryption.
 The web app (`watsagent web`, `watsagent setup`, `watsagent approvals`) is served by your running Watsagent
 on its loopback address. It opens through a one-time link that works for two minutes and is
 never printed. A signed-in page stays signed in while you use it (30 minutes after the last
-page, at most 12 hours); after that, or after Watsagent restarts, **Sign in** on the page asks your
+page, at most 12 hours; a page that refreshes by itself with nobody at it does not count); after that, or after Watsagent restarts, **Sign in** on the page asks your
 computer to confirm (Touch ID, your password or Windows Hello), or run `watsagent web` again. The
 page shows message text, so open it only on a computer you trust.
 

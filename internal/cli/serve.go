@@ -125,7 +125,7 @@ func (a *App) withAPI(ctx context.Context, cfg config.Config, store *storage.Sto
 }
 
 // configureMedia points a WhatsApp client at the media folder, the
-// --download-media flag and the owner's "Also save photos, videos and files"
+// --download-media flag and the owner's "Save photos, videos and files"
 // setting, which it reads each time an attachment arrives.
 func configureMedia(client any, cfg config.Config) {
 	if media, ok := client.(interface{ ConfigureMedia(string, bool) }); ok {

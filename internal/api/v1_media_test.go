@@ -100,7 +100,7 @@ func TestV1FetchMediaNeedsItsOwnPermissionAndASyncedChat(t *testing.T) {
 		t.Fatal(err)
 	}
 	status, body := f.request(t, "POST", f.mediaPath(t, "p1"), reader, "{}")
-	if e := wantV1Error(t, status, body, 403, query.CodeForbidden); !strings.Contains(e.Help, "Allow photos and files") {
+	if e := wantV1Error(t, status, body, 403, query.CodeForbidden); !strings.Contains(e.Help, "Open photos and files") {
 		t.Fatalf("help does not name the switch: %q", e.Help)
 	}
 	status, body = f.request(t, "POST", f.mediaPath(t, "t1"), agent, "{}")

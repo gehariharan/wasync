@@ -11,8 +11,8 @@ import (
 const appStarted = "wasync app"
 
 // The four setup steps (decision D1): link the phone, choose chats to sync,
-// keep wasync running, connect an agent. They share a plain top bar and a
-// centred stepper instead of the rail; the rail appears once setup is done.
+// keep wasync running, connect an agent. They share one centred column under
+// a line that fills up step by step; the sidebar appears once setup is done.
 const (
 	stepLink = iota + 1
 	stepChats
@@ -36,21 +36,16 @@ type stepView struct {
 	Done, Current bool
 }
 
-// setupFrame is what the top bar and the stepper show.
+// setupFrame is what the line above a setup step shows; At is the step's number.
 type setupFrame struct {
 	Steps []stepView
-	// Status is the top bar's pill ("Running", "Waiting for your phone");
-	// Tone colours it: "ok", "wait" or "bad".
-	Status, Tone string
+	At    int
 }
 
 // setupFrameFor builds the frame for step current. Steps before it are done
 // and can be gone back to; a later step opens only once a phone is linked.
 func (h *handler) setupFrameFor(current int, paired bool) *setupFrame {
-	f := &setupFrame{Status: "Running", Tone: "ok"}
-	if !paired {
-		f.Status, f.Tone = "Waiting for your phone", "wait"
-	}
+	f := &setupFrame{At: current}
 	for i, s := range setupSteps {
 		n := i + 1
 		v := stepView{N: n, Label: s.label, Done: n < current, Current: n == current}
@@ -78,16 +73,14 @@ func (h *handler) homePath() string {
 	return "/ui/chats"
 }
 
-// updateBanner is the short banner every app page shows when a newer Watsagent
+// updateBanner is the sidebar's note when a newer Watsagent
 // release is available (or while an update is being installed).
 type updateBanner struct {
-	Version     string
-	Page        string
-	CanInstall  bool
-	Instruction string
-	State       string
-	Percent     int
-	HasTotal    bool
+	Version    string
+	CanInstall bool
+	State      string
+	Percent    int
+	HasTotal   bool
 }
 
 func (h *handler) updateBanner(r *http.Request) *updateBanner {
@@ -100,15 +93,9 @@ func (h *handler) updateBanner(r *http.Request) *updateBanner {
 	}
 	switch s.State {
 	case update.StateAvailable:
-		return &updateBanner{
-			Version:     s.Latest.Version,
-			Page:        s.Latest.Page,
-			CanInstall:  s.CanInstall,
-			Instruction: s.Note,
-			State:       s.State,
-		}
+		return &updateBanner{Version: s.Latest.Version, CanInstall: s.CanInstall, State: s.State}
 	case update.StateDownloading, update.StateVerifying, update.StateInstalling:
-		b := &updateBanner{Version: s.Latest.Version, Page: s.Latest.Page, State: s.State}
+		b := &updateBanner{Version: s.Latest.Version, State: s.State}
 		if s.Progress != nil && s.Progress.Total > 0 {
 			b.Percent, b.HasTotal = s.Progress.Percent(), true
 		}

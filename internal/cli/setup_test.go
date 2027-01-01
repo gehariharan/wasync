@@ -357,14 +357,14 @@ func TestSetupLinksWhatsAppFromThePageAndOpensItByItself(t *testing.T) {
 			t.Fatalf("new code: %d", res.StatusCode)
 		}
 	}
-	page = waitFor("<svg")
+	page = waitFor(`<div class="qr"><svg`)
 	if strings.Contains(page, "TESTPAIRINGCODE") {
 		t.Fatal("the pairing code appeared as text")
 	}
 	close(client.scanned)
-	waitFor("Linked.")
+	waitFor("Your phone is linked.")
 	path = "/ui/setup/chats"
-	waitFor(`All<span class="n">2<`) // chat discovery finished after linking
+	waitFor(`All <span class="n">2<`) // chat discovery finished after linking
 	cancel()
 	if err := <-done; err != nil {
 		t.Fatal(err)

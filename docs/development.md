@@ -34,13 +34,20 @@ after rebuilding.
 ## Web app styles
 
 The web app's look lives in two shared stylesheets in `internal/api/webassets`:
-`tokens.css` holds the colours, type, spacing and shapes (light and dark), and
-`components.css` builds every page from them, including the icon rail. Pages
+`tokens.css` holds the colours, type, spacing, shapes and motion (light and dark), and
+`components.css` builds every page from them, including the sidebar. Pages
 carry no `<style>` blocks or `style` attributes, and their content policy only
 allows Watsagent's own stylesheets (`style-src 'self'`), so a new look is a class
 in `components.css`. `TestNoTemplateCarriesItsOwnStyles` fails on any inline
 style. The Inter typeface is bundled as a latin subset of Inter 4.1
 (`inter.woff2`, weights 400 to 700) with its licence beside it.
+
+Every page is drawn by the server and works as plain links and forms. `app.js`
+makes them feel like one app: it loads the next page in the background, changes
+only what differs, and animates it. It holds no page content of its own, so a
+change to a page is a change to its Go template. The hooks it reads (`data-key`,
+`data-live`, `data-send` and so on) are described at the top of the file.
+`website/design` keeps the website's own copy of the two stylesheets.
 
 ## Validation
 

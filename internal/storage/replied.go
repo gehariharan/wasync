@@ -34,6 +34,36 @@ func (s *Store) RepliedTo(ctx context.Context, account int64, chat string, ids [
 	return out, rows.Err()
 }
 
+// LastMessages returns the newest message of each chat, by chat: what a chat
+// list shows under its name. Reactions are left out, since they belong to the
+// message they answer, and a chat with nothing archived is absent.
+func (s *Store) LastMessages(ctx context.Context, account int64, chats []string) (map[string]Message, error) {
+	out := make(map[string]Message, len(chats))
+	if len(chats) == 0 {
+		return out, nil
+	}
+	list, err := json.Marshal(chats)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := s.db.QueryContext(ctx, `SELECT `+messageColumns+`,(SELECT sent_by FROM messages x WHERE x.id=archived_messages.id) FROM archived_messages WHERE id IN (
+ SELECT (SELECT id FROM archived_messages m WHERE m.account_id=? AND m.group_id=c.value AND m.message_type<>'reaction' ORDER BY m.timestamp DESC,m.id DESC LIMIT 1) FROM json_each(?) c)`, account, string(list))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var by string
+		m, err := scanMessage(rows, &by)
+		if err != nil {
+			return nil, err
+		}
+		m.SentBy = by
+		out[m.GroupID] = m
+	}
+	return out, rows.Err()
+}
+
 // Reaction is one person's current reaction to a message. Emoji is what they
 // sent: normally an emoji, but it is other people's content like any text.
 type Reaction struct {

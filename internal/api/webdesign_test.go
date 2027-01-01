@@ -28,6 +28,9 @@ func TestNoTemplateCarriesItsOwnStyles(t *testing.T) {
 			t.Fatal(err)
 		}
 		for i, line := range strings.Split(string(body), "\n") {
+			if strings.HasPrefix(line, "var initialsSVG = ") { // a picture, not a page: it carries its own two colours
+				continue
+			}
 			if loc := inlineStyle.FindStringIndex(line); loc != nil {
 				t.Errorf("%s:%d has an inline style; add a class to webassets/components.css instead: %.120s", f, i+1, line[loc[0]:])
 			}
@@ -75,25 +78,25 @@ func TestOnlyChooseChatsFitsTheWindow(t *testing.T) {
 	for _, path := range []string{"/ui/approvals", "/ui/chats", "/ui/chats/pick", "/ui/sent", "/ui/agents", "/ui/settings", "/ui/setup/link", "/ui/setup/chats", "/ui/setup/running", "/ui/setup/agent"} {
 		_, page, _ := c.get(path)
 		want := path == "/ui/chats/pick" || path == "/ui/setup/chats"
-		if got := fitBody.MatchString(page) && strings.Contains(page, `<main class="wide fit">`); got != want {
+		if got := fitBody.MatchString(page) && strings.Contains(page, `class="page fit">`); got != want {
 			t.Errorf("%s: fits the window %v, want %v", path, got, want)
 		}
-		if want && !strings.Contains(page, `id="pick" class="pick-form"`) {
+		if want && !strings.Contains(page, `class="pick-form"`) {
 			t.Errorf("%s: the chats form lacks the class the fitted layout uses", path)
 		}
 	}
 }
 
-// Every setup step says plainly how to go on, beside the button that does it.
+// Every setup step has one plain button that goes on.
 func TestEverySetupStepSaysHowToContinue(t *testing.T) {
 	f := setupAccess(t)
 	c := newPageClient(t, f)
 	c.get(linkPath(t, f))
 	for path, want := range map[string]string{
-		"/ui/setup/link":    "Click Next to continue.",
-		"/ui/setup/chats":   "Click Next to continue.",
-		"/ui/setup/running": "Click Next to continue.",
-		"/ui/setup/agent":   "Connect an app, or skip for now.",
+		"/ui/setup/link":    ">Continue</",
+		"/ui/setup/chats":   ">Continue</",
+		"/ui/setup/running": ">Continue</",
+		"/ui/setup/agent":   ">Skip for now</",
 	} {
 		if _, page, _ := c.get(path); !strings.Contains(page, want) {
 			t.Errorf("%s does not say %q", path, want)
@@ -101,45 +104,42 @@ func TestEverySetupStepSaysHowToContinue(t *testing.T) {
 	}
 }
 
-func TestTheRailMarksTheCurrentPageAndCountsWaitingRequests(t *testing.T) {
+func TestTheSidebarMarksTheCurrentPageAndCountsWaitingRequests(t *testing.T) {
 	f := setupAccess(t)
 	c := newPageClient(t, f)
 	_, signedOut, _ := c.get("/ui/chats")
-	if strings.Contains(signedOut, `class="rail"`) {
+	if strings.Contains(signedOut, `class="side"`) {
 		t.Fatal("the signed-out page shows the app's navigation")
 	}
 	c.get(linkPath(t, f))
-	for path, item := range map[string]string{"/ui/chats": "Chats", "/ui/chats/pick": "Chats", "/ui/sent": "Agents", "/ui/agents": "Agents", "/ui/agents/connect": "Agents", "/ui/approvals": "Approvals", "/ui/settings": "Settings", "/ui/settings/remove": "Settings"} {
+	for path, item := range map[string]string{"/ui/chats": "Chats", "/ui/chats/pick": "Chats", "/ui/sent": "Approvals", "/ui/agents/view?a=jit": "Agents", "/ui/agents": "Agents", "/ui/agents/connect": "Agents", "/ui/approvals": "Approvals", "/ui/settings": "Settings", "/ui/settings/remove": "Settings"} {
 		_, page, _ := c.get(path)
-		if strings.Count(page, `aria-current="page"`) != 1 {
-			t.Fatalf("%s: want exactly one current rail item:\n%s", path, page)
+		current := regexp.MustCompile(`<a class="side-i" href="[^"]+" aria-current="page"><svg.*</svg>(\w+)`).FindAllStringSubmatch(page, -1)
+		if len(current) != 1 || current[0][1] != item {
+			t.Fatalf("%s: current sidebar item %q, want only %q", path, current, item)
 		}
-		current := regexp.MustCompile(`<a class="rail-i" href="[^"]+" title="[^"]*" aria-label="([^"]+)" aria-current="page">`).FindStringSubmatch(page)
-		if current == nil || current[1] != item {
-			t.Fatalf("%s: current rail item %v, want %q", path, current, item)
-		}
-		// Sent is reached from Agents and the chats list, not the rail.
-		if strings.Contains(page, `<a class="rail-i" href="/ui/sent"`) {
-			t.Fatalf("%s: Sent is back on the rail", path)
+		// Sent is a tab beside Approvals and a row under Agents, not a place of its own.
+		if strings.Contains(page, `<a class="side-i" href="/ui/sent"`) {
+			t.Fatalf("%s: Sent is back in the sidebar", path)
 		}
 		for _, link := range []string{"/ui/chats", "/ui/agents", "/ui/approvals", "/ui/settings"} {
-			if !strings.Contains(page, `<a class="rail-i" href="`+link+`"`) {
-				t.Fatalf("%s: the rail does not reach %s", path, link)
+			if !strings.Contains(page, `<a class="side-i" href="`+link+`"`) {
+				t.Fatalf("%s: the sidebar does not reach %s", path, link)
 			}
 		}
 	}
-	for _, path := range []string{"/ui/agents", "/ui/chats"} {
-		if _, page, _ := c.get(path); !strings.Contains(page, `href="/ui/sent"`) {
+	for _, path := range []string{"/ui/agents", "/ui/approvals"} {
+		if _, page, _ := c.get(path); !strings.Contains(page, `href="/ui/sent`) {
 			t.Fatalf("%s does not reach Sent:\n%s", path, page)
 		}
 	}
-	if _, page, _ := c.get("/ui/chats"); strings.Contains(page, `class="rail-badge"`) {
+	if _, page, _ := c.get("/ui/chats"); strings.Contains(page, `class="badge"`) {
 		t.Fatal("a badge shows with nothing waiting")
 	}
 	f.askSend(t, familyChat, "synthetic message waiting for approval")
 	_, page, _ := c.get("/ui/chats")
-	if !strings.Contains(page, `<span class="rail-badge" aria-hidden="true">1</span>`) || !strings.Contains(page, `aria-label="Approvals, 1 waiting"`) {
-		t.Fatalf("the rail does not count the waiting request:\n%s", page)
+	if !strings.Contains(page, `<span class="badge" data-key="waiting"><span class="sr-only">, </span>1<span class="sr-only"> waiting</span></span>`) || !strings.Contains(page, "1 message needs your OK") {
+		t.Fatalf("the sidebar and the list do not count the waiting request:\n%s", page)
 	}
 }
 
@@ -159,7 +159,7 @@ func TestTheDesignSystemFilesNeedNoSession(t *testing.T) {
 	}
 	_, tokens, _ := c.get("/ui/tokens.css")
 	// The font URL is relative to /ui/tokens.css, so it resolves to the /ui/inter.woff2 served above.
-	if !strings.Contains(tokens, `url("inter.woff2")`) || !strings.Contains(tokens, "--brand: #128254") {
+	if !strings.Contains(tokens, `url("inter.woff2")`) || !strings.Contains(tokens, "--leaf: #128254") {
 		t.Fatal("tokens.css lost the bundled typeface or the brand colour")
 	}
 	if _, license, _ := c.get("/ui/inter-license.txt"); !strings.Contains(license, "SIL Open Font License") {

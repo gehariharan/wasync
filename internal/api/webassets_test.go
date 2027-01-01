@@ -20,14 +20,14 @@ func TestTheWebAppOpensOnChatsAndApprovalsKeepTheirPage(t *testing.T) {
 		}
 	}
 	code, page, _ := c.get("/ui/approvals")
-	if code != 200 || !strings.Contains(page, "<h1>Approvals</h1>") {
+	if code != 200 || !strings.Contains(page, ">Approvals</h1>") {
 		t.Fatalf("approvals page: %d\n%s", code, page)
 	}
-	if !strings.Contains(page, `<a class="rail-i" href="/ui/approvals" title="Approvals"`) {
+	if !strings.Contains(page, `<a class="side-i" href="/ui/approvals"`) {
 		t.Fatalf("nav does not reach approvals:\n%s", page)
 	}
 	// Signed out, the bare address signs in and then opens the right first page.
-	if code, page, _ := newPageClient(t, f).get("/ui/"); code != 401 || !strings.Contains(page, "Signed out.") {
+	if code, page, _ := newPageClient(t, f).get("/ui/"); code != 401 || !strings.Contains(page, "<h1>Signed out</h1>") {
 		t.Fatalf("signed out: %d\n%s", code, page)
 	}
 }
