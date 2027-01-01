@@ -269,9 +269,16 @@ func (h *handler) v1Anchor(w http.ResponseWriter, r *http.Request, id string) (*
 }
 
 func (h *handler) v1Message(w http.ResponseWriter, r *http.Request, id string) {
-	if a, m := h.v1Anchor(w, r, id); m != nil {
-		v1OK(w, id, query.FormatV1Message(a.JID, a.ID, *m), nil)
+	a, m := h.v1Anchor(w, r, id)
+	if m == nil {
+		return
 	}
+	message, err := query.V1MessageFor(r.Context(), h.store, a, *m)
+	if err != nil {
+		v1Fail(w, id, 503, query.CodeArchiveUnavailable, "archive query failed", "check watsagent status")
+		return
+	}
+	v1OK(w, id, message, nil)
 }
 
 func (h *handler) v1Thread(w http.ResponseWriter, r *http.Request, id string) {

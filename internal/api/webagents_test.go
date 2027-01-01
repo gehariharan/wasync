@@ -111,10 +111,10 @@ func TestAgentsPageIsReadOnlyWithoutASystemConfirmation(t *testing.T) {
 	f, c, csrf := agentsFixture(t, nil)
 	grantLegacyOnDemand(t, f.dir, "helper", agentauth.ScopeReadChats, agentauth.ScopeReadMessages)
 	_, page, _ := c.get("/ui/agents")
-	if !strings.Contains(page, "read-only") || strings.Contains(page, "Turn on for 1 hour") || strings.Contains(page, "Allow sending") {
+	if !strings.Contains(page, "read-only") || strings.Contains(page, "Turn on for 1 hour") || strings.Contains(page, "Allow sending") || strings.Contains(page, "Allow photos and files") {
 		t.Fatalf("a computer with no confirmation was offered a way to widen access:\n%s", page)
 	}
-	for _, form := range []url.Values{{"action": {"openon"}}, {"action": {"allowsend"}, "agent": {"helper"}}} {
+	for _, form := range []url.Values{{"action": {"openon"}}, {"action": {"allowsend"}, "agent": {"helper"}}, {"action": {"allowmedia"}, "agent": {"helper"}}} {
 		form.Set("csrf", csrf)
 		if _, _, hd := c.post("/ui/agents", form); notice(hd) != "nogate" {
 			t.Fatalf("%v: %q", form, notice(hd))
@@ -166,6 +166,37 @@ func TestAllowingAndStoppingSendingForAnAgent(t *testing.T) {
 	}
 	if code, _, _ := c.post("/ui/agents", url.Values{"csrf": {csrf}, "action": {"nonsense"}}); code != 400 {
 		t.Fatalf("unknown action: %d", code)
+	}
+}
+
+func TestAllowingAndStoppingPhotosAndFilesForAnAgent(t *testing.T) {
+	stub := &promptStub{}
+	f, c, csrf := agentsFixture(t, stub)
+	grantLegacyOnDemand(t, f.dir, "helper", agentauth.ScopeReadChats, agentauth.ScopeReadMessages)
+	post := func(action string) string {
+		_, _, hd := c.post("/ui/agents", url.Values{"csrf": {csrf}, "action": {action}, "agent": {"helper"}})
+		return notice(hd)
+	}
+	if _, page, _ := c.get("/ui/agents"); !strings.Contains(page, "Allow photos and files") {
+		t.Fatalf("the page does not offer it:\n%s", page)
+	}
+	if got := post("allowmedia"); got != "declined" || f.client(t, "helper").HasScope(agentauth.ScopeReadMedia) {
+		t.Fatalf("declined prompt: %q", got)
+	}
+	stub.set(true)
+	if got := post("allowmedia"); got != "mediaon" {
+		t.Fatalf("confirmed prompt: %q", got)
+	}
+	if h := f.client(t, "helper"); !h.HasScope(agentauth.ScopeReadMedia) || h.HasScope(agentauth.ScopeSend) || h.HasScope(agentauth.ScopeReact) {
+		t.Fatalf("allowing files must add only that: %v", h.Scopes)
+	}
+	if p := stub.seen(); !strings.Contains(p[len(p)-1], `"helper"`) || !strings.Contains(p[len(p)-1], "open photos") {
+		t.Fatalf("the prompt must name the agent and the change: %q", p)
+	}
+	before := len(stub.seen())
+	stub.set(false)
+	if got := post("stopmedia"); got != "mediaoff" || f.client(t, "helper").HasScope(agentauth.ScopeReadMedia) || len(stub.seen()) != before {
+		t.Fatalf("stopping must work without a prompt: %q", got)
 	}
 }
 

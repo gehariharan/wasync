@@ -6,7 +6,6 @@ import (
 
 	"github.com/gehariharan/wasync/internal/storage"
 	"go.mau.fi/whatsmeow/proto/waE2E"
-	"go.mau.fi/whatsmeow/types"
 	"go.mau.fi/whatsmeow/types/events"
 )
 
@@ -23,6 +22,8 @@ func unwrap(m *waE2E.Message) *waE2E.Message {
 			next = m.GetEditedMessage().GetMessage()
 		case m.GetDocumentWithCaptionMessage() != nil:
 			next = m.GetDocumentWithCaptionMessage().GetMessage()
+		case m.GetAssociatedChildMessage() != nil:
+			next = m.GetAssociatedChildMessage().GetMessage()
 		default:
 			return m
 		}
@@ -55,7 +56,7 @@ func Normalize(e *events.Message, source string, now time.Time) (storage.Message
 		if protocol.Type == nil {
 			return out, false
 		}
-		if remote := protocol.GetKey().GetRemoteJID(); remote != "" && remote != out.GroupID {
+		if !mutationInChat(e, protocol.GetKey().GetRemoteJID()) {
 			return out, false
 		}
 		switch protocol.GetType() {
@@ -93,6 +94,14 @@ func Normalize(e *events.Message, source string, now time.Time) (storage.Message
 	if viewOnceEvent(e) || viewOnceMessage(m) {
 		return out, false
 	}
+	if out.Kind == "" {
+		if secondCopy(m) {
+			return out, false
+		}
+		if child := m.GetAssociatedChildMessage().GetMessage(); child != nil {
+			m = events.UnwrapMessage(child)
+		}
+	}
 	var contextInfo *waE2E.ContextInfo
 	type mediaInfo struct {
 		MIME      string `json:"mime,omitempty"`
@@ -102,6 +111,7 @@ func Normalize(e *events.Message, source string, now time.Time) (storage.Message
 		Height    uint32 `json:"height,omitempty"`
 		Duration  uint32 `json:"duration_seconds,omitempty"`
 		VoiceNote bool   `json:"voice_note,omitempty"`
+		VideoNote bool   `json:"video_note,omitempty"`
 		Animated  bool   `json:"animated,omitempty"`
 		Lottie    bool   `json:"lottie,omitempty"`
 		Pages     uint32 `json:"pages,omitempty"`
@@ -129,6 +139,12 @@ func Normalize(e *events.Message, source string, now time.Time) (storage.Message
 		out.Text = v.GetCaption()
 		contextInfo = v.GetContextInfo()
 		metadata = &mediaInfo{MIME: v.GetMimetype(), Size: v.GetFileLength(), Width: v.GetWidth(), Height: v.GetHeight(), Duration: v.GetSeconds(), Animated: v.GetGifPlayback()}
+	case m.GetPtvMessage() != nil:
+		v := m.GetPtvMessage()
+		out.Type = "video"
+		out.Text = v.GetCaption()
+		contextInfo = v.GetContextInfo()
+		metadata = &mediaInfo{MIME: v.GetMimetype(), Size: v.GetFileLength(), Width: v.GetWidth(), Height: v.GetHeight(), Duration: v.GetSeconds(), VideoNote: true}
 	case m.GetDocumentMessage() != nil:
 		v := m.GetDocumentMessage()
 		out.Type = "document"
@@ -148,7 +164,7 @@ func Normalize(e *events.Message, source string, now time.Time) (storage.Message
 	case m.GetReactionMessage() != nil:
 		v := m.GetReactionMessage()
 		target := v.GetKey()
-		if target.GetID() == "" || !reactionTargetMatches(e, target.GetRemoteJID()) {
+		if target.GetID() == "" || !mutationInChat(e, target.GetRemoteJID()) {
 			return out, false
 		}
 		out.Type = "reaction"
@@ -168,6 +184,11 @@ func Normalize(e *events.Message, source string, now time.Time) (storage.Message
 	if out.Kind == "edit" && (out.Type == "sticker" || out.Type == "reaction") {
 		return out, false
 	}
+	if out.Kind == "edit" && out.Type == "unknown" {
+		// Keep the archived text rather than blanking it, and say it is old.
+		out.Kind = storage.KindUnreadEdit
+		return out, !out.MutationAt.IsZero()
+	}
 	if contextInfo != nil {
 		out.ReplyTo = contextInfo.GetStanzaID()
 	}
@@ -181,44 +202,61 @@ func Normalize(e *events.Message, source string, now time.Time) (storage.Message
 		duration = e.SourceWebMsg.GetEphemeralDuration()
 	}
 	if e.IsEphemeral || duration > 0 || e.SourceWebMsg.GetEphemeralExpirationTimestamp() > 0 {
-		if out.Kind == "edit" && e.SourceWebMsg.GetEphemeralExpirationTimestamp() == 0 {
-			return out, false
-		}
 		var expiry time.Time
-		if absolute := e.SourceWebMsg.GetEphemeralExpirationTimestamp(); absolute > 0 {
+		absolute := e.SourceWebMsg.GetEphemeralExpirationTimestamp()
+		if absolute > 0 {
 			expiry = time.Unix(int64(absolute), 0)
 		} else if duration > 0 && !e.Info.Timestamp.IsZero() {
 			expiry = e.Info.Timestamp.Add(time.Duration(duration) * time.Second)
-		} else {
+		} else if out.Kind != "edit" {
 			return out, false
 		}
-		if !expiry.After(now) {
+		if !expiry.IsZero() && !expiry.After(now) {
 			return out, false
+		}
+		if out.Kind == "edit" && absolute == 0 {
+			// An edit does not say when its original disappears, which is sooner
+			// than counting from the edit. An archived original keeps its own
+			// deadline; an edit still waiting for one is dropped early.
+			if wait := now.Add(editWait); expiry.IsZero() || wait.Before(expiry) {
+				expiry = wait
+			}
 		}
 		out.ExpiresAt = &expiry
 	}
 	return out, !out.Timestamp.IsZero()
 }
 
+// secondCopy reports a delivery that is not an item of its own in the chat: the
+// announcement of an album, whose photos follow one by one, and the higher
+// quality or moving copy WhatsApp adds to a photo or video already sent.
+func secondCopy(m *waE2E.Message) bool {
+	if album := m.GetAlbumMessage(); album != nil {
+		return album.GetContextInfo().GetStanzaID() == ""
+	}
+	child := m.GetAssociatedChildMessage().GetMessage()
+	if child == nil {
+		return false
+	}
+	association := m.GetMessageContextInfo().GetMessageAssociation()
+	if association == nil {
+		association = child.GetMessageContextInfo().GetMessageAssociation()
+	}
+	switch association.GetAssociationType() {
+	case waE2E.MessageAssociation_HD_VIDEO_DUAL_UPLOAD, waE2E.MessageAssociation_HD_IMAGE_DUAL_UPLOAD, waE2E.MessageAssociation_HEVC_VIDEO_DUAL_UPLOAD,
+		waE2E.MessageAssociation_AV1_VIDEO_DUAL_UPLOAD, waE2E.MessageAssociation_STREAMED_HD_VIDEO_DUAL_UPLOAD, waE2E.MessageAssociation_ORIGINAL_VIDEO_DUAL_UPLOAD,
+		waE2E.MessageAssociation_ORIGINAL_IMAGE_DUAL_UPLOAD, waE2E.MessageAssociation_MOTION_PHOTO:
+		return true
+	}
+	return false
+}
+
 // Reject view-once wrappers and inline media flags even when an event was not
 // unwrapped by the library (for example when processing historical deliveries).
 func viewOnceMessage(message *waE2E.Message) bool {
 	m := unwrap(message)
-	return m.GetViewOnceMessage() != nil || m.GetViewOnceMessageV2() != nil || m.GetViewOnceMessageV2Extension() != nil || m.GetImageMessage().GetViewOnce() || m.GetVideoMessage().GetViewOnce() || m.GetAudioMessage().GetViewOnce()
+	return m.GetViewOnceMessage() != nil || m.GetViewOnceMessageV2() != nil || m.GetViewOnceMessageV2Extension() != nil || m.GetImageMessage().GetViewOnce() || m.GetVideoMessage().GetViewOnce() || m.GetPtvMessage().GetViewOnce() || m.GetAudioMessage().GetViewOnce()
 }
 func viewOnceEvent(e *events.Message) bool {
 	return e.IsViewOnce || e.IsViewOnceV2 || e.IsViewOnceV2Extension || viewOnceMessage(e.Message) || viewOnceMessage(e.RawMessage)
-}
-func reactionTargetMatches(e *events.Message, remote string) bool {
-	if remote == "" || remote == e.Info.Chat.String() {
-		return true
-	}
-	if e.Info.IsGroup || e.Info.Chat.Server == types.GroupServer {
-		return false
-	}
-	alternate := e.Info.SenderAlt
-	if e.Info.IsFromMe {
-		alternate = e.Info.RecipientAlt
-	}
-	return !alternate.IsEmpty() && SupportedChat(alternate.ToNonAD()) && alternate.Server != types.GroupServer && remote == alternate.ToNonAD().String()
 }

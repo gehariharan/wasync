@@ -251,6 +251,8 @@ type handler struct {
 	v1Mux            *http.ServeMux
 	agents           *agentauth.Authorizer
 	mediaDownload    whatsapp.MediaDownloader
+	mediaWait        time.Duration // how long a fetch waits for its file; 0 means mediaFetchWait
+	fetches          fetchCap
 	approve          func(int64, string) error
 	reject           func(int64, string) error
 	human            *humancheck.Gate

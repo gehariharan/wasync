@@ -19,8 +19,10 @@ media metadata. By default it also downloads attachment files (the **Also save p
 videos and files** setting); see [Media](media.md).
 It never stores thumbnails, quoted message bodies, download URLs
 or media decryption keys in the archive. Reactions retain emoji, target message identity, sender timestamp and removal
-events. Unsupported types retain minimal type metadata. Reaction records are
-observed events, not a reconstructed current reaction count.
+events. Unsupported types retain minimal type metadata. Every reaction is
+archived as a record of its own, and the reactions a synced message already carried are added the same way. What
+agents see on a message is worked out from these records: each person's latest reaction, unless it was removed.
+A removal that happened while this device was not receiving messages is not known.
 
 Live and historical messages share the same allowlist and normalization rules.
 Repeated deliveries are deduplicated by account, chat and WhatsApp message ID.

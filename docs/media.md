@@ -83,6 +83,15 @@ read-only query commands never trigger downloads. Media-control endpoints requir
 `send.token` and reject `api.token`. With `--no-api`, use the terminal UI instead. Offline mode
 can edit policies and browse the archive, but cannot download from WhatsApp.
 
+### When an agent asks
+
+An agent you allow under **Photos and files** on the [Agents page](agents.md#the-agents-page)
+(scope `read.media`, off by default) can ask for the attachment of one message:
+`watsagent-axi media REF`, or the `whatsapp_get_media` tool. Watsagent downloads that one file if it is
+not saved yet, exactly as **Download** does, and answers with its path on this computer. It works
+only in chats you sync, for at most 30 new downloads an hour per agent, and each request is in the
+audit log. There is no way to ask for a whole chat's files. Nothing is sent on WhatsApp.
+
 ## What downloads and where
 
 Images, documents, videos, audio/voice notes and ordinary WebP stickers are
@@ -134,7 +143,8 @@ encrypted at rest. References can outlive remote WhatsApp media availability.
 Clear/purge/revoke removes corresponding references; background cleanup retries
 orphaned references after interruptions. Disabled capture preserves existing
 references and downloaded data, but downloading requires re-enabling capture.
-View-once, disappearing and edited attachment references are excluded; missing
+View-once and disappearing attachment references are excluded. Editing a caption keeps the
+attachment and its reference. Missing
 references require redelivery of valid original attachment metadata. Old metadata-only rows
 from earlier versions, and keys discarded by older versions, cannot be recovered by updating or
 by starting with downloads enabled: WhatsApp must deliver the original attachment metadata

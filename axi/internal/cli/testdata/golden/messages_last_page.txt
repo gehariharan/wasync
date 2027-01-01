@@ -9,6 +9,6 @@ order: newest first
 shown: 0
 total: unknown
 has_more: false
-messages[0]{ref,time,sender,untrusted_text}:
+messages[0]{ref,time,sender,type,state,untrusted_reply_to,untrusted_file,untrusted_text,untrusted_reactions}:
 help[1]:
   No older messages; this is the start of the archived chat

@@ -235,7 +235,7 @@ func (c *Client) captureSent(evt any, sentBy string) error {
 			c.noteActivity(account, e.Info.Chat, e.Info.Timestamp)
 			return nil
 		}
-		m, ok := Normalize(e, "live", time.Now())
+		m, ok := c.normalize(p.ctx, e, "live", time.Now())
 		if !ok {
 			p.skipped.Add(1)
 			return nil
@@ -247,7 +247,7 @@ func (c *Client) captureSent(evt any, sentBy string) error {
 		if err != nil {
 			return err
 		}
-		if m.Kind == "delete" || m.Kind == "edit" {
+		if m.Kind == "delete" {
 			c.removeMedia(account, m.GroupID, m.MessageID)
 			return nil
 		}
@@ -278,7 +278,10 @@ func (c *Client) captureSent(evt any, sentBy string) error {
 				return err
 			}
 			for i, event := range pendingMedia {
-				if pending[i].Kind == "delete" || pending[i].Kind == "edit" {
+				if event == nil {
+					continue
+				}
+				if pending[i].Kind == "delete" {
 					c.removeMedia(account, pending[i].GroupID, pending[i].MessageID)
 					continue
 				}
@@ -323,14 +326,21 @@ func (c *Client) captureSent(evt any, sentBy string) error {
 					failures++
 					continue
 				}
-				m, ok := Normalize(event, "history", time.Now())
+				if encryptedEdit(event) != nil {
+					c.keepEditSecret(p.ctx, conv, event)
+				}
+				m, ok := c.normalize(p.ctx, event, "history", time.Now())
 				if !ok {
 					skipped++
 					continue
 				}
 				pending = append(pending, m)
 				pendingMedia = append(pendingMedia, event)
-				if len(pending) == 100 {
+				for _, reaction := range c.historyReactions(event, m, time.Now()) {
+					pending = append(pending, reaction)
+					pendingMedia = append(pendingMedia, nil)
+				}
+				if len(pending) >= 100 {
 					if err = flush(); err != nil {
 						return err
 					}

@@ -234,6 +234,8 @@ var notices = map[string]struct {
 	"dlpolicy":    {"Saved. New attachments in this chat follow it.", true},
 	"sendon":      {"That agent may now send in the chats it can use.", true},
 	"sendoff":     {"That agent can no longer send.", true},
+	"mediaon":     {"That agent may now open photos and files in the chats you sync.", true},
+	"mediaoff":    {"That agent can no longer open photos and files.", true},
 	"openon":      {"Open sending is on for the next hour.", true},
 	"openoff":     {"Open sending is off.", true},
 	"liston":      {"Approved. That agent may now message the numbers on its list.", true},

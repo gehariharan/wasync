@@ -11,8 +11,6 @@ import (
 	"strings"
 
 	"github.com/gehariharan/wasync/internal/humancheck"
-	"github.com/gehariharan/wasync/internal/localfs"
-	"github.com/gehariharan/wasync/internal/mediafiles"
 	"github.com/gehariharan/wasync/internal/storage"
 )
 
@@ -193,14 +191,8 @@ func (h *handler) mediaFile(w http.ResponseWriter, r *http.Request, sess uiSessi
 		notFound()
 		return
 	}
-	var meta mediaMeta
-	if json.Unmarshal([]byte(m.Media), &meta) != nil || meta.State != "downloaded" || meta.Relative == "" {
-		notFound()
-		return
-	}
-	root := filepath.Join(h.dataDir, "media")
-	file := filepath.Join(root, filepath.FromSlash(meta.Relative))
-	if !mediafiles.ManagedPath(root, file) || localfs.CheckPrivateFile(file) != nil {
+	file := h.savedMedia(m)
+	if file == "" {
 		notFound()
 		return
 	}

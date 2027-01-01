@@ -132,6 +132,7 @@ func init() {
 		searchCommand,
 		threadCommand,
 		messageCommand,
+		mediaCommand,
 		sendCommand,
 		replyCommand,
 		reactCommand,

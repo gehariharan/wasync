@@ -40,6 +40,7 @@ type chatMsg struct {
 	Me                bool
 	Who, Text, Time   string
 	Edited, Deleted   bool
+	EditUnread        bool // edited, but the new text could not be read
 	Sent, Unavailable bool
 	Att               *chatAttachment
 }
@@ -234,7 +235,7 @@ func (h *handler) chatsView(w http.ResponseWriter, r *http.Request, sess uiSessi
 		}
 		for i := len(page.Items) - 1; i >= 0; i-- {
 			m := page.Items[i]
-			msg := chatMsg{Me: m.FromMe, Time: shortTime(m.Timestamp), Edited: m.EditedAt != nil, Deleted: m.DeletedAt != nil, Att: attachmentFor(cur.ID, m)}
+			msg := chatMsg{Me: m.FromMe, Time: shortTime(m.Timestamp), Edited: m.EditedAt != nil, EditUnread: m.EditUnread, Deleted: m.DeletedAt != nil, Att: attachmentFor(cur.ID, m)}
 			switch {
 			case m.DeletedAt != nil:
 				msg.Text = "This message was deleted."
@@ -395,7 +396,7 @@ var chatsTemplate = template.Must(template.New("chats").Funcs(uiFuncs).Funcs(tem
 <label for="dlmode">Downloads</label> <select id="dlmode" name="mode"><option value="manual"{{if eq .MediaMode "manual"}} selected{{end}}>Only when I ask</option><option value="auto"{{if eq .MediaMode "auto"}} selected{{end}}>Always in this chat</option><option value="inherit"{{if eq .MediaMode "inherit"}} selected{{end}}>Same as Watsagent default</option></select> <button>Save</button></form>{{end}}</div>
 <div class="thread" aria-label="Messages in {{.Cur.Name}}"><div class="msgs">
 {{if .OlderNotShown}}<p class="sub">Older messages are not shown here.</p>{{end}}
-{{range .Messages}}<div class="b{{if .Me}} me{{end}}"><span class="by">{{.Who}}</span>{{with .Att}}{{template "att" (attctx $ .)}}{{end}}{{.Text}}<span class="tm">{{.Time}}{{if .Edited}} · edited{{end}}</span></div>
+{{range .Messages}}<div class="b{{if .Me}} me{{end}}"><span class="by">{{.Who}}</span>{{with .Att}}{{template "att" (attctx $ .)}}{{end}}{{.Text}}<span class="tm">{{.Time}}{{if .EditUnread}} · edited since, new text not readable here{{else if .Edited}} · edited{{end}}</span></div>
 {{else}}<p class="mut">No messages kept for this chat yet.</p>{{end}}
 </div></div>
 {{if .CanSend}}<form class="compose" method="post" action="/ui/chats/send"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="chat" value="{{.Cur.ID}}">

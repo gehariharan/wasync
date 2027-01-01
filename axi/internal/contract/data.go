@@ -40,7 +40,64 @@ type Message struct {
 	DeletedAt  string          `json:"deleted_at"`
 	ExpiresAt  string          `json:"expires_at"`
 	ReceivedAt string          `json:"received_at"`
+	// EditUnread marks an edit whose new content wasync could not read; Text
+	// is then what the message said before.
+	EditUnread bool `json:"edit_unread"`
+	// Reply is what the message answers or reacts to; nil when it answers
+	// nothing, or when wasync is older than the messages.replies feature.
+	Reply *Reply `json:"reply"`
+	// Reactions are the ones on the message now, oldest first.
+	Reactions []Reaction `json:"reactions"`
 }
+
+// Reaction is one person's reaction. Emoji is untrusted: any text can be sent.
+type Reaction struct {
+	Emoji    string `json:"emoji"`
+	SenderID string `json:"sender_id"`
+	FromMe   bool   `json:"is_from_me"`
+}
+
+// Reply is the message another one answers. Only Ref is set when Archived is
+// false. Text is untrusted and already cut to a quote.
+type Reply struct {
+	Ref      string `json:"ref"`
+	Archived bool   `json:"archived"`
+	SenderID string `json:"sender_id"`
+	FromMe   bool   `json:"is_from_me"`
+	Type     string `json:"message_type"`
+	Text     string `json:"text_content"`
+	Cut      bool   `json:"text_cut"`
+	Deleted  bool   `json:"deleted"`
+}
+
+// MediaDetails are the parts of Message.Media that lists show. Filename and
+// Title are untrusted: the sender chose them.
+type MediaDetails struct {
+	Filename  string `json:"filename"`
+	Title     string `json:"title"`
+	VoiceNote bool   `json:"voice_note"`
+	VideoNote bool   `json:"video_note"`
+	Removed   bool   `json:"removed"` // a reaction that takes an earlier one back
+}
+
+// Media is the data of POST /api/v1/messages/{ref}/media: one attachment,
+// saved to Path on this computer once Status is "ready".
+type Media struct {
+	Ref       string `json:"ref"`
+	ChatID    string `json:"chat_id"`
+	Status    string `json:"status"`
+	Path      string `json:"path"`
+	Type      string `json:"message_type"`
+	VoiceNote bool   `json:"voice_note"`
+	MIME      string `json:"mime"`
+	Size      int64  `json:"size"`
+	Duration  int64  `json:"duration_seconds"`
+	Filename  string `json:"filename"`
+	Text      string `json:"text_content"`
+}
+
+// MediaReady is the Status of an attachment whose file is saved.
+const MediaReady = "ready"
 
 // SendList is the data of GET /api/v1/send-list: whether the person approved
 // a list of phone numbers this credential may message, and how much of this

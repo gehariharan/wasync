@@ -91,6 +91,7 @@ const (
 	CodeNotEditable        = "not_editable"
 	CodeEditWindowExpired  = "edit_window_expired"
 	CodeSendFailed         = "send_failed"
+	CodeMediaUnavailable   = "media_unavailable"
 	CodeUpdateRequired     = "update_required"
 	CodeInternal           = "internal"
 )
@@ -99,7 +100,7 @@ const (
 var WasyncCodes = []string{
 	CodeUnauthorized, CodeForbidden, CodeNotFound, CodeInvalidArgument, CodeInvalidCursor,
 	CodeCursorExpired, CodeChatAmbiguous, CodeOwnerOffline, CodeNoAccount, CodeArchiveUnavailable,
-	CodeSchemaIncompatible, CodeRateLimited, CodeTargetUnavailable, CodeNotEditable, CodeEditWindowExpired, CodeSendFailed, CodeUpdateRequired, CodeInternal,
+	CodeSchemaIncompatible, CodeRateLimited, CodeTargetUnavailable, CodeNotEditable, CodeEditWindowExpired, CodeSendFailed, CodeMediaUnavailable, CodeUpdateRequired, CodeInternal,
 }
 
 // Error codes produced by wasync-axi itself (never by wasync).
@@ -139,6 +140,9 @@ const (
 	FeatureChanges          = "changes"
 	FeatureCheckpoints      = "checkpoints"
 	FeatureDiagnostics      = "diagnostics"
+	FeatureReplies          = "messages.replies"
+	FeatureReactions        = "messages.reactions"
+	FeatureMediaFetch       = "media.fetch"
 	FeatureWriteSend        = "write.send"
 	FeatureWriteSendTo      = "write.send.to"
 	FeatureWriteSendList    = "write.send.list"

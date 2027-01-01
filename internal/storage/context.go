@@ -17,7 +17,8 @@ func scanMessage(rows *sql.Rows) (Message, error) {
 		return Message{}, err
 	}
 	m.Timestamp, m.ReceivedAt = time.UnixMilli(ts).UTC(), time.UnixMilli(received).UTC()
-	m.EditedAt, m.DeletedAt, m.ExpiresAt = timePointer(edited), timePointer(deleted), timePointer(expiry)
+	m.DeletedAt, m.ExpiresAt = timePointer(deleted), timePointer(expiry)
+	m.setEdited(edited)
 	return m, nil
 }
 

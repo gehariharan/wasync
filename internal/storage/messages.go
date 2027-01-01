@@ -18,11 +18,14 @@ type Message struct {
 	// SentBy names the agent that sent this outgoing message through wasync;
 	// it is empty for the owner's own messages and everything received.
 	SentBy string
-	// Kind is normal, edit, or delete; mutations refer to MessageID of the original.
+	// Kind is normal, edit, edit_unread, or delete; mutations refer to MessageID of the original.
 	Kind                           string
 	MutationAt                     time.Time
 	EditedAt, DeletedAt, ExpiresAt *time.Time
-	ReceivedAt                     time.Time
+	// EditUnread is set when the message was edited but wasync could not read
+	// the new content, so Text is what it said before.
+	EditUnread bool
+	ReceivedAt time.Time
 }
 
 // SourceSentLog marks a message filled in from the sent log rather than
@@ -113,19 +116,56 @@ func (s *Store) apply(ctx context.Context, account, batch int64, messages []Mess
 			continue
 		}
 		var write sql.Result
+		// What an earlier delivery left: the original, or an edit or delete
+		// that arrived before it.
+		var was struct {
+			sender, alt, kind, media string
+			fromMe, original         bool
+			edited, deleted          sql.NullInt64
+		}
+		err = tx.QueryRowContext(ctx, "SELECT sender_id,sender_alt,message_type,media_metadata,is_from_me,has_original,edited_at,deleted_at FROM messages WHERE account_id=? AND group_id=? AND message_id=?", account, m.GroupID, m.MessageID).
+			Scan(&was.sender, &was.alt, &was.kind, &was.media, &was.fromMe, &was.original, &was.edited, &was.deleted)
+		if err != nil && err != sql.ErrNoRows {
+			return WriteResult{}, err
+		}
+		unread := unreadEditAt(was.media)
+		if edit := m.Kind == "edit" || m.Kind == KindUnreadEdit; edit && was.original && !m.sameSender(was.sender, was.alt, was.fromMe) {
+			result.Skipped++
+			continue
+		}
 		switch m.Kind {
 		case "delete":
 			write, err = tx.ExecContext(ctx, `INSERT INTO messages(account_id,group_id,message_id,source,received_at,deleted_at)
     VALUES(?,?,?,?,?,?) ON CONFLICT(account_id,group_id,message_id) DO UPDATE SET
     text_content='',media_metadata='',reply_to_message_id='',deleted_at=excluded.deleted_at
     WHERE messages.deleted_at IS NULL`, account, m.GroupID, m.MessageID, m.Source, now, m.MutationAt.UnixMilli())
+		case KindUnreadEdit:
+			at := m.MutationAt.UnixMilli()
+			if was.deleted.Valid || unread >= at || was.edited.Valid && was.edited.Int64 >= at {
+				result.Skipped++
+				continue
+			}
+			write, err = tx.ExecContext(ctx, `INSERT INTO messages(account_id,group_id,message_id,source,received_at,media_metadata,expires_at)
+    VALUES(?,?,?,?,?,?,?) ON CONFLICT(account_id,group_id,message_id) DO UPDATE SET media_metadata=excluded.media_metadata`, account, m.GroupID, m.MessageID, m.Source, now, withUnreadEdit(was.media, at), nullableTime(m.ExpiresAt))
 		case "edit":
+			kind, media := m.Type, m.Media
+			if was.original && attachmentTypes[was.kind] {
+				kind, media = was.kind, was.media
+			}
+			if unread <= m.MutationAt.Add(unreadEditSlack).UnixMilli() {
+				unread = 0
+			}
+			media = withUnreadEdit(media, unread)
 			write, err = tx.ExecContext(ctx, `INSERT INTO messages(account_id,group_id,message_id,source,received_at,text_content,message_type,media_metadata,edited_at,expires_at)
     VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(account_id,group_id,message_id) DO UPDATE SET
     text_content=excluded.text_content,message_type=excluded.message_type,media_metadata=excluded.media_metadata,
     edited_at=excluded.edited_at
-    WHERE messages.deleted_at IS NULL AND (messages.edited_at IS NULL OR messages.edited_at<excluded.edited_at)`, account, m.GroupID, m.MessageID, m.Source, now, m.Text, m.Type, m.Media, m.MutationAt.UnixMilli(), nullableTime(m.ExpiresAt))
+    WHERE messages.deleted_at IS NULL AND (messages.edited_at IS NULL OR messages.edited_at<excluded.edited_at)`, account, m.GroupID, m.MessageID, m.Source, now, m.Text, kind, media, m.MutationAt.UnixMilli(), nullableTime(m.ExpiresAt))
 		default:
+			// An edit that came first holds the text to show, while the
+			// original is what knows the attachment.
+			media := withUnreadEdit(m.Media, unread)
+			attachment := attachmentTypes[m.Type]
 			// A sent-log placeholder gives way to the real copy of the message.
 			write, err = tx.ExecContext(ctx, `INSERT INTO messages(account_id,group_id,message_id,sender_id,sender_alt,timestamp,message_type,text_content,is_from_me,reply_to_message_id,media_metadata,source,has_original,expires_at,received_at,sent_by)
     VALUES(?,?,?,?,?,?,?,?,?,?,?,?,1,?,?,?) ON CONFLICT(account_id,group_id,message_id) DO UPDATE SET
@@ -133,11 +173,11 @@ func (s *Store) apply(ctx context.Context, account, batch int64, messages []Mess
     has_original=1,expires_at=excluded.expires_at,
     source=CASE WHEN messages.source=? THEN excluded.source ELSE messages.source END,
     sent_by=CASE WHEN excluded.sent_by<>'' THEN excluded.sent_by ELSE messages.sent_by END,
-    message_type=CASE WHEN messages.deleted_at IS NOT NULL THEN 'deleted' WHEN messages.edited_at IS NOT NULL THEN messages.message_type ELSE excluded.message_type END,
+    message_type=CASE WHEN messages.deleted_at IS NOT NULL THEN 'deleted' WHEN messages.edited_at IS NOT NULL AND NOT ? THEN messages.message_type ELSE excluded.message_type END,
     text_content=CASE WHEN messages.deleted_at IS NOT NULL THEN '' WHEN messages.edited_at IS NOT NULL THEN messages.text_content ELSE excluded.text_content END,
-    media_metadata=CASE WHEN messages.deleted_at IS NOT NULL THEN '' WHEN messages.edited_at IS NOT NULL THEN messages.media_metadata ELSE excluded.media_metadata END,
+    media_metadata=CASE WHEN messages.deleted_at IS NOT NULL THEN '' WHEN messages.edited_at IS NOT NULL AND NOT ? THEN messages.media_metadata ELSE excluded.media_metadata END,
     reply_to_message_id=CASE WHEN messages.deleted_at IS NOT NULL THEN '' ELSE excluded.reply_to_message_id END
-    WHERE messages.has_original=0 OR (messages.source=? AND excluded.source<>?)`, account, m.GroupID, m.MessageID, m.SenderID, m.SenderAlt, m.Timestamp.UnixMilli(), m.Type, m.Text, m.FromMe, m.ReplyTo, m.Media, m.Source, nullableTime(m.ExpiresAt), now, m.SentBy, SourceSentLog, SourceSentLog, SourceSentLog)
+    WHERE messages.has_original=0 OR (messages.source=? AND excluded.source<>?)`, account, m.GroupID, m.MessageID, m.SenderID, m.SenderAlt, m.Timestamp.UnixMilli(), m.Type, m.Text, m.FromMe, m.ReplyTo, media, m.Source, nullableTime(m.ExpiresAt), now, m.SentBy, SourceSentLog, attachment, attachment, SourceSentLog, SourceSentLog)
 		}
 		if err != nil {
 			return WriteResult{}, fmt.Errorf("persist message: %w", err)
@@ -154,7 +194,7 @@ func (s *Store) apply(ctx context.Context, account, batch int64, messages []Mess
 			switch m.Kind {
 			case "delete":
 				op = OpMessageRevoked
-			case "edit":
+			case "edit", KindUnreadEdit:
 				op = OpMessageUpdated
 			}
 			if err = journal(ctx, tx, account, m.GroupID, m.MessageID, op, now); err != nil {
@@ -270,7 +310,7 @@ func (s *Store) Messages(ctx context.Context, account int64, group string, q Mes
 		}
 		m.Timestamp = time.UnixMilli(ts).UTC()
 		m.ReceivedAt = time.UnixMilli(received).UTC()
-		m.EditedAt = timePointer(edited)
+		m.setEdited(edited)
 		m.DeletedAt = timePointer(deleted)
 		m.ExpiresAt = timePointer(expiry)
 		page.Items = append(page.Items, m)

@@ -241,7 +241,11 @@ func (a *App) runQuery(ctx context.Context, cfg config.Config, args []string) (r
 			return a.queryOutput(true, thread, nil)
 		}
 		if v1 {
-			return a.queryOutput(true, query.FormatV1Message(account.JID, account.ID, m), nil)
+			message, err := query.V1MessageFor(ctx, store, account, m)
+			if err != nil {
+				return fmt.Errorf("query message: %w", err)
+			}
+			return a.queryOutput(true, message, nil)
 		}
 		return a.queryOutput(v1, query.MessageByRef{AccountID: account.ID, Ref: query.RefFor(account.JID, m), Item: query.FormatMessage(account.ID, m)}, nil)
 	}

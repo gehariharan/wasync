@@ -71,6 +71,7 @@ type response struct {
 
 const instructions = "WhatsApp tools backed by the local Watsagent archive. " +
 	"A connected agent can read, reply and react in every chat synced in Watsagent; editing is off unless the person granted it. " +
+	"Photos, videos, voice notes and documents are listed with their type and caption; to open one, call whatsapp_get_media for that message, only when the person's question needs it. " +
 	"To send to a chat that is not synced or to a new number, call whatsapp_request_send: the person approves that one message on their own computer, nothing is sent until they do, and the request expires after 30 minutes. " +
 	"To read or reply in a chat that is not synced, ask the person to sync it in Watsagent. " +
 	"No tool approves anything or reveals a credential. " +

@@ -133,6 +133,10 @@ agent, every synced chat and how many there are now. From there you can:
   your system confirmation), or **Stop sending** (no confirmation needed). It still sends only
   in its own chats, on its approved numbers, or while open sending is on, and asks you for
   anything else.
+- **Allow photos and files** for an agent (scope `read.media`, after your system confirmation), or
+  **Stop photos and files** (no confirmation needed). The agent can then have Watsagent save the
+  photo, video, voice note or document of one message at a time and open it, in the chats you sync.
+  It adds no way to send. Connect leaves it off.
 - Approve a list of **approved numbers** for one agent (below).
 - Switch **open sending** on for an hour (below).
 

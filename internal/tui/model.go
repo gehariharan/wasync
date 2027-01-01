@@ -1092,7 +1092,9 @@ func (m Model) detailText(width int) string {
 			sender = "You · " + sender
 		}
 		flags := item.Type + " · " + item.Source
-		if item.EditedAt != nil {
+		if item.EditUnread {
+			flags += " · edited since, new text not readable here"
+		} else if item.EditedAt != nil {
 			flags += " · edited"
 		}
 		if item.ExpiresAt != nil {

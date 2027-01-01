@@ -157,6 +157,9 @@ func canDo(c *agentauth.Client) string {
 	if c.HasScope(agentauth.ScopeReadMessages) || c.HasScope(agentauth.ScopeReadChats) {
 		can = append(can, "read")
 	}
+	if c.HasScope(agentauth.ScopeReadMedia) {
+		can = append(can, "open files")
+	}
 	if c.HasScope(agentauth.ScopeSend) {
 		can = append(can, "reply")
 	}

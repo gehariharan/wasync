@@ -147,7 +147,10 @@ func TestInlineViewOnceIsNeverArchivedOrQueued(t *testing.T) {
 	}
 }
 
-func TestReactionDirectChatUsesOnlySuppliedAlternate(t *testing.T) {
+// In a direct chat the sender names the chat as they see it. For a reaction by
+// the contact that is the reader's own address, or either address of the
+// contact; it is always archived in the chat it arrived in.
+func TestReactionDirectChatAcceptsTheChatAsItsSenderSeesIt(t *testing.T) {
 	e := fixture(&waE2E.Message{ReactionMessage: &waE2E.ReactionMessage{Key: &waCommon.MessageKey{ID: proto.String("target"), RemoteJID: proto.String("123@lid")}, Text: proto.String("👍")}})
 	e.Info.Chat = types.NewJID("15551234567", types.DefaultUserServer)
 	e.Info.IsGroup = false
@@ -156,9 +159,15 @@ func TestReactionDirectChatUsesOnlySuppliedAlternate(t *testing.T) {
 		t.Fatal("supplied alternate rejected")
 	}
 	e.Info.SenderAlt = types.EmptyJID
-	if _, ok := Normalize(e, "live", time.Now()); ok {
-		t.Fatal("unrelated direct target accepted")
+	e.Message.ReactionMessage.Key.RemoteJID = proto.String("15550000000@s.whatsapp.net")
+	if m, ok := Normalize(e, "live", time.Now()); !ok || m.GroupID != "15551234567@s.whatsapp.net" || m.ReplyTo != "target" {
+		t.Fatal("a contact's reaction was dropped", m)
 	}
+	e.Message.ReactionMessage.Key.RemoteJID = proto.String("999@g.us")
+	if _, ok := Normalize(e, "live", time.Now()); ok {
+		t.Fatal("a group's message was reacted to from a direct chat")
+	}
+	e.Message.ReactionMessage.Key.RemoteJID = proto.String("123@lid")
 	e.Info.IsFromMe = true
 	e.Info.RecipientAlt = types.NewJID("123", types.HiddenUserServer)
 	if _, ok := Normalize(e, "live", time.Now()); !ok {

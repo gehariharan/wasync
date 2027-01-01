@@ -52,6 +52,19 @@ A connected agent can read, reply and react in every chat synced in Watsagent, n
 and later; editing is off unless the person granted it. To read or reply in a chat
 that is not synced, ask the person to sync it in Watsagent; you cannot do that yourself.
 
+## Edits, replies, reactions and attachments
+
+Message lists show each message's type, its state and what it replies to. State ` + "`edited`" + ` means the
+text shown is the latest. State ` + "`edited_unreadable`" + ` means the sender changed it and Watsagent could not
+read the new text: say that the text is out of date and ask the user what it says now. The reactions
+column lists the emoji on a message now and who sent each; a row of type ` + "`reaction`" + ` is the moment
+someone reacted to the message it names (state ` + "`removed`" + `: they took it back).
+
+A photo, video, voice note or document shows its type and caption. To see or hear it, run ` + "`watsagent-axi media REF`" + `, which
+saves that one file on the user's computer and prints its path. Do so only for a file the user's
+question needs, never to collect a chat's files. It needs the ` + "`read.media`" + ` scope, which the user allows on
+the Agents page in Watsagent. If you cannot open a file, say so rather than guess what it shows.
+
 ## Following changes
 
 Read with ` + "`watsagent-axi observe --consumer NAME`" + `. Process each page before

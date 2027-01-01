@@ -8,9 +8,9 @@ import (
 // Changing what an existing agent may do, without changing its secret. Adding
 // a scope widens the agent, so the caller must have the person's confirmation
 // (the system prompt) first; removing one only narrows it and needs none. Only
-// the chat-bound write scopes below can be changed this way; reading, editing
-// and the destructive scopes keep their own routes.
-var changeable = map[string]bool{ScopeSend: true}
+// the scopes below can be changed this way: sending, and opening attachments.
+// Reading, editing and the destructive scopes keep their own routes.
+var changeable = map[string]bool{ScopeSend: true, ScopeReadMedia: true}
 
 // CanChangeScope reports whether scope may be added or removed with AddScope
 // and RemoveScope.
@@ -18,8 +18,8 @@ func CanChangeScope(scope string) bool { return changeable[scope] }
 
 // AddScope gives the active agent called name one more scope. It keeps the
 // credential, the chat allowlist and every existing grant exactly as they are,
-// and refuses an agent that reads every chat: giving it a write scope would
-// mean narrowing its reading to an allowlist, which is a different decision.
+// and refuses a write scope for an agent that reads every chat: it would mean
+// narrowing its reading to an allowlist, which is a different decision.
 func AddScope(dir, name, scope string, now time.Time) (client Client, err error) {
 	if err = ValidName(name); err != nil {
 		return Client{}, err
@@ -33,7 +33,7 @@ func AddScope(dir, name, scope string, now time.Time) (client Client, err error)
 			if r.Name != name || r.RevokedAt != nil || r.Status(now) != "active" {
 				continue
 			}
-			if !r.Client.Restricted() {
+			if RequiresAllowlist(scope) && !r.Client.Restricted() {
 				return fmt.Errorf("agent %s reads every chat, so it cannot be given %s here; re-grant it in a terminal with a chat list", name, scope)
 			}
 			if !contains(r.Scopes, scope) {

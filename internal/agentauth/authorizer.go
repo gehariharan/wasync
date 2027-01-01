@@ -164,6 +164,9 @@ func (a *Authorizer) Authorize(c *Client, scope string, chatJID string) error {
 		return &Error{Code: CodeForbidden, Status: 403, Scope: scope, Chat: chatJID, Message: fmt.Sprintf("scope %q does not exist", scope), Help: "This operation is not available to agent credentials; destructive actions require human approval in the TUI or watsagent actions approve."}
 	}
 	if !current.HasScope(scope) {
+		if scope == ScopeReadMedia {
+			return &Error{Code: CodeForbidden, Status: 403, Scope: scope, Chat: chatJID, Message: fmt.Sprintf("client %s lacks scope %s", current.Name, scope), Help: fmt.Sprintf("Missing scope %s. Ask the person to press \"Allow photos and files\" for this agent on the Agents page of Watsagent (watsagent web), or to re-grant the client in an interactive terminal: %s", scope, regrantCommand(&current, scope, chatJID, 0))}
+		}
 		return &Error{Code: CodeForbidden, Status: 403, Scope: scope, Chat: chatJID, Message: fmt.Sprintf("client %s lacks scope %s", current.Name, scope), Help: fmt.Sprintf("Missing scope %s. A human must re-grant the client in an interactive terminal: %s", scope, regrantCommand(&current, scope, chatJID, 0))}
 	}
 	restricted := RequiresAllowlist(scope) || current.Restricted()

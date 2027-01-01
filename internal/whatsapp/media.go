@@ -111,6 +111,10 @@ func (c *Client) queueMedia(account int64, e *events.Message, m storage.Message)
 		attachment := message.GetVideoMessage()
 		job.attachment = proto.Clone(attachment).(whatsmeow.DownloadableMessage)
 		length, contentType = attachment.GetFileLength(), attachment.GetMimetype()
+	case message.GetPtvMessage() != nil:
+		attachment := message.GetPtvMessage()
+		job.attachment = proto.Clone(attachment).(whatsmeow.DownloadableMessage)
+		length, contentType = attachment.GetFileLength(), attachment.GetMimetype()
 	case message.GetAudioMessage() != nil:
 		attachment := message.GetAudioMessage()
 		job.attachment = proto.Clone(attachment).(whatsmeow.DownloadableMessage)

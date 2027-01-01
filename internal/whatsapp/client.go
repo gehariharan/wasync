@@ -82,6 +82,8 @@ type Client struct {
 	outbound        outbound                                                   // test seam; nil sends through the whatsmeow client
 	pictureInfo     pictureInfo                                                // test seam; nil asks the whatsmeow client
 	pictureGet      pictureGet                                                 // test seam; nil downloads from WhatsApp's picture server
+	decryptReaction func(context.Context, *events.Message) (*waE2E.ReactionMessage, error)
+	decryptEdit     func(context.Context, *events.Message) (*waE2E.Message, error) // test seam; nil uses the whatsmeow client
 }
 
 func Open(ctx context.Context, path string, log *slog.Logger) (*Client, error) {

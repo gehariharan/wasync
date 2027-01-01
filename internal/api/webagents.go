@@ -19,9 +19,10 @@ import (
 	"github.com/gehariharan/wasync/internal/sentlog"
 )
 
-// The Agents page shows which agents exist, whether each may send, the open
-// sending switch and the approved recipient lists. Widening what an agent may
-// do (letting it send, turning open sending on, approving a list) ends in the
+// The Agents page shows which agents exist, whether each may send and open
+// photos and files, the open sending switch and the approved recipient lists.
+// Widening what an agent may do (letting it send or open files, turning open
+// sending on, approving a list) ends in the
 // operating system's confirmation prompt, like every other approval in the web
 // app (or, from another device on the tailnet, in that device's passkey), and
 // is read-only where neither is available. Resuming a paused list widens it
@@ -32,6 +33,7 @@ import (
 type agentRow struct {
 	Name, Scopes string
 	CanSend      bool
+	CanOpen      bool // may have photos, videos, voice notes and files downloaded
 	ReadsAll     bool
 	Synced       bool // uses every synced chat, now and later
 	Chats        int
@@ -94,7 +96,7 @@ func (h *handler) agentsPage(w http.ResponseWriter, r *http.Request, sess uiSess
 		if c.Status(now) != "active" {
 			continue
 		}
-		row := agentRow{Name: humancheck.Clean(c.Name, 40), CanSend: c.HasScope(agentauth.ScopeSend), ReadsAll: !c.Restricted(), Synced: c.SyncedChats, Chats: len(c.AllowedChats())}
+		row := agentRow{Name: humancheck.Clean(c.Name, 40), CanSend: c.HasScope(agentauth.ScopeSend), CanOpen: c.HasScope(agentauth.ScopeReadMedia), ReadsAll: !c.Restricted(), Synced: c.SyncedChats, Chats: len(c.AllowedChats())}
 		for j, s := range c.Scopes {
 			if j > 0 {
 				row.Scopes += ", "
@@ -203,6 +205,21 @@ const listUpload = 256 << 10
 // listEnds are the end choices offered for a list.
 var listEnds = map[string]time.Duration{"1d": 24 * time.Hour, "7d": 7 * 24 * time.Hour, "30d": 30 * 24 * time.Hour, "none": 0}
 
+// scopeSwitch is a permission the page turns on and off for one agent.
+type scopeSwitch struct {
+	scope   string
+	on      bool
+	may     string // what it allows, for the confirmation: "let the agent X <may> <where>"
+	changed string // the notice once it is done
+}
+
+var scopeSwitches = map[string]scopeSwitch{
+	"allowsend":  {agentauth.ScopeSend, true, "send messages in", "sendon"},
+	"stopsend":   {agentauth.ScopeSend, false, "", "sendoff"},
+	"allowmedia": {agentauth.ScopeReadMedia, true, "open photos, videos, voice notes and files, one at a time, in", "mediaon"},
+	"stopmedia":  {agentauth.ScopeReadMedia, false, "", "mediaoff"},
+}
+
 func (h *handler) agentsAct(w http.ResponseWriter, r *http.Request, sess uiSession) {
 	if mt, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type")); mt == "multipart/form-data" {
 		r.Body = http.MaxBytesReader(w, r.Body, listUpload+8<<10)
@@ -221,19 +238,20 @@ func (h *handler) agentsAct(w http.ResponseWriter, r *http.Request, sess uiSessi
 		_ = agentauth.NewAuditLog(h.dataDir).Append(agentauth.AuditEntry{Event: event, ClientName: humancheck.Clean(agent, 40), Outcome: agentauth.OutcomeAllowed})
 	}
 	name := r.PostForm.Get("agent")
-	switch r.PostForm.Get("action") {
-	case "allowsend", "stopsend":
+	switch action := r.PostForm.Get("action"); action {
+	case "allowsend", "stopsend", "allowmedia", "stopmedia":
+		change := scopeSwitches[action]
 		if err := agentauth.ValidName(name); err != nil {
 			back("invalid")
 			return
 		}
-		if r.PostForm.Get("action") == "stopsend" {
-			if _, err := agentauth.RemoveScope(h.dataDir, name, agentauth.ScopeSend, time.Now()); err != nil {
+		if !change.on {
+			if _, err := agentauth.RemoveScope(h.dataDir, name, change.scope, time.Now()); err != nil {
 				back("failed")
 				return
 			}
 			audit("scope_remove", name)
-			back("sendoff")
+			back(change.changed)
 			return
 		}
 		if !h.canConfirm(r) {
@@ -256,24 +274,26 @@ func (h *handler) agentsAct(w http.ResponseWriter, r *http.Request, sess uiSessi
 		case target == nil:
 			back("failed")
 			return
-		case !target.Restricted():
+		case agentauth.RequiresAllowlist(change.scope) && !target.Restricted():
 			back("agentall")
 			return
 		}
 		where := fmt.Sprintf("the %d chat(s) it can already reach", len(target.AllowedChats()))
 		if target.SyncedChats {
 			where = fmt.Sprintf("every chat you sync in Watsagent (%d now) and any you sync later", len(target.Chats))
+		} else if !target.Restricted() {
+			where = "every chat you sync in Watsagent"
 		}
-		if err := h.confirmError(r.Context(), "Approve: let the agent "+agentauth.QuotedName(name)+" send messages in "+where); err != nil {
+		if err := h.confirmError(r.Context(), "Approve: let the agent "+agentauth.QuotedName(name)+" "+change.may+" "+where); err != nil {
 			h.uiRefused(w, r, err, back)
 			return
 		}
-		if _, err := agentauth.AddScope(h.dataDir, name, agentauth.ScopeSend, time.Now()); err != nil {
+		if _, err := agentauth.AddScope(h.dataDir, name, change.scope, time.Now()); err != nil {
 			back("failed")
 			return
 		}
 		audit("scope_add", name)
-		back("sendon")
+		back(change.changed)
 	case "openon":
 		if !h.canConfirm(r) {
 			back(noGate(r))
@@ -532,10 +552,12 @@ var agentsTemplate = template.Must(template.New("agents").Funcs(uiFuncs).Parse(u
 {{else}}<p class="mut">Allow sending for an agent first.</p>{{end}}{{end}}
 
 <h2>What each agent may do</h2>
-{{if .Agents}}<div class="table-wrap"><table class="table"><thead><tr><th>Name</th><th>Allowed to</th><th>Sending</th></tr></thead><tbody>
+<p class="mut">Photos and files lets an agent have Watsagent save a photo, video, voice note or file on this computer and open it, one message at a time, in the chats you sync. It sends nothing.</p>
+{{if .Agents}}<div class="table-wrap"><table class="table"><thead><tr><th>Name</th><th>Allowed to</th><th>Sending</th><th>Photos and files</th></tr></thead><tbody>
 {{range .Agents}}<tr><td>🤖 {{.Name}}{{if .Expires}} <span class="mut">expires {{.Expires}}</span>{{end}}</td><td>{{.Scopes}}{{if .ReadsAll}} <span class="mut">(reads every chat)</span>{{else if .Synced}} <span class="mut">(every synced chat: {{.Chats}} now)</span>{{else}} <span class="mut">({{.Chats}} chat(s) approved earlier; connect it again to use every synced chat)</span>{{end}}</td>
 <td>{{if .CanSend}}On <form method="post" action="/ui/agents" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="action" value="stopsend"><input type="hidden" name="agent" value="{{.Name}}"><button>Stop sending</button></form>
-{{else}}Off{{if $.Open.Gate}}{{if not .ReadsAll}} <form method="post" action="/ui/agents" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="action" value="allowsend"><input type="hidden" name="agent" value="{{.Name}}"><button>Allow sending…</button></form>{{else}} <span class="mut">reads every chat, so set it up again in a terminal to allow sending</span>{{end}}{{end}}{{end}}</td></tr>
+{{else}}Off{{if $.Open.Gate}}{{if not .ReadsAll}} <form method="post" action="/ui/agents" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="action" value="allowsend"><input type="hidden" name="agent" value="{{.Name}}"><button>Allow sending…</button></form>{{else}} <span class="mut">reads every chat, so set it up again in a terminal to allow sending</span>{{end}}{{end}}{{end}}</td>
+<td><form method="post" action="/ui/agents" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="agent" value="{{.Name}}">{{if .CanOpen}}On <button name="action" value="stopmedia">Stop photos and files</button>{{else}}Off{{if $.Open.Gate}} <button name="action" value="allowmedia">Allow photos and files…</button>{{end}}{{end}}</form></td></tr>
 {{end}}</tbody></table></div>
 {{else}}<p class="mut">No agents yet. <a href="/ui/agents/connect">Connect one</a>.</p>{{end}}
 </main></body></html>
